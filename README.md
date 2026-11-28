@@ -9,6 +9,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
 | [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings |
 | [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
+| [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
 
 ## Building on Sonara

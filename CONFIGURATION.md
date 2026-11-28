@@ -59,6 +59,10 @@ Sonara has two kinds of configuration:
 | `SONARA_COOKIE_SECURE` | `auto` | `auto` (HTTPS detected via trusted proxy headers), `true`, `false`. |
 | `SONARA_TRUSTED_PROXIES` | private ranges | CIDRs whose `X-Forwarded-For`/`-Proto` headers the API trusts. |
 | `SONARA_CORS_ORIGINS` | — | Extra allowed origins (only needed for third-party web clients). |
+| `SONARA_DEMO_MODE` | `false` | `true`/`1` turns the server into a public demo: visitors press **Try the demo** and get a temporary guest account. See [DEMO.md](DEMO.md). |
+| `SONARA_DEMO_GUEST_HOURS` | `3` | How long a guest lasts (1–72). Then it, and everything it created, is deleted. |
+| `SONARA_DEMO_MAX_GUESTS` | `100` | Guests at once; beyond that new visitors are asked to try again later. |
+| `SONARA_DEMO_GUESTS_PER_IP` | `5` | New guests per address per hour. |
 | `SONARA_SESSION_IDLE_DAYS` | `30` | Sessions expire after this much inactivity. |
 | `SONARA_SESSION_ABSOLUTE_DAYS` | `90` | Maximum session lifetime. |
 | `SONARA_LOGIN_RATE_LIMIT_PER_USER` | `10` | Failed logins per username per window. |
