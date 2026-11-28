@@ -417,6 +417,7 @@ Servers that set the directory's public key (`SONARA_OFFICIAL_MODULES_PUBLIC_KEY
 All need `system.manage`:
 - `GET /api/v1/modules/registry` lists both directories (each cached for six hours).
 - `POST /api/v1/modules/registry/refresh` downloads them again and flags updates.
+- `GET /api/v1/modules/registry/{id}/preview?version=&directory=` shows what a release asks for (permissions, capabilities, events, warnings) after checking it like an install, without registering anything.
 - `POST /api/v1/modules/registry/{id}/install { version?, directory? }` installs or updates the module. Without `version`, it uses the newest compatible release.
 
 See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for the answers.
