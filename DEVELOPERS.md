@@ -2,7 +2,7 @@
 
 Sonara has a documented REST API, a real-time event stream and embeddable Now Playing widgets. This page
 covers how to authenticate, what each API key scope allows, the event protocol, widgets and limits. The full
-endpoint reference is [API.md](API.md); the interactive OpenAPI documentation is served by your server at
+endpoint reference is [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md); the interactive OpenAPI documentation is served by your server at
 `/api/docs` (machine-readable at `/api/openapi.json`).
 
 The [Python and TypeScript SDKs](SDK.md) wrap the API, the event stream and the module protocol, and include a mock

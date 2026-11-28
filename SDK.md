@@ -29,7 +29,7 @@ For TypeScript, clone the repository and build `typescript/`. See the [Sonara-SD
 
 ## The protocol contract
 
-[module-protocol-v1.json](module-protocol-v1.json) is generated from the server's code and checked by its tests. It lists the permissions, events, capabilities, interface keys, block types and badge tones, plus the request signature format with a test vector. Regenerate it after changing any of them:
+[module-protocol-v1.json](https://github.com/Open-Sonara/Sonara/blob/main/docs/module-protocol-v1.json) is generated from the server's code and checked by its tests. It lists the permissions, events, capabilities, interface keys, block types and badge tones, plus the request signature format with a test vector. Regenerate it in the Sonara repository after changing any of them:
 
 ```bash
 cd server && uv run python -m sonara.services.modules.protocol > ../docs/module-protocol-v1.json
@@ -103,8 +103,8 @@ The signature algorithm is tested against the same vector, from the protocol fil
   - new events and new block types, which a module never receives unless it asks for them;
   - new endpoints.
   Modules must ignore fields they don't know.
-- **Removing or changing** something needs a new API version. The old version keeps working for at least two minor Sonara releases, and for at least six months, after the new one ships. The deprecation is announced in the [CHANGELOG](../CHANGELOG.md), and responses to deprecated endpoints will carry a `Deprecation` header during that time.
-- **The REST API** (`/api/v1`) follows the same rules; see [API.md](API.md).
+- **Removing or changing** something needs a new API version. The old version keeps working for at least two minor Sonara releases, and for at least six months, after the new one ships. The deprecation is announced in the [CHANGELOG](https://github.com/Open-Sonara/Sonara/blob/main/CHANGELOG.md), and responses to deprecated endpoints will carry a `Deprecation` header during that time.
+- **The REST API** (`/api/v1`) follows the same rules; see [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md).
 - **The SDKs** follow semantic versioning. A major SDK version is tied to an API version.
 
 ## Publishing a module

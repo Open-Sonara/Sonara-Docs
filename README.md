@@ -1,0 +1,40 @@
+# Sonara documentation
+
+Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted music platform.
+
+## Running Sonara
+
+| Guide | Contents |
+|-------|----------|
+| [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
+| [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings |
+| [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
+| [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
+
+## Building on Sonara
+
+| Guide | Contents |
+|-------|----------|
+| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets |
+| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, providers, the module directory |
+| [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
+
+## References that live with the code
+
+These change in the same commits as the code, so they stay in the Sonara repository:
+- [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md): every REST endpoint. The OpenAPI reference is also served by your server at `/api/docs`.
+- [DATABASE.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/DATABASE.md): the database schema.
+- [module-protocol-v1.json](https://github.com/Open-Sonara/Sonara/blob/main/docs/module-protocol-v1.json): the machine-readable module protocol.
+- [PROGRESS.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/PROGRESS.md), [ROADMAP.md](https://github.com/Open-Sonara/Sonara/blob/main/ROADMAP.md) and [CHANGELOG.md](https://github.com/Open-Sonara/Sonara/blob/main/CHANGELOG.md).
+
+## Related repositories
+
+- [Sonara-SDK](https://github.com/Open-Sonara/Sonara-SDK): the Python and TypeScript SDKs.
+- [Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): the official modules.
+- [Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): the community module directory.
+
+## Contributing
+
+Guides track the current `main` of Sonara. When a change in Sonara alters behavior that a guide describes (configuration, the module protocol, installation), send the guide update here in a pull request that links the Sonara change.
+
+The guides are licensed under [CC BY 4.0](LICENSE): reuse and adapt them freely, with credit.

@@ -320,7 +320,7 @@ All of these need `system.manage`:
 7. `POST …/disable` stops using the module at once, with no restart.
 8. `DELETE …/{id}?remove_data=true` removes the module, its account, role and key, settings and log. With `remove_data`, the custom field values Sonara kept for it are removed too.
 
-See [API.md](API.md#modules-) for every endpoint.
+See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for every endpoint.
 
 ## Community module directory
 
@@ -408,5 +408,5 @@ All need `system.manage`:
 - `POST /api/v1/modules/registry/refresh` downloads it again and flags updates.
 - `POST /api/v1/modules/registry/{id}/install { version? }` installs or updates the module. Without `version`, it uses the newest compatible release.
 
-See [API.md](API.md#modules-) for the answers.
+See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for the answers.
 
