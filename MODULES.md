@@ -142,7 +142,7 @@ X-Sonara-Request-Id: <hex>
 X-Sonara-User: <uuid>          # when a person caused the request (UI content, actions)
 ```
 
-`<path>` is the full path, such as `/sonara/v1/hooks`. `<body>` is the raw request body (empty for GET).
+`<path>` is the path from `/sonara/v1` on, **including the query string** exactly as sent, such as `/sonara/v1/hooks` or `/sonara/v1/ui/slots/facts?album_id=…` (slots and markers send their context as query parameters). When the entrypoint has its own path prefix (`http://host/mod`), the request goes to `/mod/sonara/v1/…` but `<path>` still starts at `/sonara/v1`: remove the prefix before verifying. A proxy in front of the module must not re-encode the query string. `<body>` is the raw request body (empty for GET).
 
 **Verifying requests:**
 - Check the signature in constant time.
@@ -157,7 +157,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 ```
 
 **Answers:**
-- Answers must be JSON objects of at most 1 MB.
+- Answers must be JSON objects of at most 1 MB, except component files (`GET /sonara/v1/assets/<path>`), which are the file's raw bytes, at most 2 MB.
 - A module that fails five calls in a row is paused for a minute (calls fail fast) and marked unhealthy.
 
 **Endpoints a module may implement:**
@@ -170,7 +170,8 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 | `POST /sonara/v1/uninstall` | When it is removed | `{}`. The body is `{ remove_data }`. |
 | `GET /sonara/v1/health` | Every five minutes, and on request | `{ status: "ok" \| "degraded" \| "error", message?, version? }` |
 | `POST /sonara/v1/hooks` | For each subscribed event | Any 2xx. 5xx, 429 and timeouts are retried. |
-| `GET /sonara/v1/ui/<source>` | When someone opens a page, card or panel | A [UI page](#user-interface) |
+| `GET /sonara/v1/ui/<source>` | When someone opens a page, card, panel or slot (slots and markers add their context as query parameters) | A [UI page](#user-interface), or [markers](#seek-bar-markers) |
+| `GET /sonara/v1/assets/<path>` | Once per version, for custom component files without `assets.base_url` | The file's bytes (status 200), checked against the manifest's SHA-256 |
 | `POST /sonara/v1/actions/<action>` | Context actions and import providers | `{ message, blocks? }` |
 | `POST /sonara/v1/provider/<operation>` | Music-service calls | See [Providers](#providers) |
 | `POST /sonara/v1/recognition/identify` | Recognition | See [Recognition](#recognition) |
@@ -264,7 +265,7 @@ Modules describe interface extensions as data, never code.
 ] }
 ```
 
-`albums` and `artists` show Sonara's own cards. `input` runs a page action with what was typed as `value`. `columns` holds two or three lists of blocks (no columns inside columns) and stacks them on narrow screens. Tones are `neutral`, `good`, `warning` and `bad`.
+`albums` and `artists` show Sonara's own cards. `input` runs a page action with what was typed as `value`; its optional `value` field pre-fills the text (up to 500 characters). `columns` holds two or three lists of blocks (no columns inside columns) and stacks them on narrow screens. Tones are `neutral`, `good`, `warning` and `bad`.
 
 **Limits on content:**
 - There is no HTML and no script.
@@ -381,7 +382,7 @@ A component that receives what someone listens to (`playback.state`, `track.wave
 
 ### The bridge
 
-Components and Sonara exchange messages with `postMessage`. Every message is an object with `sonara: 1` and a `type`. Sonara only accepts messages from the component's own frame.
+Components and Sonara exchange messages with `postMessage`. Every message is a flat object: `sonara: 1`, a `type`, and the fields listed below next to them. Sonara only accepts messages from the component's own frame.
 
 From the component:
 
@@ -389,7 +390,7 @@ From the component:
 |---------|---------|
 | `{ sonara: 1, type: "ready" }` | Sent once when loaded. Sonara answers with `init`. |
 | `{ sonara: 1, type: "resize", height }` | Embeds only: 40–1200 pixels |
-| `{ sonara: 1, type: "request", id, method, params }` | Sonara answers `{ sonara: 1, type: "response", id, ok: true, result }` or `{ …, ok: false, error: { code, message } }` |
+| `{ sonara: 1, type: "request", id, method, params }` | `id` is a number or string the component chooses. Sonara answers `{ sonara: 1, type: "response", id, ok: true, result }` or `{ …, ok: false, error: { code, message } }` |
 
 Requests:
 
@@ -399,19 +400,19 @@ Requests:
 | `playback.seek` | `playback.control` | `{ position_ms }` | `null` |
 | `navigate` | `navigate` | `{ path }` (starts with `/`) | `null` |
 | `action.run` | `module.actions` | `{ action, value? }` | `{ message, blocks }` |
-| `storage.get` / `storage.set` / `storage.remove` | `storage` | `{ key }` / `{ key, value }` / `{ key }` | the value / `null` / `null` |
+| `storage.get` / `storage.set` / `storage.remove` | `storage` | `{ key }` / `{ key, value }` (any JSON value) / `{ key }` | the value (or `null`) / `null` / `null` |
 
 From Sonara:
 
 | Message | When |
 |---------|------|
-| `init` | `{ protocol: 1, component: { module, id, target }, capabilities, context, theme, reduced_motion, locale }`. `context` carries a slot's ids; `theme` is `{ mode, tokens, radius, font, components }` |
+| `init` | `{ protocol: 1, component: { module, id, target }, capabilities, context, theme, reduced_motion, locale }`. `context` carries a slot's ids (`{}` outside slots); `theme` is `{ mode, tokens, radius, font, components }`, where `tokens` are the active mode's colors under the theme token names |
 | `theme` | The person changed theme or mode |
 | `context` | An embed's slot context changed (another album, another track) |
-| `playback` | `{ track: { id, title, artists, album, duration_ms, artwork } \| null, position_ms, playing }` on every change and every second while playing (`playback.state`); `artwork` is an image `Blob` or null |
+| `playback` | `{ track: { id, title, artists, album, duration_ms, artwork } \| null, position_ms, playing }` on every change and every second while playing (`playback.state`). `artists` is a list of names and `album` a name or null; `artwork` is an image `Blob` with the first message for a track (null without artwork) and left out after that |
 | `waveform` | `{ track_id, bars }` (`track.waveform`; `bars` is null when the track isn't analyzed) |
 | `spectrum` | `{ bins }`: 64 values 0–255 (`audio.spectrum`) |
-| `pointer` | Seek bars: `{ position_ms }` while the pointer is over the bar, `null` when it leaves |
+| `pointer` | Seek bars: `{ position_ms }` while the pointer is over the bar, `{ position_ms: null }` when it leaves |
 
 The TypeScript SDK has a small helper for this bridge (`sonara-sdk/component`).
 
