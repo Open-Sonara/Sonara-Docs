@@ -95,7 +95,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | Capability | How it plugs in |
 |------------|-----------------|
 | `discovery_provider`, `metadata_provider`, `external_service`, `music_video_provider`, `recommendation_engine` | The music-service provider interface (`provider` section) and events |
-| `recognition_provider` | The recognition interface: Sonara sends fingerprints to be identified |
+| `recognition_provider` | The recognition interface: Sonara sends fingerprints (and audio clips, with `recognition:audio`) to be identified |
 | `acquisition_provider`, `filesystem_integration` | Events plus the Sonara Inbox. Put authorized files in the inbox folder and Sonara sorts them in. No direct file transfer in this version. |
 | `library_scanner`, `storage_integration`, `automation_integration`, `audio_analysis`, `export_provider` | Events, the REST API and context actions |
 | `notification_integration` | Events |
@@ -116,6 +116,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `downloads:read` / `downloads:request` | See downloads, or request them from authorized sources | `acquisition.request`; `downloads:read`/`write` |
 | `events:subscribe` | Receive hooks | none |
 | `users:read` | Receive `user.created` (user name only) | none |
+| `recognition:audio` | Receive short audio clips (about 15 seconds) of music being recognized, including microphone recordings | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -294,13 +295,15 @@ The data shapes:
 
 ## Recognition
 
-With the `recognition_provider` capability, Sonara asks the module about tracks it can't identify itself. The request is `POST /sonara/v1/recognition/identify` with:
+With the `recognition_provider` capability, Sonara asks the module about tracks it can't identify itself, after its own fingerprint database and AcoustID and before the paid services. The request is `POST /sonara/v1/recognition/identify` with:
 
 ```json
-{ "duration_s": 213.4, "fingerprint": "<base64 of little-endian uint32 Chromaprint values>", "checksum": "<sha256 hex>" }
+{ "source": "library", "duration_s": 213.4, "fingerprint": "<base64 of little-endian uint32 Chromaprint values>", "checksum": "<sha256 hex>" }
 ```
 
-It answers `{ "candidates": [{ "score": 0.93, "recording_id": "<MusicBrainz uuid>"?, "title"?, "artist"?, "album"?, "duration_s"? }] }`. A candidate needs a recording id, or a title and an artist. Modules never receive audio.
+**Audio.** Only a module an administrator granted `recognition:audio` also receives `"audio": { "format": "mp3", "data": "<base64>", "duration_s": 15.0 }`: a mono MP3 clip from about a third into the track. Such modules are also asked about microphone recordings ("Identify a song"), with `"source": "microphone"`, the recording as `audio` (up to 20 seconds), and `null` fingerprint, checksum and duration. The SDKs decode it: `request.audio()` in Python, `audioClip(request)` in TypeScript. Explain in your README where the audio goes.
+
+It answers `{ "candidates": [{ "score": 0.93, "recording_id": "<MusicBrainz uuid>"?, "title"?, "artist"?, "album"?, "duration_s"?, "isrc"?, "link"? }] }`. A candidate needs a recording id, or a title and an artist. `isrc` helps Sonara find the song in the library; `link` (`https` only) is shown as the service's page for the song. A module that fails or takes longer than 20 seconds (10 without audio) is skipped for that request.
 
 ## Lifecycle (administrators)
 
