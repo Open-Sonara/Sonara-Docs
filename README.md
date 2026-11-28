@@ -17,6 +17,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 |-------|----------|
 | [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets |
 | [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, providers, the module directories |
+| [THEMES.md](THEMES.md) | Themes: the format, the contrast rules, publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
 
 ## References that live with the code

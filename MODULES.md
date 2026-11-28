@@ -325,11 +325,31 @@ All of these need `system.manage`:
 
 See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for every endpoint.
 
+## The Sonara registry
+
+The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Point Sonara at it:
+
+```bash
+SONARA_REGISTRY_URL=https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json
+SONARA_REGISTRY_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
+SONARA_OFFICIAL_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
+```
+
+**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
+
+**Official or community:**
+- An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/`, signed by the maintainers.
+- Releases of official entries must carry a `manifest_signature` with the same key; Sonara refuses them otherwise.
+- The index is signed into `registry.json.sig` (`SONARA_REGISTRY_PUBLIC_KEY`).
+- Community entries are submitted to Sonara-Registry as one file each (`entries/<id>.json`) and are never official.
+
+When the registry and an older directory list the same id, the registry's entry is used.
+
 <a id="community-module-directory"></a>
 
-## Module directories
+## Module directories (older setup)
 
-Module directories are optional catalogs that administrators can browse and install from. Sonara reads two, each with its own address and signing key:
+Before the Sonara registry, modules came from two directories (registry_version 1), which Sonara still reads when they are set. Each has its own address and signing key:
 
 | Directory | Settings | The project's |
 |-----------|----------|---------------|
