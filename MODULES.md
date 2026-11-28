@@ -80,15 +80,16 @@ Validation is strict: unknown keys are refused and every list is bounded.
 |-------|-------|
 | `id` | Reverse-DNS style, lower case, at least one dot. Unique per server. |
 | `version`, `minimum_sonara_version`, `maximum_sonara_version` | `1.2.3` style. A module that needs a newer Sonara, or another API version, registers as `incompatible` and can't be enabled. |
-| `runtime` | `container` or `remote`. Both are HTTP services. In-process code is not supported. |
+| `runtime` | `container` or `remote`: HTTP services. `static`: no service at all, only interface items, custom components and their files (see [Static modules](#static-modules)). In-process code is not supported. |
 | `capabilities` | Module categories (see below). |
 | `permissions` | What the module asks for. An administrator grants or denies each one. |
 | `events` | Hook events to receive. Needs `events:subscribe`. |
-| `entrypoint` | `http(s)://host[:port][/path]`. Private and container-network addresses are fine. Loopback and link-local addresses are refused. |
+| `entrypoint` | `http(s)://host[:port][/path]`. Private and container-network addresses are fine. Loopback and link-local addresses are refused. Static modules have none. |
 | `hooks` | `timeout_ms`: 500–10 000. `retries`: 0–5. |
 | `config_schema` | Up to 40 settings. Each has a `type` (string, integer, number, boolean), a `title`, and optionally `description`, `default`, `enum`, `minimum`, `maximum`, `max_length`, `pattern`, `secret` and `required`. |
 | `provider` | Makes the module a music service (see [Providers](#providers)). |
 | `frontend` | Declarative user-interface extensions (see [User interface](#user-interface)). |
+| `assets` | The files of the module's custom components (see [Custom components](#custom-components)). |
 
 ### Capabilities
 
@@ -117,6 +118,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `events:subscribe` | Receive hooks | none |
 | `users:read` | Receive `user.created` (user name only) | none |
 | `recognition:audio` | Receive short audio clips (about 15 seconds) of music being recognized, including microphone recordings | none |
+| `ui:custom_code` | Show its own interface code (custom components) in people's browsers, in a sandbox without network access or access to Sonara; only the files listed in its manifest, checked by checksum | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -228,11 +230,15 @@ Modules describe interface extensions as data, never code.
 | `metadata_fields` | Custom fields on tracks, albums or artists. Sonara stores the values, and people with `metadata.edit` edit them. |
 | `rewind_cards` | Extra Rewind cards |
 | `right_panels` | Extra views of the right panel |
-| `themes` | Named color sets (`background`, `surface`, `text`, `accent`… as `#rrggbb`) |
+| `themes` | Named color sets (`background`, `surface`, `text`, `accent`… as `#rrggbb`). For full themes, see [THEMES.md](THEMES.md). |
+| `slots` | Content in the web app's places: Home, album, artist and playlist pages, track details, Now Playing, the player bar… (see [Slots](#slots)) |
+| `seek_bar_markers` | Marks and ranges on the seek bar for the track being played (see [Seek bar markers](#seek-bar-markers)) |
+| `components` | Custom components: the module's own HTML, CSS and JavaScript in a sandbox (see [Custom components](#custom-components)) |
 
 **Common fields:**
 - Every item has `id`, `title`, an optional `description`, and an optional `permission` (a Sonara permission the viewer needs).
-- Pages, cards, sections, panels and Rewind cards also have a `source`. Sonara fetches it from the module as `GET /sonara/v1/ui<source>`.
+- Pages, cards, sections, panels, Rewind cards and slots have either a `source` or a `component`. Sonara fetches a `source` from the module as `GET /sonara/v1/ui<source>`. A `component` names one of the module's `embed` components.
+- A workspace layout can use a module page as Home (`home: "module:<id>:<item>"`).
 
 **Page content:**
 
@@ -246,9 +252,19 @@ Modules describe interface extensions as data, never code.
   { "type": "badge", "text": "Healthy", "tone": "good" },
   { "type": "link", "text": "Documentation", "href": "https://example.org" },
   { "type": "button", "text": "Rescan", "action": "rescan" },
-  { "type": "divider" }
+  { "type": "divider" },
+  { "type": "chips", "items": [{ "text": "FLAC" }, { "text": "Jazz", "href": "/genres/jazz" }] },
+  { "type": "properties", "items": [{ "label": "Pressing", "value": "1959, Columbia" }] },
+  { "type": "progress", "label": "Scanned", "value": 42, "max": 100, "hint": "42 of 100 folders" },
+  { "type": "callout", "tone": "warning", "title": "Heads up", "text": "Two folders couldn't be read." },
+  { "type": "albums", "album_ids": ["…"] },
+  { "type": "artists", "artist_ids": ["…"] },
+  { "type": "input", "action": "note", "placeholder": "Add a note", "button": "Save" },
+  { "type": "columns", "columns": [[{ "type": "heading", "text": "Left" }], [{ "type": "text", "text": "Right" }]] }
 ] }
 ```
+
+`albums` and `artists` show Sonara's own cards. `input` runs a page action with what was typed as `value`. `columns` holds two or three lists of blocks (no columns inside columns) and stacks them on narrow screens. Tones are `neutral`, `good`, `warning` and `bad`.
 
 **Limits on content:**
 - There is no HTML and no script.
@@ -260,6 +276,148 @@ Modules describe interface extensions as data, never code.
 - An action is sent as `POST /sonara/v1/actions/<action>` with `{ action, kind, user_id, target_type, target_ids, value }`. `kind` is `context_action`, `page_action` or `import_provider`.
 - A `button` block runs a declared page action (or an import provider). Context actions always need targets, so a button can't run them.
 - It answers `{ message, blocks? }`.
+
+## Slots
+
+A slot item puts declarative content (or an `embed` component) in one of the web app's places. Sonara asks for it with the place's context as a query parameter: `GET /sonara/v1/ui<source>?album_id=…`.
+
+```json
+"slots": [
+  { "id": "pressings", "title": "Pressings", "slot": "album.header", "source": "/slots/pressings", "refresh_s": 3600 },
+  { "id": "board", "title": "Board", "slot": "home.top", "component": "board" }
+]
+```
+
+| Slot | Context | The module needs |
+|------|---------|------------------|
+| `home.top`, `home.bottom`, `library.top`, `search.top`, `stats.top`, `stats.bottom`, `queue.top` | none | nothing more |
+| `album.header`, `album.footer` | `album_id` | `library:read` |
+| `artist.header`, `artist.footer` | `artist_id` | `library:read` |
+| `playlist.header`, `playlist.footer` | `playlist_id` | `playlists:read` |
+| `track.details` | `track_id` | `library:read` |
+| `now_playing.top`, `now_playing.bottom`, `player.extra`, `full_screen.bottom` | `track_id` of what is playing | `playback:read`, and the person shares their listening with modules |
+
+Slots about what someone is playing appear only for people who turned on **Share my activity with modules**; for everyone else the module never learns what they play. `player.extra` is a small space: badges, links and buttons fit best.
+
+## Seek bar markers
+
+```json
+"seek_bar_markers": [{ "id": "chapters", "title": "Chapters", "source": "/markers/chapters" }]
+```
+
+Sonara asks `GET /sonara/v1/ui/markers/chapters?track_id=…` for the track being played (needs `playback:read` and shared listening) and the module answers:
+
+```json
+{ "markers": [{ "position_ms": 61000, "label": "Verse 2", "kind": "chapter" }],
+  "ranges": [{ "start_ms": 0, "end_ms": 4200, "label": "Silence", "tone": "warning" }] }
+```
+
+`kind` is `chapter`, `cue` or `highlight`; up to 100 markers and 50 ranges.
+
+## Custom components
+
+When declarative blocks aren't enough (a different seek bar, a visualizer, spinning artwork, an animated background, a page with its own interactions), a module can ship **custom components**: its own HTML, CSS and JavaScript. They need the `ui:custom_code` permission, which an administrator grants like any other.
+
+```json
+"permissions": ["ui:custom_code"],
+"assets": {
+  "base_url": "https://raw.githubusercontent.com/you/sonara-bars/v1.0.0/assets/",
+  "files": [
+    { "path": "index.html", "sha256": "…" },
+    { "path": "js/bars.js", "sha256": "…" }
+  ]
+},
+"frontend": {
+  "components": [
+    { "id": "bars", "title": "Neon bars", "target": "seek_bar", "entry": "index.html",
+      "capabilities": ["playback.state", "track.waveform"] }
+  ]
+}
+```
+
+**Files.** Sonara downloads every listed file once: when the module is enabled with `ui:custom_code` granted, after an update or a new grant, and on reload. It downloads them from `base_url` (https, public addresses), or without `base_url` from the module itself (`GET /sonara/v1/assets/<path>`, signed like every request). It checks each SHA-256, stores the files and serves them itself. The module never learns who loads what. A registry release's manifest is signed, so what an administrator approves is exactly what runs.
+
+**Limits:**
+- Up to 30 files, 2 MB each and 5 MB together.
+- Types: `.html .js .mjs .css .json .svg .png .jpg .jpeg .webp .gif .woff2 .wasm .txt`.
+- Paths: letters, digits, `_ . -`, and up to four folders.
+
+**The sandbox.** Components run in a frame with `sandbox="allow-scripts"`, and their files are served with this policy:
+
+```
+sandbox allow-scripts; default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
+img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'self'; …
+```
+
+So a component:
+- runs in an opaque origin, with no cookies, no storage of Sonara's and no access to Sonara's pages or API;
+- can load scripts, styles, fonts and images only from its own files;
+- has no network at all: no `fetch`, no WebSocket, no forms, no navigation, no pop-ups;
+- talks to Sonara only through the bridge below.
+
+**Targets:**
+
+| `target` | Where it appears |
+|----------|------------------|
+| `embed` | Wherever a sidebar page, card, right panel or slot names it (`"component": "<id>"`); `height` (40–1200) is its starting height |
+| `seek_bar` | Instead of the seek bar, when a theme or a person chooses it. It only draws: Sonara keeps an accessible slider on top and handles the mouse, touch and keyboard. |
+| `visualizer` | In Now Playing and the full-screen player |
+| `artwork` | Instead of the artwork in Now Playing |
+| `background` | Behind the main content (it receives no clicks) |
+
+**Capabilities** (each must be declared):
+
+| Capability | The component may |
+|------------|-------------------|
+| `playback.state` | Receive what is playing: track title, artists, album, duration, artwork (as an image file), position, playing or paused |
+| `track.waveform` | Receive the playing track's waveform bars |
+| `audio.spectrum` | Receive 64 frequency bands, up to 30 times a second while music plays |
+| `playback.control` | Play, pause, skip and seek |
+| `navigate` | Open a page of Sonara (a path like `/albums/…`) |
+| `module.actions` | Run the module's page actions (needs `frontend.page_actions`) |
+| `storage` | Keep small values for the person (up to 4 KB each, 64 KB per component) |
+
+A component that receives what someone listens to (`playback.state`, `track.waveform`, `audio.spectrum`) only gets `module.actions` when the module has `playback:read` and the person shares their listening with modules; otherwise it could pass the music on to its module. People can switch custom components off in their appearance settings.
+
+### The bridge
+
+Components and Sonara exchange messages with `postMessage`. Every message is an object with `sonara: 1` and a `type`. Sonara only accepts messages from the component's own frame.
+
+From the component:
+
+| Message | Meaning |
+|---------|---------|
+| `{ sonara: 1, type: "ready" }` | Sent once when loaded. Sonara answers with `init`. |
+| `{ sonara: 1, type: "resize", height }` | Embeds only: 40–1200 pixels |
+| `{ sonara: 1, type: "request", id, method, params }` | Sonara answers `{ sonara: 1, type: "response", id, ok: true, result }` or `{ …, ok: false, error: { code, message } }` |
+
+Requests:
+
+| `method` | Capability | `params` | `result` |
+|----------|------------|----------|----------|
+| `playback.play`, `playback.pause`, `playback.toggle`, `playback.next`, `playback.previous` | `playback.control` | none | `null` |
+| `playback.seek` | `playback.control` | `{ position_ms }` | `null` |
+| `navigate` | `navigate` | `{ path }` (starts with `/`) | `null` |
+| `action.run` | `module.actions` | `{ action, value? }` | `{ message, blocks }` |
+| `storage.get` / `storage.set` / `storage.remove` | `storage` | `{ key }` / `{ key, value }` / `{ key }` | the value / `null` / `null` |
+
+From Sonara:
+
+| Message | When |
+|---------|------|
+| `init` | `{ protocol: 1, component: { module, id, target }, capabilities, context, theme, reduced_motion, locale }`. `context` carries a slot's ids; `theme` is `{ mode, tokens, radius, font, components }` |
+| `theme` | The person changed theme or mode |
+| `context` | An embed's slot context changed (another album, another track) |
+| `playback` | `{ track: { id, title, artists, album, duration_ms, artwork } \| null, position_ms, playing }` on every change and every second while playing (`playback.state`); `artwork` is an image `Blob` or null |
+| `waveform` | `{ track_id, bars }` (`track.waveform`; `bars` is null when the track isn't analyzed) |
+| `spectrum` | `{ bins }`: 64 values 0–255 (`audio.spectrum`) |
+| `pointer` | Seek bars: `{ position_ms }` while the pointer is over the bar, `null` when it leaves |
+
+The TypeScript SDK has a small helper for this bridge (`sonara-sdk/component`).
+
+### Static modules
+
+A module that only changes the interface doesn't need a service. With `"runtime": "static"` there is no `entrypoint`, and the module can't have `events`, a `provider`, `config_schema`, actions, import providers, settings panels, markers or `source` items. It may ask only for `ui:custom_code`, and its files come from `assets.base_url`. Its health is always "healthy" unless its files couldn't be downloaded.
 
 ## Providers
 
