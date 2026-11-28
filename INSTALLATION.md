@@ -67,6 +67,26 @@ Sonara's server containers drop root privileges and run as `PUID:PGID`. Files So
 
 A managed library must be writable by this user.
 
+### Hardware video transcoding (optional)
+
+Music videos that browsers can't play are converted by the `worker` container. To convert on a GPU, choose the encoder in the video settings (`hardware_acceleration`) and give the worker the device:
+
+```yaml
+  worker:
+    # Intel Quick Sync or VA-API (Intel/AMD): the render device, readable by PUID's group
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:-105}"   # getent group render | cut -d: -f3
+    # NVIDIA NVENC instead (needs the NVIDIA Container Toolkit):
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{ driver: nvidia, count: 1, capabilities: [gpu, video] }]
+```
+
+`GET /api/v1/videos/hardware` (and the Videos settings page) shows which hardware encoders the image's FFmpeg offers and the last time one failed. When a hardware encoder fails, the video is converted in software instead, so playback never depends on the GPU. VA-API uses `SONARA_VIDEO_VAAPI_DEVICE` (default `/dev/dri/renderD128`).
+
 ## 4. Reverse proxy
 
 Sonara exposes one HTTP port (default 8080). Terminate TLS in your existing proxy and forward everything (including WebSockets) to it.
