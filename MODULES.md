@@ -330,7 +330,7 @@ Module directories are optional catalogs that administrators can browse and inst
 
 | Directory | Settings | The project's |
 |-----------|----------|---------------|
-| Official | `SONARA_OFFICIAL_MODULES_URL`, `SONARA_OFFICIAL_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Modules/main/registry.json` |
+| Official | `SONARA_OFFICIAL_MODULES_URL`, `SONARA_OFFICIAL_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Modules/main/registry.json`, signed with `On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=` |
 | Community | `SONARA_COMMUNITY_MODULES_URL`, `SONARA_COMMUNITY_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json` |
 
 Without them there are no directories, and modules are registered by their manifest address as above. Sonara-Registry's README explains how to submit a community module and how reviews work.
