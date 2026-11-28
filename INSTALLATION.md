@@ -118,6 +118,8 @@ If the server is reachable from the internet **before** you finish the wizard, s
 
 Sonara is several containers (gateway, web, api, worker, scheduler, PostgreSQL, Valkey), so every platform runs it from the Compose file. The images are multi-architecture (`linux/amd64` and `linux/arm64`), so ARM boards and ARM NAS models work the same way.
 
+Ready-made files for each platform below (the compose file, a `.env.example` with that platform's paths and user IDs, and a TrueNAS renderer) are in **[Open-Sonara/sonara-nas](https://github.com/Open-Sonara/sonara-nas)**.
+
 ### Portainer
 
 1. *Stacks → Add stack*, name it `sonara`.
