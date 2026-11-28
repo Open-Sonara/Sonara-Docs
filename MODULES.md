@@ -322,15 +322,26 @@ All of these need `system.manage`:
 
 See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for every endpoint.
 
-## Community module directory
+<a id="community-module-directory"></a>
 
-A module directory is an optional catalog of modules that administrators can browse and install from. Sonara reads one directory, set with `SONARA_MODULE_REGISTRY_URL`. Without it there is no directory, and modules are registered by their manifest address as above.
+## Module directories
 
-The project's community directory is [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): set `SONARA_MODULE_REGISTRY_URL=https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json`. Its README explains how to submit a module and how reviews work. Official modules are maintained in [Open-Sonara/Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules).
+Module directories are optional catalogs that administrators can browse and install from. Sonara reads two, each with its own address and signing key:
+
+| Directory | Settings | The project's |
+|-----------|----------|---------------|
+| Official | `SONARA_OFFICIAL_MODULES_URL`, `SONARA_OFFICIAL_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Modules/main/registry.json` |
+| Community | `SONARA_COMMUNITY_MODULES_URL`, `SONARA_COMMUNITY_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json` |
+
+Without them there are no directories, and modules are registered by their manifest address as above. Sonara-Registry's README explains how to submit a community module and how reviews work.
+
+**Official or community:**
+- **The directory decides, never the entry.** A module counts as official only when it comes from the official directory and that directory's signature was verified.
+- **The official directory wins.** When both directories list the same id, the module comes from the official directory, and the community entry is reported as skipped.
 
 **What Sonara never does with a directory:**
 - installs or updates a module by itself;
-- trusts an unsigned directory's claim that a module is official.
+- treats a module as official because its entry says so.
 
 An administrator picks a release. Sonara then:
 1. downloads its manifest (public `https://` addresses only);
@@ -348,12 +359,11 @@ A scheduled check every six hours (`modules.registry`) marks installed modules t
   "updated_at": "2026-11-28T00:00:00Z",
   "modules": [
     {
-      "id": "community.example.journal",
+      "id": "community.example.scanner",
       "name": "Listening Journal",
       "description": "A daily listening journal.",
       "author": "Zoey Hart",
       "license": "MIT",
-      "official": false,
       "categories": ["ui_extension", "external_service"],
       "repository": "https://github.com/Open-Sonara/Sonara-Modules",
       "documentation": "https://github.com/Open-Sonara/Sonara-Modules/tree/main/listening-journal",
@@ -382,6 +392,7 @@ A scheduled check every six hours (`modules.registry`) marks installed modules t
 
 **Rules for entries:**
 - `categories` are capability names (see [Capabilities](#capabilities)). Unknown categories are dropped.
+- An `official` field in an entry is ignored: the directory decides.
 - Links must be `https://`.
 - `security_review.status` is `reviewed`, `unreviewed` or `flagged`.
 - An entry that doesn't follow the format is skipped and reported (`skipped`), so one broken entry never hides the rest of the directory.
@@ -399,14 +410,14 @@ sonara-registry release manifest.json https://example.org/journal/1.0.0/manifest
 sonara-registry sign registry.json --key registry-key.pem
 ```
 
-Servers that set `SONARA_MODULE_REGISTRY_PUBLIC_KEY` to that public key refuse the directory when the signature is missing or wrong. They also refuse a release whose manifest signature doesn't match. Only a signed directory can mark modules as official. Without a key, the directory is shown as unverified and every module counts as a community module.
+Servers that set the directory's public key (`SONARA_OFFICIAL_MODULES_PUBLIC_KEY` or `SONARA_COMMUNITY_MODULES_PUBLIC_KEY`) refuse that directory when its signature is missing or wrong. They also refuse a release whose manifest signature doesn't match. Without a key, the directory is shown as unverified, and nothing in it counts as official.
 
 ### Endpoints
 
 All need `system.manage`:
-- `GET /api/v1/modules/registry` lists the directory (cached for six hours).
-- `POST /api/v1/modules/registry/refresh` downloads it again and flags updates.
-- `POST /api/v1/modules/registry/{id}/install { version? }` installs or updates the module. Without `version`, it uses the newest compatible release.
+- `GET /api/v1/modules/registry` lists both directories (each cached for six hours).
+- `POST /api/v1/modules/registry/refresh` downloads them again and flags updates.
+- `POST /api/v1/modules/registry/{id}/install { version?, directory? }` installs or updates the module. Without `version`, it uses the newest compatible release.
 
 See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for the answers.
 
