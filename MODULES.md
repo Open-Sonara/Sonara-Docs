@@ -38,7 +38,7 @@ sonara-example-module/
 - provider and recognition calls;
 - lifecycle calls.
 
-**Module → Sonara.** The module calls the normal REST API (`/api/v1`) with its **service API key**, which is limited to the scopes behind its granted permissions.
+**Module → Sonara.** The module calls the normal REST API (`/api/v1`) with its **service API key**, which is limited to the scopes behind its granted permissions. It can also listen to real-time events over the WebSocket or server-sent events (see [Real-time events](#real-time-events)), hand audio files to the Inbox and store analysis results (see [Handing things to Sonara](#handing-things-to-sonara)).
 
 ## Manifest
 
@@ -86,7 +86,8 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `events` | Hook events to receive. Needs `events:subscribe`. |
 | `entrypoint` | `http(s)://host[:port][/path]`. Private and container-network addresses are fine. Loopback and link-local addresses are refused. Static modules have none. |
 | `hooks` | `timeout_ms`: 500–10 000. `retries`: 0–5. |
-| `config_schema` | Up to 40 settings. Each has a `type` (string, integer, number, boolean), a `title`, and optionally `description`, `default`, `enum`, `minimum`, `maximum`, `max_length`, `pattern`, `secret` and `required`. |
+| `network` | `{ "required": true }` (the default) when the module reaches services outside Sonara. Shown to administrators when they review the module and on its page ("Needs network access"). Sonara doesn't run modules, so it can't enforce this: limit the module's network where it runs, for example with an internal-only Docker network. |
+| `config_schema` | Up to 40 settings, keyed by names of lower-case letters, digits and `_` (starting with a letter, up to 40 characters). Each has a `type` (string, integer, number, boolean), a `title` (up to 80 characters), and optionally `description` (300), `default`, `enum` (up to 50 values), `minimum`, `maximum`, `max_length` (1–10 000), `pattern` (200), `secret` and `required`. The SDKs' manifest checks apply the same rules. |
 | `provider` | Makes the module a music service (see [Providers](#providers)). |
 | `frontend` | Declarative user-interface extensions (see [User interface](#user-interface)). |
 | `assets` | The files of the module's custom components (see [Custom components](#custom-components)). |
@@ -95,12 +96,16 @@ Validation is strict: unknown keys are refused and every list is bounded.
 
 | Capability | How it plugs in |
 |------------|-----------------|
-| `discovery_provider`, `metadata_provider`, `external_service`, `music_video_provider`, `recommendation_engine` | The music-service provider interface (`provider` section) and events |
+| `discovery_provider`, `metadata_provider`, `external_service`, `recommendation_engine` | The music-service provider interface (`provider` section) and events |
+| `music_video_provider` | The provider interface's `get_music_videos` operation: videos of a track, used in video matching (see [Music videos](#music-videos)) |
 | `recognition_provider` | The recognition interface: Sonara sends fingerprints (and audio clips, with `recognition:audio`) to be identified |
-| `acquisition_provider`, `filesystem_integration` | Events plus the Sonara Inbox. Put authorized files in the inbox folder and Sonara sorts them in. No direct file transfer in this version. |
-| `library_scanner`, `storage_integration`, `automation_integration`, `audio_analysis`, `export_provider` | Events, the REST API and context actions |
-| `notification_integration` | Events |
+| `acquisition_provider`, `filesystem_integration` | Events plus the Sonara Inbox: authorized files are uploaded to the Inbox over the API (`inbox:upload`), and Sonara sorts them in. Modules never get the inbox folder or other host directories. |
+| `library_scanner` | Events and the REST API: library scans (`library:scan`), files to the Inbox (`inbox:upload`) |
+| `audio_analysis` | Events and the REST API: analysis results (`analysis:write`), kept next to Sonara's own |
+| `automation_integration`, `export_provider` | Events, the REST API and context actions |
+| `notification_integration` | Events: `notification.created` (`notifications:read`) |
 | `ui_extension`, `theme` | Declarative interface extensions and theme colors |
+| `storage_integration` | Not available: Sonara has no storage backend interface; libraries are local folders |
 | `authentication_integration` | Not available: modules can't sign people in |
 
 ### Permissions
@@ -119,6 +124,10 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `users:read` | Receive `user.created` (user name only) | none |
 | `recognition:audio` | Receive short audio clips (about 15 seconds) of music being recognized, including microphone recordings | none |
 | `ui:custom_code` | Show its own interface code (custom components) in people's browsers, in a sandbox without network access or access to Sonara; only the files listed in its manifest, checked by checksum | none |
+| `library:scan` | Start library scans and see their progress | `library.view`, `library.scan`; `library:scan` |
+| `inbox:upload` | Hand audio files to the Inbox, which checks them and sorts them into the library like any other file | `inbox.upload`; `inbox:write` |
+| `analysis:write` | Store audio analysis results for tracks; Sonara keeps them apart from its own analysis | `library.view`; `analysis:write` (only modules' keys have this scope) |
+| `notifications:read` | Receive `notification.created` for people who share their activity with modules (never account and security notifications) | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -128,7 +137,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 
 **Personal activity:**
 - Events about one person's activity reach modules only for people who turned on **Share my activity with modules** (`PUT /api/v1/me/module-sharing`). It is off by default.
-- These events are: playback, playlists, Rewind and discovery.
+- These events are: playback, playlists, Rewind, discovery and notifications (never account and security notifications). The same goes for the playback and playlist channels of the event stream.
 
 ## Requests from Sonara
 
@@ -164,7 +173,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 
 | Endpoint | When | Answer |
 |----------|------|--------|
-| `POST /sonara/v1/activate` | When the module is enabled or reloaded, when grants change, after an update | `{}`. The body has `module_id`, `api_url` (from `SONARA_PUBLIC_URL`, if set), `api_key`, `secret`, `granted`, `scopes`, `config` (secret settings included) and `events`. |
+| `POST /sonara/v1/activate` | When the module is enabled or reloaded, when grants change, after an update, after the administrator sets the module's secret | `{}`. The body has `module_id`, `api_url` (from `SONARA_PUBLIC_URL`, if set), `api_key`, `secret`, `granted`, `scopes`, `config` (secret settings included) and `events`. Signed like every request: refuse it (`401`) when the signature doesn't verify (see above). |
 | `POST /sonara/v1/configure` | After an administrator saves settings | `{}`. The body is `{ config }`. |
 | `POST /sonara/v1/deactivate` | When it is disabled | `{}` |
 | `POST /sonara/v1/uninstall` | When it is removed | `{}`. The body is `{ remove_data }`. |
@@ -177,8 +186,17 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 | `POST /sonara/v1/recognition/identify` | Recognition | See [Recognition](#recognition) |
 
 **Connection details:**
-- If the module couldn't be reached when it was enabled, an administrator can copy the connection details from the module page into its environment (`GET /api/v1/modules/{id}/connection`). Viewing them is recorded in the audit log.
-- Or start the module and press **Reload**.
+- If the module couldn't be reached (or refused the activation) when it was enabled, an administrator can copy the connection details from the module page into its environment (`GET /api/v1/modules/{id}/connection`). Viewing them is recorded in the audit log.
+- Or give Sonara the module's own secret (Connection tab → "The module's own secret"), or start the module and press **Reload**.
+
+### Activation and the module's secret
+
+The module must refuse anything it can't verify, **including the first `POST /sonara/v1/activate`**. Otherwise whoever reaches a freshly started module first could activate it with their own secret and key. So the module and Sonara share the secret before the first activation, in either direction:
+
+- **Sonara's secret into the module.** Register the module, copy the signing secret from its page (Connection tab), start the module with `SONARA_MODULE_SECRET=<secret>`, then enable it.
+- **The module's secret into Sonara.** Start the module with your own random `SONARA_MODULE_SECRET` (for example `openssl rand -base64 32`, at least 32 characters of letters, digits and `- _ + / = . ~`), then enter the same value as the module's secret when registering it (`POST /api/v1/modules { …, secret }`) or later (`PUT /api/v1/modules/{id}/secret`). This suits Docker Compose: the value goes in both places once.
+
+A module that refuses an activation answers `401`; Sonara then tells the administrator to share the secret. The activation body still carries `secret`, so a correctly signed activation can rotate it. The SDKs implement this; for local development only, they can accept the first activation unsigned (`insecure_activation=True` in Python, `insecureActivation: true` in TypeScript, or `SONARA_INSECURE_ACTIVATION=1`).
 
 ## Hooks
 
@@ -210,6 +228,7 @@ The hook body:
 | `rewind.generated` | person | `statistics:read` | `period` |
 | `user.created` | system | `users:read` | `user_id`, `username` |
 | `system.started` | system | `events:subscribe` | `version` |
+| `notification.created` | person | `notifications:read` | `notification_id`, `category`, `title`, `body` (new notifications, not merges into an unread one; never `account` notifications) |
 
 Person-scoped events carry `user_id`.
 
@@ -222,7 +241,7 @@ Modules describe interface extensions as data, never code.
 | `frontend` key | What it is |
 |----------------|------------|
 | `sidebar` | Destinations people can add to Your Library (`module:<id>:<item>`) |
-| `settings_panels` | Panels for the module's settings, rendered from `config_schema` |
+| `settings_panels` | Panels in Settings (see [Settings panels](#settings-panels)): with a `source`, the module's blocks for each person; without one, the module's settings form (`config_schema`) for administrators |
 | `dashboard_cards` | Cards for Home and the management center |
 | `context_actions` | Track, album, artist or playlist menu items |
 | `page_actions` | Actions that `button` blocks on the module's own pages run (no targets; `confirm` and `destructive` like context actions) |
@@ -277,6 +296,19 @@ Modules describe interface extensions as data, never code.
 - An action is sent as `POST /sonara/v1/actions/<action>` with `{ action, kind, user_id, target_type, target_ids, value }`. `kind` is `context_action`, `page_action` or `import_provider`.
 - A `button` block runs a declared page action (or an import provider). Context actions always need targets, so a button can't run them.
 - It answers `{ message, blocks? }`.
+
+## Settings panels
+
+```json
+"settings_panels": [
+  { "id": "me", "title": "Your scanner", "source": "/settings/me" },
+  { "id": "server", "title": "Scanner settings" }
+]
+```
+
+- **With a `source`**: a section of Settings → Module settings for everyone the item's `permission` allows. Sonara asks `GET /sonara/v1/ui/settings/me` with `X-Sonara-User`, so the module answers with that person's settings as [blocks](#user-interface). `input` and `button` blocks run the module's page actions (declare them in `page_actions`) with the person's `user_id` and the typed `value`; the module stores per-person settings itself.
+- **Without a `source`**: the module's own settings form, built from `config_schema`, shown to administrators only (the same settings as on the module's page).
+- A settings panel can't have a `component`, and static modules can't have settings panels.
 
 ## Slots
 
@@ -447,12 +479,22 @@ Operations are `POST /sonara/v1/provider/<operation>`:
 | `get_playlist` | `playlist_import` | `{ id }` | `{ collection: Collection }` |
 | `get_recommendations` | `recommendations` | `{ seed, limit }` | `{ tracks: [Track] }` |
 | `get_preview` | `audio_previews` | `{ id }` | `{ url }` |
+| `get_music_videos` | `music_videos` | `{ track: { title, artists, album, duration_ms, isrc, musicbrainz_recording_id }, limit }` | `{ videos: [Video] }` |
 
 The data shapes:
 - A Track is `{ id, title, artists, album?, duration_ms?, isrc?, explicit?, release_year?, url?, artwork_url?, preview_url? }`.
 - A Collection is `{ id, name, kind?, owner?, description?, url?, artwork_url?, tracks?, total? }`.
 - URLs must be `https://`.
+- A Video is `{ url, title, channel?, duration_ms?, official?, kind? (official \| lyric \| live \| acoustic \| visualizer \| user \| alternate), confidence? (0–1) }`.
 - Malformed entries are dropped. A 404 means "not found", and other failures mean "unavailable".
+
+### Music videos
+
+When Sonara looks for a track's videos (automatic matching or "Find videos"), it asks every enabled module with the `music_videos` provider capability, after the videos MusicBrainz lists and Sonara's YouTube search, and up to 10 videos per module.
+
+- A video must be a YouTube, Vimeo or Dailymotion video (`https`): Sonara plays those in the service's own embedded player. Other addresses are dropped. A module can't stream its own video files.
+- Sonara scores each video like its own YouTube results (title, artist, channel, version, duration, album) and never above the module's `confidence`. A clearly official video (0.85 or more, an official channel) is confirmed when nothing else is; everything else is suggested and waits for review. Rejected suggestions don't come back.
+- A module that fails is skipped. Switching the module's service off in Integrations (or YouTube, Vimeo or Dailymotion) skips its videos.
 
 ## Recognition
 
@@ -466,12 +508,41 @@ With the `recognition_provider` capability, Sonara asks the module about tracks 
 
 It answers `{ "candidates": [{ "score": 0.93, "recording_id": "<MusicBrainz uuid>"?, "title"?, "artist"?, "album"?, "duration_s"?, "isrc"?, "link"? }] }`. A candidate needs a recording id, or a title and an artist. `isrc` helps Sonara find the song in the library; `link` (`https` only) is shown as the service's page for the song. A module that fails or takes longer than 20 seconds (10 without audio) is skipped for that request.
 
+## Real-time events
+
+Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` (WebSocket) or `GET /api/v1/events` (server-sent events) exactly like other API clients (see [DEVELOPERS.md](DEVELOPERS.md#real-time-events)). It gets the channels its grants cover:
+
+| Channel | Needs | What arrives |
+|---------|-------|--------------|
+| `library` | `library:read` | Library events (`library.track_added`, `library.track_removed`), like everyone who sees the library |
+| `download` | `downloads:read` | Events about the downloads the module requested |
+| `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
+| `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
+
+Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
+
+## Handing things to Sonara
+
+**Library scans** (`library:scan`): `POST /api/v1/library/scan { root_id?, kind? }` starts a scan of all or one library folder; `GET /api/v1/library/scans` follows it. A module can't add, change or browse library folders.
+
+**Files for the Inbox** (`inbox:upload`): `POST /api/v1/inbox/uploads` (multipart: `file`, optional `batch`, optional `complete`).
+- The file must be an audio type the Inbox imports, up to 2 GB.
+- It is stored under `<inbox>/<batch>/` without replacing anything. Files of one album should share a `batch` (a folder name); the default is `upload-<module id>`.
+- When the Inbox waits for a marker file, `complete=true` (the default) marks the batch complete; send `complete=false` for all but the last file of an album.
+- The Inbox then processes it like any file put in its folder: it identifies it, looks for duplicates, and sorts it into the library or quarantines it. Only authorized sources may be used to get files, as for Sonara itself.
+- `409` while the Inbox is switched off.
+
+**Audio analysis results** (`analysis:write`): `PUT /api/v1/tracks/{id}/analysis/module` with any of `bpm`, `key` (`A`–`G` with `#` or `b`), `mode` (`major`, `minor`), `energy`, `danceability`, `valence`, `acousticness`, `instrumentalness`, `speechiness`, `confidence` (0–1 each), `loudness_lufs`, `labels` (up to 20, such as genres from a classifier) and `extra` (up to 20 named values). `DELETE` the same path removes it.
+- Each module has its own result per track, stored with the module's id and version; storing again replaces only that module's result.
+- **Conflicts:** Sonara's own analysis is never changed by a module and stays what Sonara uses (smart playlists, mixes, transitions). People see a module's values beside Sonara's, labelled with the module, and where both have a value that differs noticeably (tempo by more than 2 BPM, key or mode, energy or danceability by more than 0.15, loudness by more than 1.5 LU) the difference is shown instead of being resolved silently.
+- `GET /api/v1/tracks/{id}/analysis/modules` lists every module's results.
+
 ## Lifecycle (administrators)
 
 All of these need `system.manage`:
 
 1. `POST /api/v1/modules/validate { manifest | manifest_url }` checks the manifest: compatibility, warnings, permissions and capabilities.
-2. `POST /api/v1/modules { manifest | manifest_url }` registers the module, which stays off.
+2. `POST /api/v1/modules { manifest | manifest_url, secret? }` registers the module, which stays off. `secret` is the module's own `SONARA_MODULE_SECRET`, when it has one (see [Activation](#activation-and-the-modules-secret)).
 3. `POST /api/v1/modules/{id}/permissions { grant, deny }` reviews every requested permission.
 4. `POST /api/v1/modules/{id}/enable` creates the service account, pushes `activate` and checks health.
 5. Other actions:
@@ -479,10 +550,11 @@ All of these need `system.manage`:
    - `POST …/reload` pushes the connection details again, checks health and looks for a newer manifest at its address;
    - `POST …/health` checks health now;
    - `GET …/logs` and `GET …/deliveries` show the log and the hook deliveries;
-   - `GET …/connection` shows the connection details.
+   - `GET …/connection` shows the connection details;
+   - `PUT …/secret { secret }` uses the secret the module was started with (and activates an enabled module again).
 6. `POST …/update { manifest | manifest_url }` moves to another version. New permissions wait for review; existing grants stay.
 7. `POST …/disable` stops using the module at once, with no restart.
-8. `DELETE …/{id}?remove_data=true` removes the module, its account, role and key, settings and log. With `remove_data`, the custom field values Sonara kept for it are removed too.
+8. `DELETE …/{id}?remove_data=true` removes the module, its account, role and key, settings, log and component files. With `remove_data`, what Sonara kept for it goes too: custom field values, analysis results, identifiers at its music service (`mod_…`) on library tracks and discovered recordings, its place in recommendations and in people's provider choices, and candidates only it suggested in open recognitions. People's own data is kept but unlinked: followed artists keep the artist, compilation sources keep their address, and playlist subscriptions that used it are paused.
 
 See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules-) for every endpoint.
 

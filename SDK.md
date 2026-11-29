@@ -7,12 +7,12 @@ Sonara has two official software development kits. Both cover the REST API, real
 | Location | [Sonara-SDK/python](https://github.com/Open-Sonara/Sonara-SDK/tree/main/python) (`sonara-sdk`) | [Sonara-SDK/typescript](https://github.com/Open-Sonara/Sonara-SDK/tree/main/typescript) (`sonara-sdk`) |
 | Runtime | Python 3.11+, `httpx` | Node 20+ (the API client and events also work in browsers); no runtime dependencies |
 | API client | `SonaraClient` | `SonaraClient` |
-| Events | `events()` (server-sent events, resumes with `since`) | `events()` (async iterator, resumes with `since`) |
+| Events | `events()` (server-sent events) and `socket_events()` (WebSocket), both resuming with `since` | `events()` (server-sent events) and `socketEvents()` from `sonara-sdk/socket` (WebSocket, Node), both resuming with `since` |
 | Modules | `Module` (decorators) | `Module` (`sonara-sdk/module`) |
 | UI blocks | `sonara_sdk.ui` | `ui` |
 | Manifests | `Manifest` with `check()` | `Manifest` type with `checkManifest()` |
 | Logging | `sonara_sdk.log.configure_logging()` | `sonara-sdk/log` `createLogger()` |
-| Testing | `SonaraHarness`, `MockSonara` | `SonaraHarness`, `MockSonara` (`sonara-sdk/testing`) |
+| Testing | `SonaraHarness`, `MockSonara` (with real event streams) | `SonaraHarness`, `MockSonara` (`sonara-sdk/testing`, with real event streams) |
 | Directory tools | `sonara-registry` (checksums, keys, signatures) | — |
 
 [Listening Journal](https://github.com/Open-Sonara/Sonara-Modules/tree/main/listening-journal) in Sonara-Modules is a complete module built with the Python SDK. It includes a manifest, interface extensions, hooks, a music service, tests and a Dockerfile.
@@ -41,16 +41,20 @@ The SDK repository keeps a copy (`scripts/sync_protocol.py` there fetches it), a
 
 - **Scripts and services** use an API key (Settings → API keys). A key reaches only what its scopes allow, and never the administration endpoints. See [DEVELOPERS.md](DEVELOPERS.md).
 - **Modules** don't need you to create a key. Sonara creates a service account and a scoped key when an administrator enables the module, and sends them with `POST /sonara/v1/activate`. The SDKs keep them, and `module.client()` returns a client that uses that key.
+- **The module's secret is shared first.** The SDKs verify the activation's signature like every request, so a module only accepts an activation signed with the secret it knows (`SONARA_MODULE_SECRET`). Either copy Sonara's secret from the module's page into the module, or start the module with your own secret and give Sonara the same value when registering it (see [MODULES.md](MODULES.md#activation-and-the-modules-secret)). A module without a secret refuses activation (`401`) and logs how to fix it. For local development only, `Module(..., insecure_activation=True)`, `new Module(id, { insecureActivation: true })` or `SONARA_INSECURE_ACTIVATION=1` accept the first activation unsigned, as SDK 1.0 did.
 - **Public pages** shouldn't contain keys at all. Use the public profile and widget endpoints instead.
 
 Both clients:
 - send `Authorization: Bearer <key>`;
+- have helpers for what modules hand to Sonara: library scans (`start_scan()`/`scans()`, `startScan()`/`scans()`), files for the Inbox (`upload_to_inbox()`, `uploadToInbox()`) and analysis results (`store_analysis()`, `remove_analysis()`, `analysis_results()`; `storeAnalysis()`, `removeAnalysis()`, `analysisResults()`);
 - retry `429` and `503` answers (honoring `Retry-After`);
 - raise `SonaraAPIError` with `status`, `code`, `message`, `details` and `fields`, which holds the field errors of a `validation_error`.
 
 ## Events
 
 `events()` connects to `GET /api/v1/events?channels=&since=`. After a dropped connection it reconnects with the last `seq`, and the server replays what was missed (the last 200 events per user, for a day). `ping` and `hello` frames are skipped.
+
+The WebSocket clients (`socket_events()` and `SonaraSocket` in Python; `socketEvents()` and `SonaraSocket` from `sonara-sdk/socket` in TypeScript) speak the `/api/v1/ws` protocol: they subscribe to the channels you ask for, skip `hello`, `snapshot`, `ping`, `pong` and `subscribed`, pass `resync` on (refetch the state when you get it), and reconnect with `since`. They need no extra packages; the TypeScript one runs in Node (browsers use their own `WebSocket` with the session cookie). A module's service key gets the channels its grants cover (see [MODULES.md](MODULES.md#real-time-events)).
 
 ## Writing a module
 
@@ -91,7 +95,8 @@ module.serve(8080);
 ## Testing
 
 - **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations and health. No network is involved.
-- **`MockSonara`** is a real HTTP server on localhost. It serves an in-memory library (tracks, search, now playing, playlists) for code that uses the API client. It answers with the same error envelope as Sonara.
+- **`MockSonara`** is a real HTTP server on localhost. It serves an in-memory library (tracks, search, now playing, playlists, scans, Inbox uploads, analysis results) for code that uses the API client, and real event streams: `emit(type, payload)` sends an event to `GET /api/v1/events` (server-sent events, with replay after `since`) and to the `/api/v1/ws` WebSocket. It answers with the same error envelope as Sonara.
+- The harness shares a secret with the module and signs the activation, as an administrator would.
 
 The signature algorithm is tested against the same vector, from the protocol file, in the server and both SDKs, so all three always agree.
 
@@ -103,7 +108,7 @@ The signature algorithm is tested against the same vector, from the protocol fil
   - new events and new block types, which a module never receives unless it asks for them;
   - new endpoints.
   Modules must ignore fields they don't know.
-- **Removing or changing** something needs a new API version. The old version keeps working for at least two minor Sonara releases, and for at least six months, after the new one ships. The deprecation is announced in the [CHANGELOG](https://github.com/Open-Sonara/Sonara/blob/main/CHANGELOG.md), and responses to deprecated endpoints will carry a `Deprecation` header during that time.
+- **Removing or changing** something needs a new API version. The old version keeps working for at least two minor Sonara releases, and for at least six months, after the new one ships. The deprecation is announced in the [CHANGELOG](https://github.com/Open-Sonara/Sonara/blob/main/CHANGELOG.md), and during that time successful answers of a deprecated endpoint carry `Deprecation: @<unix time>` (RFC 9745), `Sunset: <HTTP date>` (RFC 8594) once the removal date is known, and `Link: <announcement>; rel="deprecation"`. Watch for them in your client's logs. No endpoint is deprecated today.
 - **The REST API** (`/api/v1`) follows the same rules; see [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md).
 - **The SDKs** follow semantic versioning. A major SDK version is tied to an API version.
 
