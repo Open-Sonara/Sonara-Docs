@@ -23,12 +23,18 @@ privacy or server settings.
 
 | Scope | Allows |
 |-------|--------|
-| `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read), the event stream |
+| `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read) |
 | `playback:write` | Controlling devices and the queue |
 | `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings; writes need `library:write` and the matching permission |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
 | `statistics:read` | Statistics, Rewind and listening history |
 | `downloads:read` / `downloads:write` | Acquisition jobs |
+| `imports:write` | Playlist imports and subscriptions |
+| `library:scan` | Starting library scans and reading their progress |
+| `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
+
+The event stream (`/api/v1/ws`, `/api/v1/events`) opens with any read scope and delivers only the channels
+that scope covers (playback with `playback:read`, library with `library:read`, and so on).
 
 A request outside the key's scopes gets `403` with `error.details.missing_scope`. Your account's own
 permissions still apply.
@@ -72,7 +78,7 @@ signed and only work for covers Sonara handed out.
 ## Real-time events
 
 Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), a bearer token or an API key
-(`playback:read`), or with `?widget=wgt_…` for public Now Playing only.
+(any read scope; you get the channels it covers), or with `?widget=wgt_…` for public Now Playing only.
 
 1. The server sends `hello` `{ version, seq, heartbeat_s, reconnect: { min_ms, max_ms }, channels }`, then
    `snapshot` `{ now_playing }`.
@@ -151,6 +157,12 @@ Widgets show only what your public profile shares; turn public Now Playing off a
 With allowed domains set, the HTML widget can only be framed by those sites and the JSON and event endpoints
 answer only their origins. Images (SVG, PNG) can't be limited by domain. Revoking a widget token breaks every
 embed that uses it.
+
+## Deprecations
+
+When an endpoint is deprecated, its answers carry a `Deprecation` header (the time it was deprecated,
+`Deprecation: @<unix time>`, RFC 9745), a `Sunset` header once a removal date is known (RFC 8594), and a
+`Link: <…>; rel="deprecation"` to a page explaining what to use instead. Nothing is deprecated in API v1 so far.
 
 ## Rate limits
 

@@ -479,12 +479,16 @@ Operations are `POST /sonara/v1/provider/<operation>`:
 | `get_playlist` | `playlist_import` | `{ id }` | `{ collection: Collection }` |
 | `get_recommendations` | `recommendations` | `{ seed, limit }` | `{ tracks: [Track] }` |
 | `get_preview` | `audio_previews` | `{ id }` | `{ url }` |
+| `get_tracklist` | `tracklists` | `{ url?, title, duration_ms?, artist? }` | `{ chapters: [Chapter] }` |
 | `get_music_videos` | `music_videos` | `{ track: { title, artists, album, duration_ms, isrc, musicbrainz_recording_id }, limit }` | `{ videos: [Video] }` |
 
 The data shapes:
 - A Track is `{ id, title, artists, album?, duration_ms?, isrc?, explicit?, release_year?, url?, artwork_url?, preview_url? }`.
 - A Collection is `{ id, name, kind?, owner?, description?, url?, artwork_url?, tracks?, total? }`.
 - URLs must be `https://`.
+- A Chapter is `{ title, start_ms | start, end_ms? | end?, artist? }`: times in milliseconds (`*_ms`), seconds or
+  `h:mm:ss`. The compilation importer offers "Ask <module>" for a recording and checks every chapter against its length;
+  `url` is the recording's link when it came from one (`https://` only).
 - A Video is `{ url, title, channel?, duration_ms?, official?, kind? (official \| lyric \| live \| acoustic \| visualizer \| user \| alternate), confidence? (0–1) }`.
 - Malformed entries are dropped. A 404 means "not found", and other failures mean "unavailable".
 
