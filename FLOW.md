@@ -174,7 +174,7 @@ Sharing a workflow turns it into a shared one. System workflows aren't shared: e
 
 **Export** saves a workflow as a file (`<name>.sonara-flow.json`) you can keep, share or import on another server. The file never contains:
 - secrets;
-- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people, library folders, other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
+- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people (including whom a system workflow's step acts for), library folders, subscriptions, other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
 - anything about you: owner, shares, run history.
 
 It lists what was removed (so whoever imports it is asked to choose again), the permissions its steps need and the modules it uses.
@@ -182,7 +182,7 @@ It lists what was removed (so whoever imports it is asked to choose again), the 
 **Import** (Flow → Import) checks the file first: its format and version, its size (at most 2 MB), and its graph (unknown kinds of steps, broken connections or loops refuse it). Then it creates the workflow **switched off and unpublished**, owned by you. It's personal, unless the file is a system workflow and you have `flow.manage`. Before anything can run, you see a review:
 
 - the permissions it uses, and which of them you lack (steps that need those would fail);
-- what it can change for good, with its "permanently delete"-style options already **turned off**: turn them back on in the editor only if you mean it;
+- what it can change for good, with its "permanently delete"-style options (and "change locked metadata too") already **turned off**: turn them back on in the editor only if you mean it;
 - what it sends outside Sonara (webhooks, modules) and whether it can be started from outside (webhook triggers);
 - modules it needs that aren't installed or enabled;
 - the settings to fill in again.
