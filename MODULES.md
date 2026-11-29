@@ -36,9 +36,10 @@ sonara-example-module/
 - user-interface content;
 - actions;
 - provider and recognition calls;
+- workflow actions (Sonara Flow);
 - lifecycle calls.
 
-**Module → Sonara.** The module calls the normal REST API (`/api/v1`) with its **service API key**, which is limited to the scopes behind its granted permissions. It can also listen to real-time events over the WebSocket or server-sent events (see [Real-time events](#real-time-events)), hand audio files to the Inbox and store analysis results (see [Handing things to Sonara](#handing-things-to-sonara)).
+**Module → Sonara.** The module calls the normal REST API (`/api/v1`) with its **service API key**, which is limited to the scopes behind its granted permissions. It can also listen to real-time events over the WebSocket or server-sent events (see [Real-time events](#real-time-events)), hand audio files to the Inbox and store analysis results (see [Handing things to Sonara](#handing-things-to-sonara)), and start workflows with its own triggers (see [Automation](#automation-sonara-flow)).
 
 ## Manifest
 
@@ -91,6 +92,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `provider` | Makes the module a music service (see [Providers](#providers)). |
 | `frontend` | Declarative user-interface extensions (see [User interface](#user-interface)). |
 | `assets` | The files of the module's custom components (see [Custom components](#custom-components)). |
+| `automation` | Workflow triggers and actions for Sonara Flow (see [Automation](#automation-sonara-flow)). |
 
 ### Capabilities
 
@@ -102,7 +104,8 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `acquisition_provider`, `filesystem_integration` | Events plus the Sonara Inbox: authorized files are uploaded to the Inbox over the API (`inbox:upload`), and Sonara sorts them in. Modules never get the inbox folder or other host directories. |
 | `library_scanner` | Events and the REST API: library scans (`library:scan`), files to the Inbox (`inbox:upload`) |
 | `audio_analysis` | Events and the REST API: analysis results (`analysis:write`), kept next to Sonara's own |
-| `automation_integration`, `export_provider` | Events, the REST API and context actions |
+| `automation_integration` | Events, the REST API, and Sonara Flow: workflow triggers and actions (`automation` section, see [Automation](#automation-sonara-flow)) |
+| `export_provider` | Events, the REST API and context actions |
 | `notification_integration` | Events: `notification.created` (`notifications:read`) |
 | `ui_extension`, `theme` | Declarative interface extensions and theme colors |
 | `storage_integration` | Not available: Sonara has no storage backend interface; libraries are local folders |
@@ -128,6 +131,8 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `inbox:upload` | Hand audio files to the Inbox, which checks them and sorts them into the library like any other file | `inbox.upload`; `inbox:write` |
 | `analysis:write` | Store audio analysis results for tracks; Sonara keeps them apart from its own analysis | `library.view`; `analysis:write` (only modules' keys have this scope) |
 | `notifications:read` | Receive `notification.created` for people who share their activity with modules (never account and security notifications) | none |
+| `automation:triggers` | Start workflows with its own events (the triggers in its manifest); events about a person only reach that person's workflows, and only when they share their activity with modules | none; `automation:events` (only modules' keys have this scope) |
+| `automation:actions` | Be called by workflows as a step, with the step's settings; Sonara only calls an action for workflows whose owner holds the permission it declares | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -184,6 +189,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 | `POST /sonara/v1/actions/<action>` | Context actions and import providers | `{ message, blocks? }` |
 | `POST /sonara/v1/provider/<operation>` | Music-service calls | See [Providers](#providers) |
 | `POST /sonara/v1/recognition/identify` | Recognition | See [Recognition](#recognition) |
+| `POST /sonara/v1/automation/actions/<id>` | A workflow reaches one of the module's actions | `{ outputs, would? }` or `{ error: { code, message, retry } }`; see [Automation](#automation-sonara-flow) |
 
 **Connection details:**
 - If the module couldn't be reached (or refused the activation) when it was enabled, an administrator can copy the connection details from the module page into its environment (`GET /api/v1/modules/{id}/connection`). Viewing them is recorded in the audit log.
@@ -541,6 +547,105 @@ Hooks stay the reliable way to receive events (they are stored and retried); the
 - **Conflicts:** Sonara's own analysis is never changed by a module and stays what Sonara uses (smart playlists, mixes, transitions). People see a module's values beside Sonara's, labelled with the module, and where both have a value that differs noticeably (tempo by more than 2 BPM, key or mode, energy or danceability by more than 0.15, loudness by more than 1.5 LU) the difference is shown instead of being resolved silently.
 - `GET /api/v1/tracks/{id}/analysis/modules` lists every module's results.
 
+## Automation (Sonara Flow)
+
+Sonara Flow is Sonara's workflow engine (see [FLOW.md](FLOW.md)). A module can add its own steps to it: **triggers** that start workflows with the module's events, and **actions** that workflows call. They appear in the workflow editor next to Sonara's own nodes, grouped under the module's name, while the module is enabled and holds the permission.
+
+| Manifest | Permission | Node type in workflows |
+|----------|------------|------------------------|
+| `automation.triggers` | `automation:triggers` | `trigger.module.<module id>.<trigger id>` |
+| `automation.actions` | `automation:actions` | `module.<module id>.<action id>` |
+
+```json
+{
+  "permissions": ["automation:triggers", "automation:actions"],
+  "automation": {
+    "triggers": [
+      { "id": "new_episode", "label": "New episode", "description": "A show you follow published an episode.",
+        "produces": [{ "path": "title", "type": "text", "label": "Title" }, { "path": "show", "type": "text", "label": "Show" }] }
+    ],
+    "actions": [
+      { "id": "tag", "label": "Tag the episode", "description": "Adds a tag at the podcast service.",
+        "fields": [
+          { "key": "tag", "label": "Tag", "type": "text", "required": true },
+          { "key": "token", "label": "Personal token", "type": "text", "secret": true }
+        ],
+        "produces": [{ "path": "tagged", "type": "boolean", "label": "Tagged" }],
+        "idempotent": true, "dry_run": true, "timeout_ms": 5000 },
+      { "id": "purge", "label": "Delete old downloads", "destructive": true, "permission": "library.manage",
+        "scopes": ["system"],
+        "fields": [{ "key": "confirm_permanent", "label": "Delete them for good", "type": "boolean", "default": false }] }
+    ]
+  }
+}
+```
+
+**The rules** (the server and the SDKs check them):
+- Trigger and action ids are 1–40 lower-case letters, digits, `_` or `-`, **without dots** (node types put them after the module's id). Up to 20 triggers and 30 actions.
+- `label` (up to 80 characters) and `description` (up to 500) are what people see in the editor.
+- `produces` lists the values for autocomplete: an action's outputs (`{{nodes.<node id>.tagged}}` in later steps) or a trigger's payload values (`{{trigger.title}}`). `path` is a name or a dotted path (`episode.title`), `type` one of `text`, `number`, `boolean`, `date`, `duration`, `bytes`, `list`, `object`.
+- `fields` (up to 30 per action) are the action's settings, in the shape of Flow's own node fields: `key` (lower-case letters, digits and `_`; `retry` is reserved), `label`, `type`, and optionally `required`, `expressions` (default true: the value may hold `{{ expressions }}`), `help`, `default`, `options` (`[{ value, label }]`, required for `select` and `multiselect`), `min`, `max`, `placeholder`, `secret` and `show_if` (`{ field, equals }`, another field of the same action). Types are a safe subset: `text`, `textarea`, `number`, `boolean`, `select`, `multiselect`, `duration` (seconds), `datetime`, `template`, `track`, `album`, `artist`, `playlist`, `genre`, `mood` (pickers: the value is an id), `key_value` and `list`. Only `text` fields can be `secret`: they are stored encrypted, never shown again and never exported.
+- `permission` (optional) is a Sonara permission the workflow's owner must hold for the step to run (`library.view`, `library.manage`, `playlists.create`…, the same list as for interface items). `scopes` limits where the action can be used (`personal`, `shared`, `system`; default all three).
+- `destructive: true` marks actions that change things for good. Give their "for good" choices a boolean field named `confirm…` (or containing `permanent` or `delete`): when someone imports a workflow file or uses a template, Sonara turns those off, so nothing is deleted until the new owner turns it on.
+- `idempotent: true` says calling the action again for the same step is safe (Sonara may retry it, and runs it again after a restart; otherwise an interrupted call fails the step).
+- `dry_run: true` says the action handles test runs (below). `timeout_ms`: 1000–60 000, default 10 000.
+- **Conditions** are actions too: an action whose output holds a boolean (`{ "matched": true }`), followed by an If node (`{{nodes.check.matched}}`). That keeps one interface for everything.
+- Static modules can't have `automation`.
+
+### Actions: Sonara calls the module
+
+When a workflow reaches an action step, Sonara calls the module, signed like every request (see [Requests from Sonara](#requests-from-sonara)):
+
+```
+POST /sonara/v1/automation/actions/tag
+X-Sonara-User: <the workflow's owner>       # absent for system workflows
+
+{ "action": "tag",
+  "config": { "tag": "news", "token": "…" },
+  "context": { "execution_id": "…", "workflow_id": "…", "node_id": "n3", "step_id": "…", "attempt": 1,
+               "test": false, "dry_run": false, "scope": "personal", "user_id": "…" } }
+```
+
+- `config` holds the step's settings with expressions already rendered and secrets decrypted.
+- `context.user_id` is the workflow's owner (`null` for system workflows, which act as the system). Sonara has already checked that the owner may use the step (`permission`, and that the owner still has `flow.use`).
+- `step_id` and `attempt` identify the call: use them to recognize a retry of the same step.
+
+**The answer** is a JSON object of at most 256 KB, within the action's `timeout_ms`:
+- `{ "outputs": { "tagged": true } }`: the step succeeded; `outputs` is its output (`{{nodes.<node id>.tagged}}`). Secrets are removed from stored outputs.
+- `{ "error": { "code": "quota", "message": "Out of quota for today.", "retry": false } }`: the step failed with that code (a short lower-case code). With `"retry": true` the node's retry policy applies.
+- Timeouts, unreachable modules, HTTP 429 and 5xx answers are retried by the node's retry policy (`module_timeout`, `module_unreachable`, `module_error`). Other HTTP errors, answers that aren't JSON objects, or are too large, fail the step (`module_error`, `module_bad_response`). A module that fails five calls in a row is paused for a minute (`module_paused`), like for any call.
+- When the workflow has connected the step's **Failed** output, the failure continues there with `{ error: { code, message } }`.
+
+**Test runs.** People test workflows with simulated actions. An action that declares `dry_run: true` is called with `"dry_run": true` (and `"test": true`) in the context: **it must not change anything** and should answer what it would do, `{ "outputs": {…}, "would": "Tag “Episode 12” as news" }`. An action that doesn't declare it is skipped in test runs (its step shows as skipped). Only declare it when your code really checks the flag.
+
+### Triggers: the module starts workflows
+
+A module granted `automation:triggers` fires one of its triggers with its service key (the scope `automation:events` is added to its key for this):
+
+```
+POST /api/v1/modules/self/automation/events
+Authorization: Bearer snr_…
+
+{ "trigger": "new_episode", "payload": { "title": "Episode 12", "show": "Night Shift" },
+  "user_id": null, "execution_id": null }
+```
+
+→ `202 { "accepted": true, "event_id": "…" | null, "listening": true | false, "trigger": "trigger.module.<module id>.new_episode" }`
+
+- `trigger` must be one of the module's declared triggers (`422` otherwise).
+- `payload` is a JSON object of at most 64 KB (`413`). Workflows read it as `trigger.<key>`. `user_id` and `event` are set by Sonara and can't be in it.
+- Without `user_id` it's a **system** event: system workflows receive it, and personal ones whose owner may see the library.
+- With `user_id` it's an event **about that person**: only that person's workflows (and system workflows) receive it, and only if the person shares their activity with modules (Settings → Privacy, `PUT /api/v1/me/module-sharing`); otherwise `403` with `details.reason: "not_shared"`.
+- `execution_id`: when the event is the result of one of your action calls, pass that call's `context.execution_id`. Sonara then treats the event as caused by that run, so its loop protection applies (events caused by workflows only start workflows that allow it, up to a depth limit).
+- `listening` is false (and `event_id` null) when no enabled workflow uses the trigger: nothing is stored.
+- At most 120 events a minute per module (`429` beyond).
+
+### What administrators see
+
+The two permissions are reviewed like the others when the module is registered or updated (`POST /api/v1/modules/validate` also lists the triggers and actions under `automation`, and warns about destructive actions). Disabling the module, or denying a permission, makes its nodes unavailable at once: the editor shows them as unavailable with the reason, workflows using them can't be published or turned on, and running steps fail. Nothing else changes in the workflows; enabling the module again brings the nodes back.
+
+The SDKs implement both sides: `@module.automation_action(...)` / `module.automationAction(...)` declare and handle actions, `module.fire(...)` fires triggers, and the test harnesses call actions as Sonara does (see [SDK.md](SDK.md)).
+
 ## Lifecycle (administrators)
 
 All of these need `system.manage`:
@@ -572,10 +677,10 @@ SONARA_REGISTRY_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 SONARA_OFFICIAL_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 ```
 
-**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
+**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules` or `workflow`), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
 
 **Official or community:**
-- An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/`, signed by the maintainers.
+- An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/` (official workflow templates are maintained in [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates) and copied in), signed by the maintainers.
 - Releases of official entries must carry a `manifest_signature` with the same key; Sonara refuses them otherwise.
 - The index is signed into `registry.json.sig` (`SONARA_REGISTRY_PUBLIC_KEY`).
 - Community entries are submitted to Sonara-Registry as one file each (`entries/<id>.json`) and are never official.

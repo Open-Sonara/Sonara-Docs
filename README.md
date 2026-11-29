@@ -12,12 +12,18 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
 
+## Using Sonara
+
+| Guide | Contents |
+|-------|----------|
+| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, approvals, testing, limits, sharing, templates and module nodes) |
+
 ## Building on Sonara
 
 | Guide | Contents |
 |-------|----------|
 | [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets |
-| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers, the registry |
+| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers, workflow triggers and actions, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; themes that need modules; publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
 
@@ -33,7 +39,8 @@ These change in the same commits as the code, so they stay in the Sonara reposit
 
 - [Sonara-SDK](https://github.com/Open-Sonara/Sonara-SDK): the Python and TypeScript SDKs.
 - [Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): the official modules.
-- [Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): the community module directory.
+- [Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): the registry of modules, themes and templates.
+- [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates): the official workflow templates.
 
 ## Contributing
 

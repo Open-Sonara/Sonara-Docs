@@ -9,6 +9,7 @@ Sonara has two official software development kits. Both cover the REST API, real
 | API client | `SonaraClient` | `SonaraClient` |
 | Events | `events()` (server-sent events) and `socket_events()` (WebSocket), both resuming with `since` | `events()` (server-sent events) and `socketEvents()` from `sonara-sdk/socket` (WebSocket, Node), both resuming with `since` |
 | Modules | `Module` (decorators) | `Module` (`sonara-sdk/module`) |
+| Workflow triggers and actions (Sonara Flow) | `@module.automation_action`, `module.automation_trigger`, `module.fire()`, `sonara_sdk.automation` | `module.automationAction()`, `module.automationTrigger()`, `module.fire()`, `ActionError` |
 | UI blocks | `sonara_sdk.ui` | `ui` |
 | Manifests | `Manifest` with `check()` | `Manifest` type with `checkManifest()` |
 | Logging | `sonara_sdk.log.configure_logging()` | `sonara-sdk/log` `createLogger()` |

@@ -32,6 +32,10 @@ privacy or server settings.
 | `imports:write` | Playlist imports and subscriptions |
 | `library:scan` | Starting library scans and reading their progress |
 | `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
+| `flow:run` | Running a Sonara Flow workflow you can run (`POST /flow/workflows/{id}/run`; see [FLOW.md](FLOW.md)) |
+
+Two scopes exist only on modules' service keys: `analysis:write` (storing analysis results) and `automation:events`
+(firing the module's workflow triggers); see [MODULES.md](MODULES.md).
 
 The event stream (`/api/v1/ws`, `/api/v1/events`) opens with any read scope and delivers only the channels
 that scope covers (playback with `playback:read`, library with `library:read`, and so on).
