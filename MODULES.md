@@ -356,6 +356,8 @@ So a component:
 - has no network at all: no `fetch`, no WebSocket, no forms, no navigation, no pop-ups;
 - talks to Sonara only through the bridge below.
 
+Frames are transparent, so a component draws over Sonara's own colors (use the theme `tokens` from `init`). Leave your page's `color-scheme` undeclared (or `light`) and its background transparent: a page that declares a dark color scheme gets an opaque backdrop from the browser.
+
 **Targets:**
 
 | `target` | Where it appears |
