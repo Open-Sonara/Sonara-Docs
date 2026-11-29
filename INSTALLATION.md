@@ -43,7 +43,7 @@ Everything lives under `/data` inside the containers:
 Any of them can live elsewhere: add a volume for that container path in `docker-compose.yml` (for example `- /mnt/fast/sonara-cache:/data/cache`). Sonara only changes ownership of its own folders (`config`, `artwork`, `cache`, `backups`, `downloads`, `quarantine`), never of `/data/music` or `/data/inbox`.
 | named volume `postgres-data` | — | Database. Sonara backs it up itself (daily, into `/data/backups`); see [BACKUPS.md](BACKUPS.md). |
 
-Multiple music locations: mount each under `/data/music` (e.g. `/mnt/disk1/music:/data/music/disk1` and `/mnt/disk2/flac:/data/music/flac:ro`) and add each folder in the wizard. To use other locations, set `SONARA_LIBRARY_BASES` (comma-separated container paths).
+Multiple music locations: mount each under `/data/music` (e.g. `/mnt/disk1/music:/data/music/disk1` and `/mnt/disk2/flac:/data/music/flac:ro`) and add each folder in the wizard, as libraries of their own (a library at `/data/music` itself would overlap them). To use other locations, set `SONARA_LIBRARY_BASES` (comma-separated container paths). A folder for downloads next to a `/data/music` library is mounted the same way: `/mnt/user/media/sonara-obtained:/data/obtained` with `SONARA_LIBRARY_BASES=/data/music,/data/obtained`.
 
 **Coming from an earlier development build** that mounted music at `/music`: change the volume to `/data/music` (and drop the old `/downloads` volume; downloads now live in `/data/downloads`), start Sonara, then point the library folders at the new path:
 
