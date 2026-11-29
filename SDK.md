@@ -29,7 +29,7 @@ For TypeScript, clone the repository and build `typescript/`. See the [Sonara-SD
 
 ## The protocol contract
 
-[module-protocol-v1.json](https://github.com/Open-Sonara/Sonara/blob/main/docs/module-protocol-v1.json) is generated from the server's code and checked by its tests. It lists the permissions, events, capabilities, interface keys, block types and badge tones, plus the request signature format with a test vector. Regenerate it in the Sonara repository after changing any of them:
+[module-protocol-v1.json](https://github.com/Open-Sonara/Sonara/blob/main/docs/module-protocol-v1.json) is generated from the server's code and checked by its tests. It lists the permissions, events, capabilities, interface keys, block types and badge tones, the manifest rules the server enforces (which interface groups show content and which take blocks only, refresh and component height limits, what a static module can't have, the custom component asset types and path pattern), plus the request signature format with a test vector. Regenerate it in the Sonara repository after changing any of them:
 
 ```bash
 cd server && uv run python -m sonara.services.modules.protocol > ../docs/module-protocol-v1.json
