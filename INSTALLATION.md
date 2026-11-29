@@ -2,7 +2,7 @@
 
 Sonara runs as a set of Docker containers. You need Docker Engine 24+ with the Compose plugin (or Docker Desktop, Portainer, Unraid, TrueNAS SCALE, Synology Container Manager).
 
-> **Status:** Sonara is preparing its first release. Images are published to GitHub Container Registry (`ghcr.io/open-sonara/sonara-server`, `-web`, `-gateway`) for `linux/amd64` and `linux/arm64` when the release workflow runs. Until the first tagged release you can build them locally (see the end of this page).
+> **Status:** Sonara 1.0.0 is out ([release notes](https://github.com/Open-Sonara/Sonara/releases/tag/v1.0.0)). Images are on GitHub Container Registry (`ghcr.io/open-sonara/sonara-server`, `-web`, `-gateway`) for `linux/amd64` and `linux/arm64`. `SONARA_VERSION` picks the tag: a version such as `1.0.0` stays put until you change it, `latest` follows releases, and `edge` follows the main branch.
 
 ## 1. Standard Linux / Docker Desktop
 
@@ -123,9 +123,11 @@ Ready-made files for each platform below (the compose file, a `.env.example` wit
 ### Portainer
 
 1. *Stacks → Add stack*, name it `sonara`.
-2. Build method *Repository* (`https://github.com/Open-Sonara/Sonara`, compose path `docker-compose.yml`), or *Web editor* with the contents of `docker-compose.yml`.
-3. Under *Environment variables*, add at least `SONARA_DB_PASSWORD`, `SONARA_MUSIC_PATH` and `SONARA_DATA_PATH` (absolute host paths), plus anything else from `.env.example` you need.
-4. *Deploy the stack*. Updating: *Pull and redeploy*.
+2. Build method *Repository* (`https://github.com/Open-Sonara/Sonara-NAS`, reference `refs/heads/main`, compose path `docker-compose.yml`), or *Web editor* with the contents of `docker-compose.yml`. Use the web editor if you want to change the file, for example to add `:ro` to the music volume.
+3. Under *Environment variables*, add at least `SONARA_DB_PASSWORD`, `SONARA_MUSIC_PATH` and `SONARA_DATA_PATH`, plus `PUID`/`PGID` (the owner of your music files) and `SONARA_VERSION` (e.g. `1.0.0`). Use absolute host paths: Portainer runs Compose inside its own container, so relative paths such as `./data` don't end up where you'd expect. Anything else from `.env.example` can go here too.
+4. *Deploy the stack*. The first start runs the database migrations; wait until every container is *healthy*, then open `http://<host>:8080`.
+
+Updating: set `SONARA_VERSION` to the new version, then *Update the stack* with *Re-pull image* on. If you use `latest`, *Pull and redeploy* is enough.
 
 ### Unraid
 
@@ -186,7 +188,7 @@ docker compose up -d
 
 Database migrations run automatically when the `api` container starts. Make a backup first (`docker compose exec api sonara backup`, or Settings → Backups); see [BACKUPS.md](BACKUPS.md) for restoring.
 
-## 7. Building images locally (development / before the first release)
+## 7. Building images locally (development)
 
 ```bash
 docker build -t ghcr.io/open-sonara/sonara-server:latest server
