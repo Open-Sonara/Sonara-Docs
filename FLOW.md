@@ -18,7 +18,7 @@ Demo guests can't use Flow.
 **Three kinds of workflow:**
 - **Personal** workflows are yours. They act as you: they only see what you can see and only do what your permissions allow.
 - **Shared** workflows are personal workflows you shared with people or roles, to view, run or edit. They still act as you, the owner, whoever runs them.
-- **System** workflows belong to the server, for administrators: library maintenance, acquisition, storage. They act as the system. Only people with `flow.manage` see, create, edit or turn them on.
+- **System** workflows belong to the server, for administrators: library maintenance, acquisition, storage. They act as the system. Only people with `flow.manage` see, create, edit or turn them on. Steps that work on someone's things (playlists, playback, the wishlist, recommendations) name that person in their **For whom** setting; the step then needs that person to hold the permission too, and their content restrictions apply. Personal and shared workflows always act for their owner, and leave that setting empty.
 
 **Every step needs a permission.** Each kind of step says which Sonara permission it needs ("Add to playlist" needs `playlists.create`, for example). The workflow's owner must hold it when the step runs, or the step fails with `permission_missing`. Someone who runs a workflow they don't own (a person it's shared with, or an administrator) must also hold every permission its steps need.
 
@@ -34,7 +34,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara: library (track imported, removed, identified, metadata updated, duplicate detected, new album or artist, missing file, analysis completed, original recording missing…), acquisition (download requested, started, completed or failed, playlist sync completed, new external playlist entry…), playback (track started, completed, skipped, paused, queue finished, device changed, listening milestones), your own actions (track liked, playlist created, track added to a playlist, artist followed…), and the system (Sonara started, maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
@@ -51,11 +51,13 @@ Conditions decide whether a workflow continues, and which branch it takes. They'
 
 A condition compares a **field** with a value, and conditions can be combined with **all of** (and), **any of** (or) and **not**, nested up to 10 levels. Fields come in groups:
 
-- **Music metadata:** title, artist, album, genre, subgenre, mood, language, release year, recording version, explicit content, custom tags.
-- **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, audio quality, fingerprint and metadata confidence.
-- **Library:** the recording exists locally, its original exists, a music video exists, a duplicate exists, the album is complete, the track is in a playlist or a library, missing metadata.
+- **Music metadata:** title, artist, album, genre, genre or parent genre, subgenre, mood, activity, language, release year, explicit content, custom tags, recording version (cover, remix, nightcore…).
+- **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy).
+- **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete, the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
 - **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist.
-- **System:** free disk space, download queue size, workers, available providers, time of day, day of week, user permissions.
+- **System:** free disk space (the lowest, the data folder's, or the track's library folder's), download queue size, workers online, a worker available, available music services, time of day, day of week, the owner's permissions.
+
+Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
 **Operators:** equals, does not equal, contains, does not contain, starts with, ends with, greater or less than (or equal), between, exists, does not exist, is empty, is not empty, **matches** a pattern, and within (or not within) the last period. Text comparisons ignore case. Patterns are simple wildcards, `*` for any text and `?` for one character (`*remix*`), never regular expressions, so they can't be made to run forever. Periods are written like `45m`, `12h`, `7d`, `2w` or `1d12h`.
 
@@ -67,7 +69,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 
 - **Library:** scan the library or a folder, identify a recording, fingerprint and analyze audio, refresh metadata, assign genres and moods, add or remove tags, update or lock metadata, organize files, move a recording to another library, flag it for review, move a file to quarantine.
 - **Discovery:** find the original recording, covers, nightcore versions and remixes, music videos, related artists, similar tracks and missing album tracks; add a recording to the wishlist.
-- **Acquisition:** queue an authorized download, request approval, retry or cancel a download, pause or resume the download queue, sync an external playlist, change a download's priority. Workflows never skip the authorized sources, even when an administrator owns them, and each workflow has a daily download limit on top of Sonara's own limits.
+- **Acquisition:** queue an authorized download, request approval, retry or cancel a download, pause or resume the download queue, sync an external playlist, change a download's priority. Workflows never skip the authorized sources, even when an administrator owns them: every download a workflow asks for is marked automatic, so the authorized-source list is checked when it's requested and again when it downloads. **Approval follows the owner:** whether a workflow's download waits for approval depends on whom it's for, exactly as if that person asked: the owner of a personal or shared workflow, or the person a system workflow's step names (with nobody named, it waits whenever Settings → Acquisition requires approval). So an administrator's workflow downloads without approval when the administrator could; only the source list is forced. "Request acquisition approval" always waits for an approval. Queueing, requesting approval and retrying count toward the workflow's **downloads per day** (25 by default; over it the step fails with `limit_reached:daily_acquisitions`), on top of Sonara's own limits: acquisition on or off, the pause, durations, sizes, free space, duplicates and the discovery storage quota.
 - **Playlists:** create, add or remove tracks, refresh a smart playlist, duplicate, export, create a folder, change the artwork.
 - **Playback** (on your own devices only): start, pause, resume, add to the queue, play next, volume, shuffle, repeat, move playback to another device.
 - **Notifications:** in-app notifications, a Discord or generic webhook (one you set up in Settings → Notifications, picked by name), an alert to administrators, a request for manual review.
@@ -76,6 +78,8 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
 Every action has an optional **Failed** output. When it's connected, a failure continues there (with the error's code and message) instead of failing the run.
+
+Actions that move files (organize, move to another library, quarantine) are marked as changes that can't be undone, and do nothing until their confirmation ("I understand this moves the file") is on. No action deletes audio. Metadata changes leave locked fields alone unless the step's "Change locked fields" option is on, and every change is in the metadata history. Actions that find several things (similar tracks, missing album tracks, versions…) give `items` and `count`, ready for For Each.
 
 ## Logic
 
@@ -114,7 +118,7 @@ Text settings can contain **expressions** in double braces: `Imported {{track.ti
 
 ## Approvals
 
-An **Approval** node pauses the run and asks for a decision: people who hold a permission you choose (by default `flow.manage`), or people you name. They get a notification and decide under **Flow → Approvals**, optionally with a note. The run continues on `approved` or `rejected`; if nobody decides before the deadline (three days by default), it continues on `expired`.
+An **Approval** node pauses the run and asks for a decision: people who hold a permission you choose (by default `flow.manage`), or people you pick by name. They get a notification and decide under **Flow → Approvals**, optionally with a note. The run continues on `approved` or `rejected`; if nobody decides before the deadline (three days by default), it continues on `expired`.
 
 ## Testing
 
@@ -143,7 +147,7 @@ Automations can trigger each other. Flow prevents runaway chains:
 - The editor warns when enabled workflows could start each other in a loop, and explains how.
 - The same event starts a workflow at most once.
 
-**Per workflow** (in its options, within the server's limits): runs per hour (60 by default), a cooldown between runs, how many of its runs may run at once (1 by default; more wait their turn), downloads per day (25 by default), a time limit, a limit on actions per run, and a default retry policy. A workflow that fails 5 times in a row, or keeps hitting its hourly limit, is **suspended** and its owner notified; resume it once it's fixed.
+**Per workflow** (in its options, within the server's limits): runs per hour (60 by default), a cooldown between runs, how many of its runs may run at once (1 by default; more wait their turn), downloads per day (25 by default), a time limit, a limit on actions per run, a default retry policy, and what happens after an action's last retry (stop the run, or let the other branches finish). A workflow that fails 5 times in a row, or hits its hourly limit 3 hours running, is **suspended** and its owner (for system workflows, the administrators) notified; resume it once it's fixed. Runs over a rate limit or cooldown are recorded as skipped (at most one row a minute per workflow, with a count). A run that goes over its actions or loop items fails with `limit_reached:<which>`, and one that goes over its minutes is timed out.
 
 **Per server** (Settings → Flow, `flow.manage`):
 
@@ -160,6 +164,8 @@ Automations can trigger each other. Flow prevents runaway chains:
 | Items per loop | 500 | For Each and Filter |
 | Downloads per day | 25 | The default for each workflow |
 | History | 30 days | Failures are kept twice as long |
+
+**Fixed limits:** 300 nodes and 600 connections per workflow, 64 KB of settings per node and 1 MB per workflow; expressions up to 1,000 characters and 10,000 evaluation steps; conditions nested up to 10 levels; webhook bodies up to 64 KB; imported files up to 2 MB.
 
 ## Sharing
 

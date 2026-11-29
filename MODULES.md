@@ -235,8 +235,32 @@ The hook body:
 | `user.created` | system | `users:read` | `user_id`, `username` |
 | `system.started` | system | `events:subscribe` | `version` |
 | `notification.created` | person | `notifications:read` | `notification_id`, `category`, `title`, `body` (new notifications, not merges into an unread one; never `account` notifications) |
+| `track.removed` | library | `library:read` | `track_id`, `title`, `reason` (`files_gone`, `import_undone`, `merged`), `merged_into?` (the track no longer exists) |
+| `track.identified` / `track.identification_failed` | library | `library:read` | `track_id`, and `recording_id`, `score`, `providers`, `automatic`, or `outcome` (`no_match`, `failed`), `best_score`, `providers` |
+| `track.genre_assigned` | library | `library:read` | `track_id`, `genres`, `genre_ids`, `source` (`automatic`, `user`) |
+| `track.file_missing` | library | `library:read` | `track_id`, `audio_file_id`, `file`, `root_id` |
+| `track.original_missing` | library | `library:read` | `track_id`, `original_title`, `original_artist`, `version_types` |
+| `track.alternative_discovered` | library | `library:read` | `track_id`, `kind` (`derived_from`, `recording_of`), `original_track_id?`, `composition_id?`, `status`, `confidence`, `origin`, `method` |
+| `album.added` / `artist.added` | library | `library:read` | `album_id`, `title`, `artist_id`, or `artist_id`, `name` (first appearance in the library) |
+| `download.started` / `download.failed` | library | `downloads:read` | `job_id`, `provider`, `media`, `title`, `artist`, and `attempt`, or `failure_kind`, `message`, `attempts` |
+| `acquisition.approval_requested` | library | `downloads:read` | `job_id`, `provider`, `media`, `title`, `artist`, `requested_by_id` |
+| `subscription.entry_added` | person | `playlists:read` | `subscription_id`, `playlist_id`, `title`, `artists`, `album`, `status` (`matched`, `acquiring`…), `track_id?`, `job_id?`, `url` |
+| `source.discovered` | person | `downloads:read` | `wishlist_item_id`, `title`, `artists`, `provider`, `source_title`, `channel`, `url`, `score`, `related_track_id?` |
+| `playback.skipped` / `playback.paused` | person | `playback:read` | `track_id`, and `event_id`, `played_ms`, or `device_id`, `position_ms` |
+| `playback.queue_finished` / `playback.device_changed` | person | `playback:read` | `track_id`, and `tracks`, `context_type`, `context_id`, or `device_id`, `previous_device_id`, `position_ms` |
+| `listening.milestone` | person | `statistics:read` | `kind` (`track_plays`, `listening_hours`), `value`, `track_id?` |
+| `track.liked` / `track.disliked` | person | `library:read` | `track_id`, `via?` (dislike: "Don't recommend") |
+| `playlist.track_added` | person | `playlists:read` | `playlist_id`, `track_id`, `entry_id`, `added_by_id` |
+| `artist.followed` | person | `library:read` | `artist_id`, `name`, `provider` |
+| `user.preference_changed` | person | `library:read` | `area` (`general`, `account`, `discovery`, `versions`, `videos`), `changed` (setting names, never their values) |
+| `maintenance.completed` | system | `events:subscribe` | `task`, `status` (`succeeded`, `failed`), `error?` |
+| `storage.threshold_reached` | system | `events:subscribe` | `location`, `free_bytes`, `total_bytes`, `threshold_bytes`, `free_percent` (when a location becomes low) |
+| `backup.completed` | system | `events:subscribe` | `backup_id`, `kind`, `filename`, `size_bytes` |
+| `integration.unavailable` | system | `events:subscribe` | `integration`, `name`, `kind` (`module`, `provider`), `detail` (when it becomes unavailable) |
+| `module.installed` / `module.updated` | system | `events:subscribe` | `module_id`, `name`, `version`, `source`, and `status`, or `previous_version` |
+| `job.failed` | system | `events:subscribe` | `task`, `error` (at most once per task every ten minutes) |
 
-Person-scoped events carry `user_id`.
+Person-scoped events carry `user_id`. The events from `track.removed` on came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 ## User interface
 
