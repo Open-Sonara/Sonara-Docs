@@ -63,6 +63,8 @@ Sonara has two kinds of configuration:
 | `SONARA_DEMO_GUEST_HOURS` | `3` | How long a guest lasts (1–72). Then it, and everything it created, is deleted. |
 | `SONARA_DEMO_MAX_GUESTS` | `100` | Guests at once; beyond that new visitors are asked to try again later. |
 | `SONARA_DEMO_GUESTS_PER_IP` | `5` | New guests per address per hour. |
+| `SONARA_DEMO_PLAYLIST` | — | A playlist the demo downloads and shows to every guest: a YouTube playlist or channel, a Jamendo, Internet Archive or SoundCloud playlist, or a feed. See [DEMO.md](DEMO.md#the-demo-playlist). |
+| `SONARA_DEMO_PLAYLIST_MAX_TRACKS` | `50` | At most this many tracks of the demo playlist are downloaded (1–500). |
 | `SONARA_SESSION_IDLE_DAYS` | `30` | Sessions expire after this much inactivity. |
 | `SONARA_SESSION_ABSOLUTE_DAYS` | `90` | Maximum session lifetime. |
 | `SONARA_LOGIN_RATE_LIMIT_PER_USER` | `10` | Failed logins per username per window. |

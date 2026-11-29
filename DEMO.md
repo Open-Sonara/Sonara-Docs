@@ -6,7 +6,7 @@ Demo mode turns a Sonara server into a demo that anyone can try without an accou
 
 1. Install Sonara as usual ([INSTALLATION.md](INSTALLATION.md)) and complete the setup wizard. The administrator you create there is your own account; demo mode never restricts it.
 2. Load **only music you may share publicly**, such as Creative Commons or public-domain recordings. Guests can stream everything in the library.
-3. Prepare what visitors should find. Playlists you make visible to everyone (sharing: "Everyone") are visible to guests. Set up themes, layouts and modules the way you want them shown.
+3. Prepare what visitors should find. Playlists you make visible to everyone (sharing: "Everyone") are visible to guests, and [the demo playlist](#the-demo-playlist) can fill the library for you. Set up themes, layouts and modules the way you want them shown.
 4. Turn demo mode on and restart:
 
 ```env
@@ -15,9 +15,27 @@ SONARA_DEMO_MODE=true
 SONARA_DEMO_GUEST_HOURS=3      # how long a guest lasts (1–72)
 SONARA_DEMO_MAX_GUESTS=100     # guests at once
 SONARA_DEMO_GUESTS_PER_IP=5    # new guests per address per hour
+SONARA_DEMO_PLAYLIST=https://… # a playlist to download and show to guests (see below)
 ```
 
 `true`/`1` and `false`/`0` both work.
+
+## The demo playlist
+
+Give the demo something to play, and show visitors how Sonara brings music in:
+
+```env
+SONARA_DEMO_PLAYLIST=https://archive.org/details/<an item or collection of audio>
+SONARA_DEMO_PLAYLIST_MAX_TRACKS=50
+```
+
+The link can be a YouTube playlist or channel, a Jamendo, Internet Archive or SoundCloud playlist, or an RSS or podcast feed (not Spotify: Sonara can't download from it). Jamendo needs `SONARA_JAMENDO_CLIENT_ID` and SoundCloud playlists need your SoundCloud app ([CONFIGURATION.md](CONFIGURATION.md)); the Internet Archive, YouTube and feeds need nothing more. Within ten minutes of starting, Sonara:
+1. subscribes your administrator account to it, with automatic downloads and a daily sync;
+2. authorizes downloads from **that playlist only** (you'll see it under Settings → Acquisition);
+3. downloads up to `SONARA_DEMO_PLAYLIST_MAX_TRACKS` tracks into your library (acquisition must be on, with a writable library folder);
+4. shows the playlist to everyone, named after its source. Guests find it from their banner ("Start with …").
+
+If something stops it (no administrator yet, acquisition turned off, no writable folder, a link Sonara can't follow), administrators see why in a banner, and Sonara tries again every ten minutes. Pick a playlist of music you may share publicly: Creative Commons playlists on Jamendo or the Internet Archive are a good start.
 
 ## What guests can do
 
