@@ -410,7 +410,7 @@ Frames are transparent, so a component draws over Sonara's own colors (use the t
 | `playback.control` | Play, pause, skip and seek |
 | `navigate` | Open a page of Sonara (a path like `/albums/…`) |
 | `module.actions` | Run the module's page actions (needs `frontend.page_actions`) |
-| `storage` | Keep small values for the person (up to 4 KB each, 64 KB per component) |
+| `storage` | Keep small values for the person in their browser (up to 4 KB each, 64 KB per component). They stay on that device: they don't follow the person to other devices or browsers |
 
 A component that receives what someone listens to (`playback.state`, `track.waveform`, `audio.spectrum`) only gets `module.actions` when the module has `playback:read` and the person shares their listening with modules; otherwise it could pass the music on to its module. People can switch custom components off in their appearance settings.
 
