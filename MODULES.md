@@ -238,7 +238,7 @@ Modules describe interface extensions as data, never code.
 
 **Common fields:**
 - Every item has `id`, `title`, an optional `description`, and an optional `permission` (a Sonara permission the viewer needs).
-- Pages, cards, sections, panels, Rewind cards and slots have either a `source` or a `component`. Sonara fetches a `source` from the module as `GET /sonara/v1/ui<source>`. A `component` names one of the module's `embed` components.
+- Pages, cards, sections, panels and slots have either a `source` or a `component`; Rewind cards always use a `source` (they're part of the Rewind story). Sonara fetches a `source` from the module as `GET /sonara/v1/ui<source>`. A `component` names one of the module's `embed` components.
 - A workspace layout can use a module page as Home (`home: "module:<id>:<item>"`).
 
 **Page content:**
@@ -564,7 +564,8 @@ A scheduled check every six hours (`modules.registry`) marks installed modules t
           "notes": "First release.",
           "changelog_url": "https://…",
           "image": "ghcr.io/example/journal:1.0.0",
-          "image_digest": "sha256:<digest>"
+          "image_digest": "sha256:<digest>",
+          "runtime": "container"
         }
       ]
     }
@@ -580,6 +581,7 @@ A scheduled check every six hours (`modules.registry`) marks installed modules t
 - An entry that doesn't follow the format is skipped and reported (`skipped`), so one broken entry never hides the rest of the directory.
 - The release's supported versions decide whether it's offered. The downloaded manifest must match the release's id and version, and must be compatible too.
 - `image` and `image_digest` tell administrators what to run. Sonara never pulls or starts containers.
+- `runtime` (optional) repeats the manifest's runtime, so a directory can show "No service" for static modules before anyone opens the release.
 
 ### Signing
 

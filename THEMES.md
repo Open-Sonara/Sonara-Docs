@@ -68,7 +68,7 @@ Every part is optional, and every field in it too; Sonara's own look is the defa
 
 | Part | Fields |
 |------|--------|
-| `seek_bar` | `style`: `plain`, `thin`, `waveform` (default), `mirrored` (bars above and below a center line), `dots` or `module`; `bars` 40–160; `gap` 0–4 px; `rounded`; `component` (with `module`); `fallback`: the style used when a track has no waveform or the component isn't available |
+| `seek_bar` | `style`: `plain` (default: a slim line), `thin`, `waveform`, `mirrored` (bars above and below a center line), `dots` or `module`; `bars` 40–160; `gap` 0–4 px; `rounded`; `component` (with `module`); `fallback`: the style used when a track has no waveform or the component isn't available |
 | `player_bar` | `layout`: `standard`, `centered`, `compact`, `floating`; `artwork`: `square`, `rounded`, `circle`, `hidden`; `background`: `solid`, `blur`, `transparent` |
 | `now_playing` | `artwork`: `square`, `rounded`, `circle`, `vinyl`; `chips` (format, quality and genre chips); `background`: `none`, `artwork_blur`, `glow`; `artwork_component`; `visualizer` |
 | `sidebar` | `style`: `solid`, `transparent`, `glass`; `active` (the current page): `pill`, `bar`, `tint`; `icons` |
