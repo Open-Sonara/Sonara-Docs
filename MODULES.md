@@ -693,7 +693,7 @@ See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules
 
 ## The Sonara registry
 
-The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Point Sonara at it:
+The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Sonara's `docker-compose.yml` reads it by default (an empty `SONARA_REGISTRY_URL=` turns it off). Without the compose file, point Sonara at it:
 
 ```bash
 SONARA_REGISTRY_URL=https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json
