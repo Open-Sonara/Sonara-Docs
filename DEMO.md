@@ -29,7 +29,7 @@ SONARA_DEMO_PLAYLIST=https://archive.org/details/<an item or collection of audio
 SONARA_DEMO_PLAYLIST_MAX_TRACKS=50
 ```
 
-The link can be a YouTube playlist or channel, a Jamendo, Internet Archive or SoundCloud playlist, or an RSS or podcast feed (not Spotify: Sonara can't download from it). Jamendo needs `SONARA_JAMENDO_CLIENT_ID` and SoundCloud playlists need your SoundCloud app ([CONFIGURATION.md](CONFIGURATION.md)); the Internet Archive, YouTube and feeds need nothing more. Within ten minutes of starting, Sonara:
+The link can be a YouTube playlist or channel, a Jamendo, Internet Archive or SoundCloud playlist, or an RSS or podcast feed (not Spotify: Sonara can't download from it). Jamendo needs a client ID and SoundCloud playlists need your SoundCloud app, both in Settings → Integrations → API keys ([CONFIGURATION.md](CONFIGURATION.md)); the Internet Archive, YouTube and feeds need nothing more. Within ten minutes of starting, Sonara:
 1. subscribes your administrator account to it, with automatic downloads and a daily sync;
 2. authorizes downloads from **that playlist only** (you'll see it under Settings → Acquisition);
 3. downloads up to `SONARA_DEMO_PLAYLIST_MAX_TRACKS` tracks into your library (acquisition must be on, with a writable library folder);
