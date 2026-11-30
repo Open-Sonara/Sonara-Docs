@@ -806,11 +806,11 @@ See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules
 
 ## The Sonara registry
 
-The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Sonara's `docker-compose.yml` reads it by default (an empty `SONARA_REGISTRY_URL=` turns it off).
+The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Sonara reads it by default, together with the older official and community directories below (an empty `SONARA_REGISTRY_URL=` turns the registry off).
 
 **On the website**, administrators set every directory in **Settings → Modules → Directory → Directory addresses**: the registry ("Fill in the Sonara registry" enters the project's address and keys), the older official and community directories, their signing keys and the official key. A directory set there replaces its environment variables right away, without a restart; **Use the server's setting** goes back to them. Addresses and keys are checked before they're saved, and every change is in the audit log.
 
-**In the environment** (starting values; without the compose file the registry is off until set):
+**In the environment** (these are also the defaults, so you only set them for a directory of your own or to turn one off with an empty value):
 
 ```bash
 SONARA_REGISTRY_URL=https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json
@@ -832,14 +832,14 @@ When the registry and an older directory list the same id, the registry's entry 
 
 ## Module directories (older setup)
 
-Before the Sonara registry, modules came from two directories (registry_version 1), which Sonara still reads when they are set, on the website (Directory addresses, as above) or in the environment. Each has its own address and signing key:
+Before the Sonara registry, modules came from two directories (registry_version 1). Sonara still reads them, the project's by default; change or turn them off on the website (Directory addresses, as above) or in the environment. Each has its own address and signing key:
 
 | Directory | Settings | The project's |
 |-----------|----------|---------------|
 | Official | `SONARA_OFFICIAL_MODULES_URL`, `SONARA_OFFICIAL_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Modules/main/registry.json`, signed with `On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=` |
-| Community | `SONARA_COMMUNITY_MODULES_URL`, `SONARA_COMMUNITY_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json` |
+| Community | `SONARA_COMMUNITY_MODULES_URL`, `SONARA_COMMUNITY_MODULES_PUBLIC_KEY` | [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): `https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/community.json`, signed with `On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=` |
 
-Without them there are no directories, and modules are registered by their manifest address as above. Sonara-Registry's README explains how to submit a community module and how reviews work.
+With all directories turned off, modules are registered by their manifest address as above. Sonara-Registry's README explains how to submit a community module and how reviews work.
 
 **Official or community:**
 - **The directory decides, never the entry.** A module counts as official only when it comes from the official directory and that directory's signature was verified.
