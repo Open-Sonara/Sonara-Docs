@@ -16,7 +16,7 @@ Everything in this guide needs the `storage.manage` permission, which only admin
 |-------|------------|
 | **Provider** | An account or endpoint plus its credentials: "This server" (built in, can't be removed), an S3 service, or a module's adapter. |
 | **Location** | A place inside a provider: a folder on the server, a bucket and prefix, or a module adapter's folder. It has a mode (read-write or read-only), a quota, a priority, a tier (hot, warm, cold, archive), the content it accepts, streaming settings, limits, prices and a health status. |
-| **Library location** | A location that holds one library (Settings → Libraries). Every existing library got a local location of its own when you updated. |
+| **Library location** | A location that holds one library (Settings → Library folders). Every existing library got a local location of its own when you updated. |
 | **Copy** | Where a file physically is. Each file has one primary copy and can have more: secondary copies, backups, read replicas and archive copies. |
 | **Cache** | Local copies of remote files in `/data/cache/storage`, so they play instantly and keep playing when the service is down. The cache is never scanned and never a library. |
 | **Rule** | "When content matches, place it here, keep a copy there, or move it there." Tiering is a rule too. |
@@ -25,10 +25,10 @@ Everything in this guide needs the `storage.manage` permission, which only admin
 ## Adding a location
 
 1. **Settings → Storage → Providers → Add provider.** Pick the kind and flavor (S3 flavors, module adapters), enter the endpoint and region where they apply, and the credentials. Local folders use the built-in "This server" provider: skip this step.
-2. **Settings → Storage → Locations → Add location.** Pick the provider, the bucket and prefix (or the folder), the mode, and what the location is for.
+2. **Settings → Storage → Add a storage location.** Pick the provider, the bucket and prefix (or the folder), the mode, and what the location is for.
 3. **Test.** Sonara checks, in order: the endpoint, the credentials, listing, writing a 64 KiB test object (read-write locations only), reading it back whole and as a byte range, a short-lived link (S3), a server-side copy, and deleting the test objects. It shows each step, what the service supports, and anything to fix.
 4. **Enable.** A location can only be enabled after a successful test in the last 24 hours. New locations start disabled.
-5. **Use it:** add a library on it (in Settings → Libraries, choose the location instead of a folder), point routing rules at it, replicate to it, or move files to it.
+5. **Use it:** add a library on it (in Settings → Library folders, choose "A storage location" instead of a folder), point routing rules at it, replicate to it, or move files to it.
 
 A location can be read-only: Sonara then never writes, moves or deletes anything there, and its write tests are skipped.
 
@@ -147,7 +147,7 @@ To use one:
 1. Run the module's container next to Sonara (its README has a compose snippet).
 2. **Settings → Modules**: install it from the registry and enter the shared secret.
 3. Grant **`storage:adapter`** and enable the module.
-4. **Settings → Storage → Add location**: its adapter is now a provider kind. Fill in its settings, test and enable.
+4. **Settings → Storage → Add a storage location**: its adapter is now a provider kind. Fill in its settings, test and enable.
 
 Module locations always stream through Sonara (no direct links), and get the same health checks, limits, usage counting and caching as Sonara's own. A paused or disabled module makes its locations unavailable; their files are never marked missing. To write your own adapter, see [MODULES.md, Storage adapters](MODULES.md#storage-adapters).
 
@@ -234,7 +234,7 @@ The location's page shows the exact value to use, and **Check direct playback** 
 
 ## Remote libraries
 
-A library can live on any location: in Settings → Libraries, add a library and choose an enabled location instead of a folder. Sonara indexes what's already there.
+A library can live on any location: in Settings → Library folders, choose "Add a library" and then "A storage location". Sonara indexes what's already there.
 
 **Scans don't download everything.**
 - Full scans list every object under the prefix, page by page; incremental scans look only at what changed (size, modification time, ETag or version).
@@ -342,7 +342,7 @@ Every day Sonara checks a sample of stored files (`storage.integrity_daily_sampl
 
 ## Usage and estimated costs
 
-Sonara counts, per location and day: stored data, uploads, downloads, requests (class A: PUT, COPY, POST, LIST; class B: GET, HEAD), cache hits and misses, and replication and migration traffic. **Settings → Storage → Usage** shows them, with a downloadable report (JSON and CSV).
+Sonara counts, per location and day: stored data, uploads, downloads, requests (class A: PUT, COPY, POST, LIST; class B: GET, HEAD), cache hits and misses, and replication and migration traffic. **Settings → Storage → Usage and costs** shows them, with a downloadable report (JSON and CSV).
 
 **Costs are estimates.** Enter each location's prices (currency, per GB-month stored, per GB downloaded and uploaded, per thousand class A and B requests, minimum storage days), and Sonara multiplies them with what it counted. It has no access to your provider's bill, which can differ (taxes, free tiers, minimums, other traffic in the bucket).
 
