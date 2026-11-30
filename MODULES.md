@@ -806,7 +806,11 @@ See [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md#modules
 
 ## The Sonara registry
 
-The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Sonara's `docker-compose.yml` reads it by default (an empty `SONARA_REGISTRY_URL=` turns it off). Without the compose file, point Sonara at it:
+The Sonara registry is one index of modules, themes and templates: [Open-Sonara/Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry). Sonara's `docker-compose.yml` reads it by default (an empty `SONARA_REGISTRY_URL=` turns it off).
+
+**On the website**, administrators set every directory in **Settings → Modules → Directory → Directory addresses**: the registry ("Fill in the Sonara registry" enters the project's address and keys), the older official and community directories, their signing keys and the official key. A directory set there replaces its environment variables right away, without a restart; **Use the server's setting** goes back to them. Addresses and keys are checked before they're saved, and every change is in the audit log.
+
+**In the environment** (starting values; without the compose file the registry is off until set):
 
 ```bash
 SONARA_REGISTRY_URL=https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json
@@ -828,7 +832,7 @@ When the registry and an older directory list the same id, the registry's entry 
 
 ## Module directories (older setup)
 
-Before the Sonara registry, modules came from two directories (registry_version 1), which Sonara still reads when they are set. Each has its own address and signing key:
+Before the Sonara registry, modules came from two directories (registry_version 1), which Sonara still reads when they are set, on the website (Directory addresses, as above) or in the environment. Each has its own address and signing key:
 
 | Directory | Settings | The project's |
 |-----------|----------|---------------|

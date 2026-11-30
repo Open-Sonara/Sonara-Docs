@@ -4,7 +4,7 @@ Sonara themes change its colors, corner radius, fonts, background images and the
 
 ## Using themes
 
-- **Administrators** install themes server-wide: from the registry (`SONARA_REGISTRY_URL`, see [MODULES.md](MODULES.md#the-sonara-registry)) or by uploading a theme's JSON. They can switch a theme off or remove it.
+- **Administrators** install themes server-wide: from the registry (set in Settings → Modules → Directory or with `SONARA_REGISTRY_URL`, see [MODULES.md](MODULES.md#the-sonara-registry)) or by uploading a theme's JSON. They can switch a theme off or remove it.
 - **Everyone** picks one of the installed themes in their appearance settings (`theme_id` in `PUT /api/v1/me/preferences`), and still chooses dark, light or system mode. A theme with only one mode is used in that mode; the other falls back to Sonara's own colors. People can override single parts of a theme, such as the seek bar, in their appearance settings.
 
 ## The format
