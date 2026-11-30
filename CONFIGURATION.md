@@ -20,6 +20,7 @@ Sonara has two kinds of configuration:
 | `TZ` | `Etc/UTC` | Time zone (used for schedules such as the maintenance hour). |
 | `SONARA_GATEWAY_TRUSTED_PROXIES` | `private_ranges` | Proxies the gateway trusts for `X-Forwarded-*` (Caddy syntax: CIDRs or `private_ranges`). |
 | `SONARA_MAX_UPLOAD_SIZE` | `200MB` | Maximum request body size through the gateway. Raise it (e.g. `2GB`) to upload larger music videos; the `videos.max_upload_mb` setting applies too. |
+| `SONARA_CSP_MEDIA_ORIGINS` | — | Extra origins (space-separated) the browser may load audio and video from, added to the gateway's Content Security Policy. Needed only for direct streaming from a storage provider, e.g. `https://my-music.s3.eu-central-1.amazonaws.com`; the location's Streaming tab shows the exact value. Without it the player streams through Sonara instead. See [STORAGE.md](STORAGE.md#direct-and-proxied-streaming). |
 
 ### Server (`SONARA_*`, read by api / worker / scheduler)
 
@@ -48,6 +49,9 @@ Sonara has two kinds of configuration:
 | `SONARA_TIDAL_COUNTRY` | — (US) | *Website.* The TIDAL catalog's country (two letters). |
 | `SONARA_SOUNDCLOUD_CLIENT_ID` / `SONARA_SOUNDCLOUD_CLIENT_SECRET` | — | *Website.* Your own SoundCloud app ([developers.soundcloud.com](https://developers.soundcloud.com); SoundCloud issues apps to Artist Pro subscribers). Enables search, importing playlists and artists' tracks, and downloads of tracks their artists made downloadable. Without it, single track links are still described. |
 | `SONARA_LASTFM_API_KEY` | — | *Website.* Your own Last.fm API key ([create one](https://www.last.fm/api/account/create)). With `lastfm` in the library enrichment providers, Last.fm tags fill in genres and suggest moods. In Discover it also powers Similar to Your Favorite Songs, Rediscover Your Favorite Era, sections in the languages people choose, and mood signals. Kept out of the settings API on purpose. |
+| `SONARA_STORAGE_LOCAL_BASES` | — | Extra container folders (comma-separated) where local storage locations may live, for mounted SMB/CIFS or NFS shares used for backups, archives and copies. Music libraries stay under `SONARA_LIBRARY_BASES`. See [STORAGE.md](STORAGE.md). |
+| `SONARA_STORAGE_SECRET_PATHS` | — | Extra folders (comma-separated) that storage credentials may be read from as secret files, besides `/run/secrets` and Sonara's config folder. |
+| `SONARA_STORAGE_ALLOW_LOOPBACK` | `false` | Development and tests only: lets storage providers use loopback addresses (`127.0.0.1`). Never set it on a real server. |
 | `SONARA_REGISTRY_URL` | — (the compose file: the project's) | The Sonara registry (`registry.json`, registry_version 2): modules, themes and templates in one index; the project's is `https://raw.githubusercontent.com/Open-Sonara/Sonara-Registry/main/registry.json`. `docker-compose.yml` uses the project's registry and keys unless you set these three; an empty `SONARA_REGISTRY_URL=` turns the registry off. Administrators install modules and themes from it, and everyone can apply templates. Nothing is installed or applied automatically. See [MODULES.md](MODULES.md#the-sonara-registry). |
 | `SONARA_REGISTRY_PUBLIC_KEY` | — | Ed25519 public key the registry's index must be signed with (`registry.json.sig`); the project's is `On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=`. |
 | `SONARA_OFFICIAL_PUBLIC_KEY` | `SONARA_OFFICIAL_MODULES_PUBLIC_KEY` | The official key: registry entries (and their releases) signed with it count as **Official**. The project's is `On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=`. |
