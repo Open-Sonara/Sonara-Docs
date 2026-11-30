@@ -210,15 +210,17 @@ Each location has a **streaming mode**:
 
 Direct streaming needs a provider with short-lived links (S3 flavors). It's never used when the file must be transcoded, and module locations are always proxied. Local copies and cached files are always served the usual way.
 
-**Your browser must be allowed to load media from the provider.** Sonara's gateway sends a Content Security Policy that only allows media from Sonara itself. Add the provider's origins to **`SONARA_CSP_MEDIA_ORIGINS`** (space-separated), for example:
+**Your browser must be allowed to load media from the provider.** Sonara's pages carry a Content Security Policy that only allows media from Sonara itself and from the storage locations set to **Direct** or **Auto**: the web server adds those locations' addresses by itself when it sends a page, so there's nothing to set in the environment. After you switch a location to direct streaming, reload the page once (pages loaded before still have the old list).
+
+On the location's **Streaming** tab, **Check direct playback** loads a short silent test file through a signed link in your browser, to show whether direct playback really works there (CSP and CORS together) and what's missing. If a direct link fails, the player retries through Sonara (`?proxy=1`), so a problem costs one retry, never playback. Expired links are renewed by the player.
+
+The web container asks the API for the addresses at `SONARA_API_URL` (`http://api:8000` by default, as in `docker-compose.yml`). If you run the containers differently and it can't reach the API, or you put a reverse proxy of your own in front of a bucket, list the origins in **`SONARA_CSP_MEDIA_ORIGINS`** (space-separated) on the web and gateway containers, for example:
 
 ```bash
 SONARA_CSP_MEDIA_ORIGINS=https://my-music.s3.eu-central-1.amazonaws.com https://0123abcd.r2.cloudflarestorage.com
 ```
 
-The location's page shows the exact value to use, and **Check direct playback** loads a short silent test file through a signed link in your browser, to show whether direct playback really works there (CSP and CORS together). If a direct link fails, the player retries through Sonara (`?proxy=1`), so a missing entry costs one retry, never playback. Expired links are renewed by the player.
-
-**CORS.** Plain playback doesn't need CORS. Visualizers that read the audio (Web Audio) do, and so does the direct playback check: use **Configure CORS** on the location (where the provider supports it), which allows `GET` and `HEAD` from Sonara's public address only. To set it yourself (AWS, R2, MinIO):
+**CORS.** Plain playback doesn't need CORS. Visualizers that read the audio (Web Audio) do, and so does the direct playback check. On the location's **Streaming** tab, **Bucket CORS** lists the addresses you open Sonara from (the page's own address is filled in; add others, such as the address at home and the one from outside, separated by spaces) and **Configure CORS** adds one rule allowing `GET` and `HEAD` from exactly those, keeping the bucket's other rules. `SONARA_PUBLIC_URL` is added when it's set, but it isn't needed. Read-only locations and providers without CORS support are left alone. To set it yourself (AWS, R2, MinIO):
 
 ```json
 [
@@ -390,5 +392,5 @@ Environment variables (see [CONFIGURATION.md](CONFIGURATION.md)):
 |----------|---|
 | `SONARA_STORAGE_LOCAL_BASES` | Extra container folders for local locations, comma-separated (mounted shares). |
 | `SONARA_STORAGE_SECRET_PATHS` | Extra folders secret files may be read from, comma-separated. |
-| `SONARA_CSP_MEDIA_ORIGINS` | Origins the browser may load media from, for direct streaming (gateway). |
+| `SONARA_CSP_MEDIA_ORIGINS` | Optional: more origins the browser may load media from (web and gateway). Locations set to direct streaming are allowed without it. |
 | `SONARA_STORAGE_ALLOW_LOOPBACK` | Development and tests only: allows loopback endpoints. |

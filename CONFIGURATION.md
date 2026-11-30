@@ -20,7 +20,7 @@ Sonara has two kinds of configuration:
 | `TZ` | `Etc/UTC` | Time zone (used for schedules such as the maintenance hour). |
 | `SONARA_GATEWAY_TRUSTED_PROXIES` | `private_ranges` | Proxies the gateway trusts for `X-Forwarded-*` (Caddy syntax: CIDRs or `private_ranges`). |
 | `SONARA_MAX_UPLOAD_SIZE` | `200MB` | Maximum request body size through the gateway. Raise it (e.g. `2GB`) to upload larger music videos; the `videos.max_upload_mb` setting applies too. |
-| `SONARA_CSP_MEDIA_ORIGINS` | — | Extra origins (space-separated) the browser may load audio and video from, added to the gateway's Content Security Policy. Needed only for direct streaming from a storage provider, e.g. `https://my-music.s3.eu-central-1.amazonaws.com`; the location's Streaming tab shows the exact value. Without it the player streams through Sonara instead. See [STORAGE.md](STORAGE.md#direct-and-proxied-streaming). |
+| `SONARA_CSP_MEDIA_ORIGINS` | — | Optional extra origins (space-separated) the browser may load audio and video from, added to the pages' Content Security Policy by the web and gateway containers. Not needed for direct streaming from storage locations: the web server adds the addresses of locations set to direct or automatic streaming by itself (it asks the API at `SONARA_API_URL`, `http://api:8000` in `docker-compose.yml`). Use it when the web container can't reach the API that way, or for a reverse proxy of your own in front of a bucket. See [STORAGE.md](STORAGE.md#direct-and-proxied-streaming). |
 
 ### Server (`SONARA_*`, read by api / worker / scheduler)
 
@@ -40,7 +40,7 @@ Sonara has two kinds of configuration:
 | `SONARA_VIDEO_VAAPI_DEVICE` | `/dev/dri/renderD128` | The VA-API render device used when the `videos` settings choose `vaapi` hardware transcoding. Pass the device to the container (`devices: [/dev/dri:/dev/dri]`). |
 | `SONARA_SECRET_KEY` | auto | ≥ 32 characters. If unset, generated once and stored in `$SONARA_CONFIG_DIR/secret.key`. Changing it invalidates stored third-party credentials. |
 | `SONARA_SETUP_TOKEN` | — | Required by the wizard to create the first admin, if set. |
-| `SONARA_PUBLIC_URL` | — | External URL (used in links, and accepted as a browser origin for the Connect WebSocket when a proxy rewrites the `Host` header). |
+| `SONARA_PUBLIC_URL` | — | External URL (used in links, and accepted as a browser origin for the Connect WebSocket when a proxy rewrites the `Host` header; also added to a bucket's CORS rule by Configure CORS, which otherwise uses the addresses entered on the location's Streaming tab). |
 | `SONARA_ACOUSTID_API_KEY` | — | *Website.* Your own AcoustID application key ([register one](https://acoustid.org/new-application)). Lets recognition look unidentified music up on AcoustID (free for non-commercial use). Without it, only Sonara's own fingerprint database is used. |
 | `SONARA_AUDD_API_TOKEN` | — | *Website.* Your own [AudD](https://dashboard.audd.io) API token (a paid service). Recognition sends AudD a 15-second clip of a file only when Sonara's database and AcoustID weren't conclusive, within `paid_daily_limit`; it also identifies music through the microphone. |
 | `SONARA_ACRCLOUD_HOST` / `SONARA_ACRCLOUD_ACCESS_KEY` / `SONARA_ACRCLOUD_ACCESS_SECRET` | — | *Website.* Your own [ACRCloud](https://www.acrcloud.com) "Audio & Video Recognition" project (a paid service): its host (such as `identify-eu-west-1.acrcloud.com`), access key and secret. Used like AudD, after it. |
