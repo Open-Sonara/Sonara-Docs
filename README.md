@@ -9,6 +9,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
 | [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings |
 | [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
+| [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming, remote libraries, caching, routing, migrations, replication, tiering, integrity, costs and outages |
 | [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
 
@@ -23,7 +24,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | Guide | Contents |
 |-------|----------|
 | [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets |
-| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers, workflow triggers and actions, the registry |
+| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers, workflow triggers and actions, storage adapters, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; themes that need modules; publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
 

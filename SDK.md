@@ -62,7 +62,7 @@ The WebSocket clients (`socket_events()` and `SonaraSocket` in Python; `socketEv
 A module is a web service that answers Sonara's signed requests (see [MODULES.md](MODULES.md)). With an SDK you register handlers, and the SDK does the rest:
 - it checks every signature in constant time and refuses requests older than five minutes;
 - it handles `activate`, `configure`, `deactivate`, `uninstall` and `health`;
-- it dispatches hooks, UI pages, actions, provider operations and recognition;
+- it dispatches hooks, UI pages, actions, provider operations, recognition, workflow actions and storage calls;
 - it answers `500` with the error when a handler fails, so Sonara logs it and retries hooks. Raising or throwing `NotFound` answers `404`, which providers use to mean "not found" rather than "unavailable".
 
 With a manifest passed to `Module`, `GET /manifest.json` serves it, so administrators can register the module by its address (`http://my-module:8080/manifest.json`).
@@ -93,9 +93,11 @@ module.provider("search_tracks", async () => ({ tracks: [] }));
 module.serve(8080);
 ```
 
+**Storage adapters** (SDK 1.1): `module.storage_provider("key", provider, …)` in Python and `module.storageProvider(key, spec, provider)` in TypeScript register an object store Sonara can keep media in. The provider implements `list`, `head` and `read`, and optionally `test`, `write`, `copy`, `delete` and `usage`. The SDK serves the signed storage calls, streams ranged reads with `Content-Range`, keeps uploads in a temporary file and hands them to `write` only after their size and SHA-256 match, maps errors to the protocol (`ObjectNotFound` 404, `AccessDenied` 403, `ProviderUnavailable` 503…) and replaces secret settings with `***` in messages. `storage_manifest()` / `storageManifest()` build the manifest's `storage` section. See [Storage adapters](MODULES.md#storage-adapters).
+
 ## Testing
 
-- **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations and health. No network is involved.
+- **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations, workflow actions, storage calls (`harness.storage(key)`) and health. No network is involved. `MemoryStorage` is an in-memory storage adapter to test against.
 - **`MockSonara`** is a real HTTP server on localhost. It serves an in-memory library (tracks, search, now playing, playlists, scans, Inbox uploads, analysis results) for code that uses the API client, and real event streams: `emit(type, payload)` sends an event to `GET /api/v1/events` (server-sent events, with replay after `since`) and to the `/api/v1/ws` WebSocket. It answers with the same error envelope as Sonara.
 - The harness shares a secret with the module and signs the activation, as an administrator would.
 

@@ -37,6 +37,7 @@ sonara-example-module/
 - actions;
 - provider and recognition calls;
 - workflow actions (Sonara Flow);
+- storage calls, for modules that are storage adapters;
 - lifecycle calls.
 
 **Module → Sonara.** The module calls the normal REST API (`/api/v1`) with its **service API key**, which is limited to the scopes behind its granted permissions. It can also listen to real-time events over the WebSocket or server-sent events (see [Real-time events](#real-time-events)), hand audio files to the Inbox and store analysis results (see [Handing things to Sonara](#handing-things-to-sonara)), and start workflows with its own triggers (see [Automation](#automation-sonara-flow)).
@@ -93,6 +94,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `frontend` | Declarative user-interface extensions (see [User interface](#user-interface)). |
 | `assets` | The files of the module's custom components (see [Custom components](#custom-components)). |
 | `automation` | Workflow triggers and actions for Sonara Flow (see [Automation](#automation-sonara-flow)). |
+| `storage` | Storage adapters: places Sonara can keep media in (see [Storage adapters](#storage-adapters)). |
 
 ### Capabilities
 
@@ -108,7 +110,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `export_provider` | Events, the REST API and context actions |
 | `notification_integration` | Events: `notification.created` (`notifications:read`) |
 | `ui_extension`, `theme` | Declarative interface extensions and theme colors |
-| `storage_integration` | Not available: Sonara has no storage backend interface; libraries are local folders |
+| `storage_integration` | Storage adapters (`storage` section, `storage:adapter`): Sonara lists, reads, writes, copies and deletes media through the module, and streams it through Sonara (see [Storage adapters](#storage-adapters)) |
 | `authentication_integration` | Not available: modules can't sign people in |
 
 ### Permissions
@@ -133,6 +135,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `notifications:read` | Receive `notification.created` for people who share their activity with modules (never account and security notifications) | none |
 | `automation:triggers` | Start workflows with its own events (the triggers in its manifest); events about a person only reach that person's workflows, and only when they share their activity with modules | none; `automation:events` (only modules' keys have this scope) |
 | `automation:actions` | Be called by workflows as a step, with the step's settings; Sonara only calls an action for workflows whose owner holds the permission it declares | none |
+| `storage:adapter` | Act as a storage adapter: Sonara keeps media on the module's storage service and sends the storage location's settings, credentials included, with each storage call | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -171,7 +174,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 ```
 
 **Answers:**
-- Answers must be JSON objects of at most 1 MB, except component files (`GET /sonara/v1/assets/<path>`), which are the file's raw bytes, at most 2 MB.
+- Answers must be JSON objects of at most 1 MB, except component files (`GET /sonara/v1/assets/<path>`), which are the file's raw bytes, at most 2 MB, and storage reads (`POST /sonara/v1/storage/<key>/read`), which stream an object's bytes.
 - A module that fails five calls in a row is paused for a minute (calls fail fast) and marked unhealthy.
 
 **Endpoints a module may implement:**
@@ -190,6 +193,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 | `POST /sonara/v1/provider/<operation>` | Music-service calls | See [Providers](#providers) |
 | `POST /sonara/v1/recognition/identify` | Recognition | See [Recognition](#recognition) |
 | `POST /sonara/v1/automation/actions/<id>` | A workflow reaches one of the module's actions | `{ outputs, would? }` or `{ error: { code, message, retry } }`; see [Automation](#automation-sonara-flow) |
+| `POST /sonara/v1/storage/<key>/<operation>`, `PUT /sonara/v1/storage/<key>/objects` | Sonara uses a storage location on one of the module's adapters | See [Storage adapters](#storage-adapters) |
 
 **Connection details:**
 - If the module couldn't be reached (or refused the activation) when it was enabled, an administrator can copy the connection details from the module page into its environment (`GET /api/v1/modules/{id}/connection`). Viewing them is recorded in the audit log.
@@ -259,8 +263,14 @@ The hook body:
 | `integration.unavailable` | system | `events:subscribe` | `integration`, `name`, `kind` (`module`, `provider`), `detail` (when it becomes unavailable) |
 | `module.installed` / `module.updated` | system | `events:subscribe` | `module_id`, `name`, `version`, `source`, and `status`, or `previous_version` |
 | `job.failed` | system | `events:subscribe` | `task`, `error` (at most once per task every ten minutes) |
+| `storage.quota_exceeded` | system | `events:subscribe` | `location` (`id`, `name`), `used_bytes`, `quota_bytes` |
+| `storage.provider_unavailable` / `storage.provider_recovered` | system | `events:subscribe` | `location` (`id`, `name`, `kind`, `flavor`), and `error`, `since`, or `unavailable_for_s` |
+| `storage.cache_threshold_reached` | system | `events:subscribe` | `used_bytes`, `max_bytes`, `percent`, `free_bytes` (once per crossing of 90 % or the minimum free space) |
+| `storage.replication_completed` | system | `events:subscribe` | `job` (`id`, `name`), `location` (`id`, `name`), `items_done`, `items_failed`, `bytes` |
+| `storage.migration_completed` | system | `events:subscribe` | `job` (`id`, `name`), `destination` (`id`, `name`), `state`, `items_done`, `items_failed`, `bytes` |
+| `storage.integrity_failed` | system | `events:subscribe` | `asset_type`, `asset_id`, `track_id`, `location` (`id`, `name`), `result`, `detail` |
 
-Person-scoped events carry `user_id`. The events from `track.removed` on came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
+Person-scoped events carry `user_id`. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)). The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 ## User interface
 
@@ -669,6 +679,107 @@ Authorization: Bearer snr_…
 The two permissions are reviewed like the others when the module is registered or updated (`POST /api/v1/modules/validate` also lists the triggers and actions under `automation`, and warns about destructive actions). Disabling the module, or denying a permission, makes its nodes unavailable at once: the editor shows them as unavailable with the reason, workflows using them can't be published or turned on, and running steps fail. Nothing else changes in the workflows; enabling the module again brings the nodes back.
 
 The SDKs implement both sides: `@module.automation_action(...)` / `module.automationAction(...)` declare and handle actions, `module.fire(...)` fires triggers, and the test harnesses call actions as Sonara does (see [SDK.md](SDK.md)).
+
+## Storage adapters
+
+A module can be a place where Sonara keeps media. Sonara's own storage covers the server's disks, SMB and NFS shares mounted into its container, and S3-compatible services (see [STORAGE.md](STORAGE.md)). A storage adapter adds anything else: WebDAV, SFTP and Azure Blob Storage are official modules built this way ([Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules)). Once an administrator grants `storage:adapter`, the adapter appears in **Settings → Storage** as a provider kind, and its locations work like any other: libraries, backups, archives, replicas, routing rules, migrations, caching and health checks. Sonara needs no changes for a new adapter.
+
+```json
+{
+  "capabilities": ["storage_integration"],
+  "permissions": ["storage:adapter"],
+  "storage": {
+    "providers": [
+      { "key": "webdav", "name": "WebDAV", "description": "A folder on a WebDAV server.",
+        "config_schema": {
+          "base_url": { "type": "string", "title": "Folder address", "required": true },
+          "username": { "type": "string", "title": "User name" },
+          "password": { "type": "string", "title": "Password", "secret": true }
+        },
+        "capabilities": ["list", "head", "read", "range_read", "write", "delete", "server_side_copy", "usage"],
+        "max_object_mb": 0 }
+    ]
+  }
+}
+```
+
+**The manifest** (the server and the SDKs check it):
+- Up to 10 providers. `key` is 2–32 lower-case letters, digits and `_`, starting with a letter; in Sonara the provider kind is `module` and its flavor `<module id>:<key>`. `name` is up to 80 characters, `description` up to 300.
+- `config_schema` is the storage location's settings form, in the same format as the module's own `config_schema`. Fields with `"secret": true` are credentials: Sonara stores them encrypted (as the location's credential, so they can be rotated), never shows them again, and leaves them out of every export.
+- `capabilities` says honestly what the adapter can do: `list`, `head` and `read` (all required), `range_read` (efficient byte ranges), `write`, `delete`, `server_side_copy` (the storage service copies without the bytes passing through Sonara; otherwise Sonara copies by reading and writing) and `usage`. Sonara checks a capability before using it.
+- `max_object_mb` refuses larger uploads; `0` means no limit.
+- Static modules can't have `storage`.
+
+**The calls.** Every call is signed like any other request (see [Requests from Sonara](#requests-from-sonara)) and carries the location's settings as `config`, secrets included, so one module serves any number of locations. Keys are full object keys under the adapter's root, with the location's prefix already part of them; they're relative POSIX paths without `.`, `..` or empty segments, at most 1024 bytes. Timestamps are ISO 8601 in UTC.
+
+| Call | Body | Answer |
+|------|------|--------|
+| `POST /sonara/v1/storage/<key>/test` | `{ config, prefix }` | `{ ok, detail, capabilities }`: `capabilities` is what the test checked, `{ "usage": false, … }`. A failed test answers 200 with `ok: false` and a `detail` for the administrator. |
+| `POST /sonara/v1/storage/<key>/list` | `{ config, prefix, cursor, limit }` | `{ objects: [Object], cursor }`: every object whose key starts with `prefix`, at any depth, at most `limit` (1000 at most); `cursor` is opaque, `null` at the end. |
+| `POST /sonara/v1/storage/<key>/head` | `{ config, key }` | An Object, or `404 { "error": "not_found" }` |
+| `POST /sonara/v1/storage/<key>/read` | `{ config, key, start, end }` | The bytes, streamed: `200` for the whole object, `206` with `Content-Range` for a range (`end` inclusive, `null` for the rest), `416` past the end; `Content-Length` always. |
+| `PUT /sonara/v1/storage/<key>/objects` | The object's bytes | An Object. See below. |
+| `POST /sonara/v1/storage/<key>/copy` | `{ config, source_key, dest_key }` | The new Object |
+| `POST /sonara/v1/storage/<key>/delete` | `{ config, key }` | `{}` (deleting what's already gone is fine) |
+| `POST /sonara/v1/storage/<key>/usage` | `{ config }` | `{ used_bytes, object_count }` (`object_count` may be `null`), when `usage` is declared |
+
+An Object is `{ key, size, etag, last_modified, version }`, optionally with `storage_class`, `archived` (it must be restored before it can be read) and `content_type`. `etag` is opaque: Sonara never treats it as a checksum, but a change means the object changed.
+
+**Uploads.** The body of `PUT …/objects` is the object itself, with no size limit beyond `max_object_mb`. Its description travels in a header, and the signature covers that header instead of the body:
+
+```
+PUT /sonara/v1/storage/webdav/objects
+X-Sonara-Storage-Request: <base64url of JSON { config, key, size, sha256 }>     # sha256 in lower-case hex
+X-Sonara-Signature: sha256=<hex HMAC-SHA256(secret, "<timestamp>.PUT.<path>.<X-Sonara-Storage-Request value>")>
+Content-Length: <size>
+```
+
+The module must check that the body has exactly `size` bytes and that its SHA-256 matches, and answer `400` (`size_mismatch`, `checksum_mismatch`) **without keeping anything** when it doesn't. The SDKs do this before your code sees the upload.
+
+**Errors** are `{ "error": code, "message": text }` with these statuses. The message is shown to administrators: it must never contain a credential.
+
+| Code | Status | Meaning |
+|------|--------|---------|
+| `not_found` | 404 | The object doesn't exist. Use it only for objects: Sonara marks a file missing only after `head` says `not_found`. |
+| `access_denied` | 403 | The credentials or permissions don't allow it. |
+| `unavailable` | 503 | The service can't be reached, or failed for now. Sonara retries with backoff, and opens a circuit breaker after repeated failures. **A missing root folder or container is `unavailable`, never an empty listing.** |
+| `invalid_request`, `invalid_key`, `size_mismatch`, `checksum_mismatch` | 400 | |
+| `archived` | 409 | The object must be restored first. |
+| `precondition_failed` | 412 | The service refused the change. |
+| `too_large` | 413 | Larger than `max_object_mb`. |
+| `not_supported` | 501 | The adapter can't do that. |
+| `quota_exceeded` | 507 | No space left. |
+| `bad_signature` | 401 | The request isn't signed by Sonara. |
+
+**What Sonara does around the calls:**
+- JSON answers are at most 1 MB and arrive within the provider's read timeout (30 seconds by default).
+- Module locations never hand out direct links: Sonara always streams their media through itself, with range requests for seeking.
+- The calls go through the same machinery as Sonara's own adapters: usage counters, rate and concurrency limits, health checks and the circuit breaker.
+- A paused or disabled module makes its locations **unavailable**. It never makes their files missing, and cached copies keep playing.
+- Removing a module that has storage locations is refused while locations use it.
+
+**With the SDKs** you write the storage part only; signatures, ranges, upload verification, error mapping and streaming are done for you:
+
+```python
+from sonara_sdk import ListPage, Module, ObjectNotFound, StorageObject
+
+module = Module("community.example.store")
+
+
+class Store:
+    def list(self, config, prefix, cursor, limit): ...       # -> ListPage(objects, next_cursor)
+    def head(self, config, key): ...                         # -> StorageObject, or raise ObjectNotFound
+    def read(self, config, key, start, end): ...             # yield the bytes start..end (end inclusive)
+    def write(self, config, key, stream, size, sha256): ...  # stream: the verified upload
+    def delete(self, config, key): ...
+
+
+module.storage_provider("store", Store(), name="Store", config_schema={...},
+                        capabilities=["list", "head", "read", "range_read", "write", "delete"])
+MANIFEST["storage"] = module.storage_manifest()
+```
+
+In TypeScript, `module.storageProvider(key, spec, provider)` takes the same functions. The test harnesses call adapters as Sonara does (`harness.storage("store")`), and `MemoryStorage` is an in-memory adapter to test against. See [SDK.md](SDK.md) and the SDK READMEs.
 
 ## Lifecycle (administrators)
 
