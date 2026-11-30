@@ -709,6 +709,8 @@ A module can be a place where Sonara keeps media. Sonara's own storage covers th
 - `capabilities` says honestly what the adapter can do: `list`, `head` and `read` (all required), `range_read` (efficient byte ranges), `write`, `delete`, `server_side_copy` (the storage service copies without the bytes passing through Sonara; otherwise Sonara copies by reading and writing) and `usage`. Sonara checks a capability before using it.
 - `max_object_mb` refuses larger uploads; `0` means no limit.
 - Static modules can't have `storage`.
+- `<module id>:<key>` must fit in 64 characters (Sonara stores it as the provider's flavor).
+- While providers use a module's adapters, the module can't be removed (`DELETE /modules/{id}` answers `409` with the providers); disabling or pausing it makes their locations unavailable, never their files missing.
 
 **The calls.** Every call is signed like any other request (see [Requests from Sonara](#requests-from-sonara)) and carries the location's settings as `config`, secrets included, so one module serves any number of locations. Keys are full object keys under the adapter's root, with the location's prefix already part of them; they're relative POSIX paths without `.`, `..` or empty segments, at most 1024 bytes. Timestamps are ISO 8601 in UTC.
 
