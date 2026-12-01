@@ -34,7 +34,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
@@ -55,6 +55,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy).
 - **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete, the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
 - **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist.
+- **Storage:** the storage locations holding the recording, cached locally, has a verified replica, has a copy on cloud storage, has a streaming-optimized variant, the least free space among storage locations, the remaining bandwidth this month, the remaining estimated budget, active remote streams, the person is within their transfer allowance, and in runs started by playback the connection (local or remote) and whether the player used its own cached copy (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 - **System:** free disk space (the lowest, the data folder's, or the track's library folder's), download queue size, workers online, a worker available, available music services, time of day, day of week, the owner's permissions.
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
@@ -74,12 +75,60 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Playback** (on your own devices only): start, pause, resume, add to the queue, play next, volume, shuffle, repeat, move playback to another device.
 - **Notifications:** in-app notifications, a Discord or generic webhook (one you set up in Settings → Notifications, picked by name), an alert to administrators, a request for manual review.
 - **System:** a library report, an integrity check, a backup, refreshing an integration, "less like this" feedback for recommendations, and running another workflow.
+- **Storage** (system workflows only): move, copy or replicate media to a storage location, cache, pin or evict media, verify integrity, restore archived media, pause acquisitions, a storage report; for bandwidth and costs, generate an optimized audio variant, change someone's streaming quality, change a location's playback routing, switch storage provider, pause and resume background transfers, disable prefetching, suspend and resume cloud playback, and apply user bandwidth restrictions (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
 Every action has an optional **Failed** output. When it's connected, a failure continues there (with the error's code and message) instead of failing the run.
 
 Actions that move files (organize, move to another library, quarantine) are marked as changes that can't be undone, and do nothing until their confirmation ("I understand this moves the file") is on. No action deletes audio. Metadata changes leave locked fields alone unless the step's "Change locked fields" option is on, and every change is in the metadata history. Actions that find several things (similar tracks, missing album tracks, versions…) give `items` and `count`, ready for For Each.
+
+## Storage, bandwidth and costs
+
+These steps work with [Sonara Storage](STORAGE.md). Every storage action needs `storage.manage`, runs only in system workflows, and is simulated in test runs. Storage location fields are pickers, left out of exported workflows: whoever imports one chooses the location again. A step that needs something the server doesn't have is shown as unavailable, with the reason.
+
+**Triggers for bandwidth and costs** (each fires once per crossing unless noted):
+
+| Trigger | When | Data |
+|---------|------|------|
+| Bandwidth threshold reached | Transfer passed a percentage of a transfer alert (for the installation, a provider, a location or a user; per day, week, month or billing period), or a location's daily download limit | `scope`, `scope_id`, `period`, `percent`, `used_bytes`, `limit_bytes` |
+| Storage request threshold reached | Storage requests passed a percentage of a request alert | `scope`, `scope_id`, `period`, `percent`, `requests`, `limit` |
+| Estimated budget threshold reached | The billing period's estimated cost for the installation or a provider passed a warning percentage of its allowance. An estimate, never the provider's bill. | `scope`, `scope_id`, `percent`, `estimated_cost`, `allowance`, `currency` |
+| Cache hit rate below threshold | The server cache's hit rate fell below the floor set in the budget settings (at most once a day) | `rate`, `threshold`, `period_days` |
+| Billing period reset | A new billing period started for the installation or a provider | `provider_id` (empty for the installation), `period_start`, `period_end` |
+| Abnormal usage detected | Unusual-usage detection flagged someone and took the responses it's set to take | `user_id`, `indicators`, `score`, `actions` |
+| User quota exhausted | Someone used up a transfer allowance | `user_id`, `scope`, `period`, `limit_bytes`, `actions` |
+| Streaming variant made | A stored streaming variant was made for a track's file | `track_id`, `audio_file_id`, `profile`, `location_id` (empty when it's kept on the server) |
+
+The other storage triggers are storage location full, storage provider unavailable and recovered, storage cache almost full, replication and migration finished, and integrity check failed.
+
+**Where the listener is.** The playback triggers (track started, completed and skipped) carry `network` (`local` or `remote`, from the listener's address and the server's local networks) and `client_cached` (whether the player played its own cached copy), when they're known. The conditions *Connection* and *Client has cached media* read them; outside runs started by playback they're empty.
+
+**Conditions** in the Storage group:
+- *Has a copy on cloud storage* and *Has a streaming-optimized variant* (a current one);
+- *Remaining bandwidth this month* (what's left of the tightest monthly transfer allowance), *Remaining estimated budget* (what's left of the installation's estimated cost allowance this billing period) and *Active remote streams* (streams from outside the home network now, counted only while allowances or usage protection are set up);
+- *User within transfer allowance*: the owner, or in system workflows the event's person, has monthly transfer allowance left; someone without one counts as within it;
+- *Connection* and *Client has cached media*, above;
+- the storage locations holding the recording, cached locally, has a verified replica, and the least free space among storage locations.
+
+A condition is empty when the server has nothing behind it (no allowance, no budget), so only "exists" and "does not exist" match then.
+
+**Actions:**
+
+| Action | What it does |
+|--------|--------------|
+| Move, Copy, Replicate media | A migration or replication job for a track, album, artist, playlist or library, the **entire library**, or everything on a storage location; audio, music videos or both; optionally only lossless files, only favorites, or storage rule conditions. Replicate can include the stored streaming variants. Move deletes the old copies only with its delete option, which is turned off when a workflow is imported. |
+| Generate optimized audio variant | Queues a stored streaming variant of a profile for a track, or several. |
+| Change preferred streaming quality | Sets a person's streaming quality (Original, High, Standard or Data saver), or one of their devices'. In runs started by playback, the person is whoever is playing. |
+| Change playback routing policy | Sets a location's streaming mode: through Sonara, direct links, automatic, or the cloud gateway where it's set up. Audited as a change by the workflow's creator. |
+| Switch storage provider | Makes the copies on a location the ones streamed first, for chosen tracks or for every file with a copy there, or stops preferring them. |
+| Pause background transfers, Resume background transfers | Pauses kinds of background work (or all of them) until resumed, for a number of hours, or until the next billing period; resumes them. Playback is never paused. |
+| Disable prefetching | Turns the server cache's prefetching off, or on again. |
+| Suspend cloud playback | Suspends cloud playback **for everyone**, from one storage location or from every remote location. Music on the server and in its cache keeps playing, and nothing is marked missing. The suspension shows under Settings → Storage → Usage protection, where an administrator can lift it. *For (hours)*: 0 means 30 days, the longest a suspension lasts. |
+| Resume cloud playback | Lifts the suspensions of one location, or of all of them, whoever made them. The budget's emergency suspension stays until the budget allows playback again. |
+| Apply user bandwidth restrictions | Gives a person a transfer allowance for cloud playback, per day, week or month. Sonara keeps one such allowance per person, named "Set by a workflow", and later runs change it; a limit of 0 removes it. It never changes allowances made by hand. When it runs out, its allowance actions apply (by default: play a copy on this server, and turn off prefetching), which you can change on the Allowances page. |
+
+**Storage location enforces strictly** is a check with two outputs: *Strict* when playback from the location can be held to a strict transfer limit (through Sonara, or through the cloud gateway), *Estimated* when it can only be estimated (direct links can't be revoked once they're handed out). It also gives the location's `enforcement` and `delivery`.
 
 ## Logic
 
@@ -200,6 +249,22 @@ It lists what was removed (so whoever imports it is asked to choose again), the 
 Templates are ready-made workflows to start from (Flow → Templates, or when creating a workflow). They come from the [Sonara registry](https://github.com/Open-Sonara/Sonara-Registry) your server reads: the **official** ones, maintained in [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates) and signed with the Sonara project's key, and community ones. Each shows what it needs: permissions and modules.
 
 Using a template downloads it (its checksum and signature are checked), then imports it exactly like a file: you get your own copy, switched off, with the same review and the settings to fill in (a playlist, a Discord webhook…).
+
+**Official templates for storage, bandwidth and costs.** Eleven system workflows for hybrid setups, for Sonara 1.6.0 and later (see [STORAGE.md](STORAGE.md)). They never hold credentials or a storage location: those that need a location ask you to choose it when you use them.
+
+| Template | What it does |
+|----------|--------------|
+| Hybrid Music Library | Keeps the music at home and a verified copy in the cloud. When a recording is imported, it checks the file is there, skips it when an identical verified copy is already in the cloud, checks the transfer allowance, makes a streaming variant (a step you turn on if you use variants), then uploads, verifies and registers the copy on your cloud location. With network-aware routing, remote listeners then stream the cloud copy and local ones the original. Files found by library scans follow the same path with an "on import" replication rule. |
+| Cloud-hosted Favorites | When someone likes a track that has no cloud copy yet, copies it to your cloud location as a read replica, so favorites play from anywhere and survive a failure at home. |
+| Cloud Bandwidth Saver | When the installation's cloud transfers reach 90 % of a monthly transfer alert, pauses replication, migration and cache warming until the next billing period, turns the cache's prefetching off and tells the administrators. Playback isn't paused. Needs a monthly transfer alert for the installation (Cloud Usage → Budget and alerts). |
+| Remote Opus Streaming | When someone starts playing from outside the home network, switches their streaming quality to Standard, which the server encodes with its transcoding settings (Opus by default); back home it returns to Original. When the connection isn't known, nothing changes. |
+| Local Lossless Playback | When someone plays a lossless recording on the home network, sets their streaming quality to Original, so they get the original file. Away from home, their quality stays as it is. |
+| Overnight Cloud Replication | Every night at 01:00, copies everything in the library that isn't in the cloud yet (audio and music videos) to your cloud location. Files already there, or with the same content there, are skipped. Set a transfer window for replication (Settings → Storage → Background transfers) so a long first copy pauses in the morning and continues the next night. |
+| Monthly Cloud Budget Protection | Warns the administrators as the estimated cloud cost approaches the installation's monthly budget; at 100 % it pauses every kind of background transfer until the next billing period. Playback isn't paused. The amounts are Sonara's estimates, not the provider's bill. |
+| Automatic Provider Failover | When a storage provider stops answering, streams the copies on your backup location first and tells the administrators. Files stay in the library; nothing is marked missing. When the provider is back, run "Switch storage provider" with "Stop preferring them" (or a second workflow on "Storage provider recovered"). |
+| Cache Frequently Played Music | When a remote track that has been played at least 10 times finishes playing, keeps it in the server cache, so it plays without another download and during an outage of its provider. |
+| Remote Video Restrictions | When the day's cloud transfers reach 80 % of a daily transfer alert, suspends streaming from the location that holds your music videos for 24 hours; audio on other locations keeps playing and nothing is removed. Keep videos on their own location (a routing rule for music videos) for this to apply to them only. |
+| Multi-user Bandwidth Management | When someone uses up their transfer allowance, switches them to Data saver so they keep listening with less bandwidth, and tells the administrators who it was and what the allowance did. |
 
 ## Module nodes
 

@@ -1,14 +1,151 @@
-# Lyrics, sound and videos
+# Listening
 
-How to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video without
-stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
+How to choose the quality you stream at, keep music on your device and what the player does when a stream is
+refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video
+without stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
 player's files).
 
+- [Streaming quality](#streaming-quality)
+- [Buffering the next track](#buffering-the-next-track)
+- [The streaming cache on this device](#the-streaming-cache-on-this-device)
+- [Offline listening](#offline-listening)
+- [Browser storage limits](#browser-storage-limits)
+- [When a stream is refused](#when-a-stream-is-refused)
 - [Changing a song's lyrics](#changing-a-songs-lyrics)
 - [Syncing lyrics yourself](#syncing-lyrics-yourself)
 - [The equalizer](#the-equalizer)
 - [A song's own EQ](#a-songs-own-eq)
 - [Watching a song's video](#watching-a-songs-video)
+
+## Streaming quality
+
+Settings → Playback → **Streaming quality** is your default on every device you sign in on; a device can have its own
+in Settings → Devices. Changes apply from the next track, and the player's quality badge shows what's streamed.
+
+| Quality | What you get |
+|---------|--------------|
+| Original | The file as stored, when your browser can play it; otherwise the server transcodes it. |
+| Lossless only | Lossless files stay lossless (sent as FLAC when your browser can't play their format). Lossy files play as they are: they're never converted to FLAC. |
+| High, Standard, Data saver | Transcoded at the server's high, standard or lowest bitrate. |
+| Custom | Your own bitrate, from 64 to 320 kbps, and codec: Opus, AAC, MP3, or the server's choice. The codec is used when your browser can play it; otherwise the server picks one it can. |
+
+The server never labels lossy audio as lossless, and never raises a lossy file's bitrate: a lossy file your browser
+can't play is transcoded at no more than its own bitrate. Where your administrator has the server keep ready-made
+copies (stored streaming variants), a quality such as Standard can come from one of those instead of a fresh transcode;
+the encoding is the same either way.
+
+**On remote connections.** Below your default, **On remote connections** sets another quality for when you listen from
+outside your server's local networks (on mobile data, say), or *Use the quality above everywhere*. A device can have
+its own remote quality too (Settings → Devices → *On remote connections*). Your administrator decides which networks
+count as local and can set a default for remote connections. On a remote connection the first of these that's set
+wins: the device's remote quality, your remote quality, the device's quality, the server's remote default, then your
+default. See [STORAGE.md](STORAGE.md#network-aware-routing).
+
+## Buffering the next track
+
+Settings → Playback → Transitions → **Buffer the next track**:
+
+- **Automatically** (the default): the next track is buffered while the current one plays, except on a connection your
+  browser reports as cellular or with Data Saver on. Browsers that don't report the connection (Safari, Firefox)
+  always buffer it.
+- **Always**: on every connection.
+- **Never**: each track starts downloading when it begins, so there can be a short gap between tracks.
+
+Gapless playback and crossfades into the next track need it buffered, so they don't happen with Never, or on mobile
+data with Automatic. Choose Always to keep them there.
+
+The player buffers at most the playing track and, in its last 30 seconds or so (longer with a long crossfade), the
+next one; it never buffers a whole playlist. Skipping, changing the queue, a gapless switch, the end of a crossfade or
+a music video taking over stops the download of the track it left, so the browser doesn't keep downloading tracks you
+moved on from. Browsers decide how far ahead an audio element buffers, so Sonara has no buffer-size setting. Seeking
+uses range requests, and the browser reuses what it has already downloaded. If an administrator's limits turn
+prefetching off for you, the next track isn't buffered whatever this setting says.
+
+## The streaming cache on this device
+
+Settings → Playback → **Streaming cache** keeps music you play on this device, so playing it again doesn't download it
+again, and it plays when the server can't be reached. Unlike offline listening, Sonara chooses what stays and removes
+tracks when the cache is full. It's off by default: turn on **Keep music you play** (turning it off deletes what the
+cache holds).
+
+You choose:
+
+- the **Maximum size**, **Remove tracks not played for** (protected tracks stay), and **Keep this much space free**:
+  when less of the space the browser allows is left, nothing new is kept and the cache shrinks;
+- **When the cache is full, remove first**: least recently played, least often played, or oldest kept (protected
+  tracks are removed last);
+- **What to keep**: every track you play, or only protected tracks. Protected tracks are your Liked Songs (a switch),
+  the playlists you tick, and tracks you keep by hand with **Keep in streaming cache** in a track's menu;
+- **Quality**: any quality, or compressed files only, which leaves out lossless files (FLAC, WAV, AIFF) because
+  they're large;
+- **Only on Wi-Fi** (Ethernet counts as Wi-Fi) and **Not on metered connections** (cellular, or Data Saver on). These
+  work only where the browser reports the connection type: Chrome and Edge on Android do, Safari and Firefox don't,
+  and the page says which applies.
+
+How it behaves:
+
+- A kept track plays from the device after the server confirms the file hasn't changed. That check downloads nothing;
+  a changed file is downloaded again.
+- Only music streamed through your Sonara server is kept. Tracks the server sends straight from a storage location
+  (direct streaming or the cloud gateway) aren't, because the browser's service worker can't follow a redirect to
+  another site for audio.
+- It's kept per account, separately from offline downloads. Signing out deletes it and its settings on that device,
+  and **Clear streaming cache** deletes it at any time; offline downloads, your library and your playlists aren't
+  affected.
+
+## Offline listening
+
+Turn on **Available offline** on an album, a playlist or Liked Songs to keep it on this device. Settings → Playback →
+**Offline listening** lists what's saved and how much space it uses, and sets the quality of new downloads (music
+already saved keeps its quality). Administrators can turn offline listening off for the server.
+
+Saved tracks play from the device when you're online too, after a quick check that the file hasn't changed, instead
+of being downloaded again on every play. A track whose file changed on the server is downloaded again at the next
+sync. Offline downloads tell the server what they are, so an administrator's limits can treat them separately from
+playback.
+
+## Browser storage limits
+
+Offline downloads and the streaming cache live in the browser's storage for the Sonara site: the audio in Cache
+Storage and small records in IndexedDB. Each browser sets its own quota per site; Chrome and Edge, for example, let one
+site use a large share of the disk, and other browsers allow less. Settings → Playback shows how much the browser says
+Sonara may use. When the space runs out, nothing new is downloaded for offline listening.
+
+By default this storage is "best effort": when the device runs low on space, the browser may delete all of a site's
+data at once, starting with the sites used least recently. A site can ask the browser to keep its data
+(`navigator.storage.persist()`). Sonara asks when you turn on Available offline, and the streaming cache settings have
+an **Ask this browser to keep it** button. The browser decides whether to agree; Settings → Playback says whether it
+did.
+
+Safari (macOS, iPhone and iPad) deletes all the data a site's scripts stored (Cache Storage, IndexedDB, local storage
+and the service worker) after about seven days of Safari use without a visit to that site. Web apps added to the Home
+Screen are exempt. If you keep music offline on an iPhone or iPad, add Sonara to the Home Screen: in a Safari tab,
+offline music and the streaming cache can be gone after about a week away.
+
+None of this touches your library on the server. If the browser deletes Sonara's data, tracks stream again the next
+time you play them, the streaming cache fills up again as you listen, and you turn on Available offline again for
+what you want saved.
+
+## When a stream is refused
+
+Administrators can limit streaming: how much each person may stream, how many devices at once, or whether music
+stored in the cloud plays at all for a while (see
+[STORAGE.md](STORAGE.md#allowances-and-usage-protection)). When the server refuses a track on purpose, the player
+shows why with the server's own explanation, doesn't retry it, and skips to the next track when another one may still
+play (music stored on the server itself, say), or stops.
+
+| The player says | What happened |
+|-----------------|---------------|
+| Streaming allowance used up | Your allowance for the period ran out. The message says when it resets; if administrators were asked, they can grant more. |
+| Streaming is paused for your account | An administrator, or an automatic protection, restricted streaming for a while. The message says until when. |
+| Cloud playback is suspended | Music stored in the cloud can't play right now. Music on the server and in its cache still does. |
+| Too many devices streaming | Your account already streams on as many devices as allowed. Stop playback on another device and try again. |
+| Prefetching is off, Offline downloads are off, Music videos are off | An allowance turned these off for the rest of its period. |
+| Playback limits can't be checked | The server can't check a strict limit at the moment. Try again shortly. |
+| Too many requests | Too many stream requests in a short time. Try again in a minute. |
+
+While an allowance is running low, the server can also lower the streaming quality (the quality badge shows what's
+streamed).
 
 ## Changing a song's lyrics
 

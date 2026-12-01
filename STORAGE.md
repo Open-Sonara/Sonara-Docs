@@ -8,6 +8,8 @@ Sonara keeps your music on the server's own disks by default, and that doesn't c
 
 **A track never changes identity when its file moves.** Playlists, likes, ratings and listening history refer to the track, not to where its file lives. Moving a file between locations, keeping extra copies, or caching it locally never creates a second track.
 
+**Everything for bandwidth and costs is off by default.** Network-aware routing, stored streaming variants, budgets, allowances, usage protection, background transfer limits and the cloud gateway do nothing until an administrator sets them up, and Cloud Usage only counts and reports. A server that keeps everything on its own disks records no transfers, limits nothing and streams exactly as before.
+
 Everything in this guide needs the `storage.manage` permission, which only administrators have. The screens are under **Settings → Storage**; every action is also in the REST API ([API.md, Storage](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md)).
 
 ## The pieces
@@ -19,8 +21,10 @@ Everything in this guide needs the `storage.manage` permission, which only admin
 | **Library location** | A location that holds one library (Settings → Library folders). Every existing library got a local location of its own when you updated. |
 | **Copy** | Where a file physically is. Each file has one primary copy and can have more: secondary copies, backups, read replicas and archive copies. |
 | **Cache** | Local copies of remote files in `/data/cache/storage`, so they play instantly and keep playing when the service is down. The cache is never scanned and never a library. |
+| **Variant** | A transcode Sonara keeps (Opus 128 kbps, say) so it doesn't transcode the same file on every play. It belongs to the same track as its original, which never changes. |
 | **Rule** | "When content matches, place it here, keep a copy there, or move it there." Tiering is a rule too. |
 | **Job** | A migration or replication, with progress you can follow, pause and resume. |
+| **Allowance** | A limit on how much someone (or a role, device, provider, location, library or kind of media) may stream in a period, and what happens when it runs out. |
 
 ## Adding a location
 
@@ -87,7 +91,7 @@ Create an IAM user (or role) for Sonara with access to its bucket and prefix onl
 Optional extras, each for one feature:
 - `s3:ListBucketMultipartUploads` on the bucket: the daily clean-up of abandoned multipart uploads.
 - `s3:GetBucketVersioning` on the bucket: the test reports whether versioning is on.
-- `s3:GetBucketCors` and `s3:PutBucketCors` on the bucket: the "Configure CORS" action (see [Direct and proxied streaming](#direct-and-proxied-streaming)).
+- `s3:GetBucketCors` and `s3:PutBucketCors` on the bucket: the "Configure CORS" action (see [Streaming modes](#streaming-modes)).
 - To keep listing inside the prefix, add a condition to the first statement: `"Condition": {"StringLike": {"s3:prefix": ["sonara/*"]}}`.
 
 For a library Sonara should only read, make the location read-only and grant only `s3:ListBucket` and `s3:GetObject`: read-only locations skip the write, copy and delete tests.
@@ -96,7 +100,7 @@ For a library Sonara should only read, make the location read-only and grant onl
 
 ### Cloudflare R2 (`r2`)
 
-Endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`. Create an R2 API token with **Object Read & Write**, limited to the bucket; its Access Key ID and Secret Access Key are the credentials. No versioning and no archive classes (Infrequent Access needs no restore). CORS and short-lived links work, and R2 doesn't charge for egress, which suits direct streaming.
+Endpoint `https://<account id>.r2.cloudflarestorage.com`, region `auto`. Create an R2 API token with **Object Read & Write**, limited to the bucket; its Access Key ID and Secret Access Key are the credentials. No versioning and no archive classes (Infrequent Access needs no restore). CORS and short-lived links work, and R2 doesn't charge for egress, which suits direct streaming. R2 is also what the optional [cloud gateway](#strict-limits-with-the-cloud-gateway) reads, for strict limits without streaming through your server.
 
 ### Backblaze B2 (`b2`)
 
@@ -198,21 +202,26 @@ Sonara refuses endpoints on private networks (MinIO or Garage on your LAN, for e
 
 `http://` is accepted only for allowed private endpoints; public endpoints need `https://`. Loopback addresses (127.0.0.1, `localhost`) are always refused: `SONARA_STORAGE_ALLOW_LOOPBACK` exists for development and tests only. Endpoints are checked again whenever Sonara connects, so a name that starts resolving to a forbidden address stops working. For a service with a private certificate authority, paste its CA certificate into the provider instead of using `http://`.
 
-## Direct and proxied streaming
+## Streaming modes
 
-Each location has a **streaming mode**:
+Each location has a **streaming mode**, set on its **Streaming** tab. The modes differ in where the bytes travel and in what Sonara can enforce:
 
-| Mode | How a listener gets the file |
-|------|------------------------------|
-| **Proxied** (default) | Sonara fetches the file and streams it through its own API, with range requests for seeking. Works everywhere; the traffic goes through your server. |
-| **Direct** | Sonara checks the listener's permissions, then redirects the player to a short-lived signed link at the provider (valid for the location's link lifetime, 300 seconds by default, between 30 seconds and 7 days). The file doesn't pass through your server. |
-| **Auto** | Direct when the player can play the original format, proxied otherwise. |
+| Mode | How a listener gets the file | Limits |
+|------|------------------------------|--------|
+| **Through Sonara (proxied)** (default) | Sonara fetches the file and streams it through its own API, with range requests for seeking. Works everywhere; the traffic goes through your server. | **Strict**: Sonara counts every byte and stops a stream exactly where an allowance ends. |
+| **Directly from the provider** (direct) | Sonara checks the listener's permissions, then redirects the player to a short-lived signed link at the provider (valid for the location's *Signed link lifetime*, 300 seconds by default, between 30 seconds and 7 days). The file doesn't pass through your server. | **Estimated**: Sonara never sees those bytes, so it counts an estimate when it signs the link. |
+| **Automatic** | Direct when the player can play the original format, through Sonara otherwise. | Estimated for files sent direct, strict for the others. |
+| **Through the cloud gateway** | Sonara checks permissions (and allowances, when there are any), then redirects the player to a Cloudflare Worker you deploy in front of a private R2 bucket, with a playback link that carries a byte budget. | **Strict**, without the traffic going through your server. See [Strict limits with the cloud gateway](#strict-limits-with-the-cloud-gateway). |
 
-Direct streaming needs a provider with short-lived links (S3 flavors). It's never used when the file must be transcoded, and module locations are always proxied. Local copies and cached files are always served the usual way.
+Direct streaming needs a provider with short-lived links (S3 flavors). The gateway needs an R2 bucket that Sonara reads with credentials (the Worker reads it through a binding). Neither is used when the file must be transcoded, and module locations always stream through Sonara. Local copies and cached files are always served the usual way.
 
-**Your browser must be allowed to load media from the provider.** Sonara's pages carry a Content Security Policy that only allows media from Sonara itself and from the storage locations set to **Direct** or **Auto**: the web server adds those locations' addresses by itself when it sends a page, so there's nothing to set in the environment. After you switch a location to direct streaming, reload the page once (pages loaded before still have the old list).
+**What a signed link can and can't do.** A direct link works for anyone who has it until it expires: it can be shared, it can't be made single-use, and Sonara can't revoke it early. Sonara estimates what it transfers from what it links to (the requested range, else the rest of the file, else the duration × bitrate), once, when it signs it. CORS settings decide which web pages may read the bucket from a browser; they aren't access control and don't limit bandwidth. Keep the link lifetime short: the location settings warn when it's over an hour. When a cloud location needs a hard limit, stream it through Sonara or through the cloud gateway. Sonara's logs never show what makes a link work: S3 signatures, credentials and session tokens, and the signature parameters of Google Cloud Storage, Azure, CloudFront and Backblaze links are removed from them.
 
-On the location's **Streaming** tab, **Check direct playback** loads a short silent test file through a signed link in your browser, to show whether direct playback really works there (CSP and CORS together) and what's missing. If a direct link fails, the player retries through Sonara (`?proxy=1`), so a problem costs one retry, never playback. Expired links are renewed by the player.
+Settings → Storage → Cloud Usage → **Quota enforcement** lists each remote location with its mode and whether its limits are strict or estimated.
+
+**Your browser must be allowed to load media from the provider.** Sonara's pages carry a Content Security Policy that only allows media from Sonara itself, from the storage locations set to direct or automatic streaming, and from the cloud gateways set up on enabled locations: the web server adds those addresses by itself when it sends a page, so there's nothing to set in the environment. After you switch a location to direct streaming or set up its gateway, reload the page once (pages loaded before still have the old list).
+
+On the location's **Streaming** tab, **Check direct playback** loads a short silent test file through a signed link in your browser, to show whether direct playback really works there (CSP and CORS together) and what's missing. If a direct link fails, the player retries through Sonara (`?proxy=1`), so a problem costs one retry, never playback. Expired links are renewed by the player. Streams through the cloud gateway recover the same way: a new playback link once the track had started, otherwise one retry through Sonara.
 
 The web container asks the API for the addresses at `SONARA_API_URL` (`http://api:8000` by default, as in `docker-compose.yml`). If you run the containers differently and it can't reach the API, or you put a reverse proxy of your own in front of a bucket, list the origins in **`SONARA_CSP_MEDIA_ORIGINS`** (space-separated) on the web and gateway containers, for example:
 
@@ -234,16 +243,63 @@ SONARA_CSP_MEDIA_ORIGINS=https://my-music.s3.eu-central-1.amazonaws.com https://
 ]
 ```
 
+## Network-aware routing
+
+When a file has more than one copy (a library file at home and a replica on R2, say), Sonara can choose the copy by where the listener is.
+
+**Local networks.** Settings → Storage → **Streaming** lists the networks whose clients count as local; everyone else is remote. The default is loopback, private IPv4, unique local IPv6 and link-local addresses: `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`, `169.254.0.0/16` and `fe80::/10`. The page also says whether the browser you're using counts as local. Add `100.64.0.0/10` if listeners on a VPN such as Tailscale should count as home.
+
+Behind a reverse proxy, Sonara reads the listener's address from `X-Forwarded-For` only when the proxy is trusted (`SONARA_TRUSTED_PROXIES`, private networks by default). A proxy on a public address has to be trusted there and in `SONARA_GATEWAY_TRUSTED_PROXIES` (see [INSTALLATION.md](INSTALLATION.md#4-reverse-proxy)); otherwise every listener has the proxy's address.
+
+**Each location's preference.** On a location's Streaming tab, **For clients on your local network** and **For remote clients** each take one of:
+- **Prefer**: try copies here first;
+- **Allow** (default): the usual order;
+- **Avoid**: only when nothing else can be read.
+
+Every location starts at Allow, so nothing changes until you set one. Avoid only moves a copy to the end of the list: it still plays when nothing else can be read.
+
+A typical hybrid setup:
+- the library location at Prefer for local clients and Avoid for remote ones;
+- an R2 replica set to stream directly from the provider (or through the cloud gateway), at Prefer for remote clients.
+
+People at home then play the local files, and people away from home stream from R2 instead of through your home connection. Prefer works best with direct streaming or the gateway: with streaming through Sonara, a remote listener's audio still passes through your server.
+
+The network decides only which copy and which quality a listener gets, never what they may play. A client that fakes its address can at most get a different copy.
+
+**Quality on remote connections.** Listeners can choose a separate streaming quality for remote connections in Settings → Playback, and for each device in Settings → Devices; administrators set a server default in Settings → Server → Audio (*Default quality on remote connections*). On a remote connection Sonara uses the first of these that's set: the device's remote quality, the account's remote quality, the device's quality, the server's remote default, then the account's quality and the server default as usual. See [LISTENING.md](LISTENING.md#streaming-quality).
+
+## Stored streaming variants
+
+Transcoding on every play costs CPU and, for a remote file, a download. A **stored variant** is a transcode Sonara keeps, such as Opus 128 kbps for remote listening or Opus 64 kbps for data saving, and sends instead of transcoding again. Variants are off by default.
+
+Settings → Storage → Streaming → **Stored streaming variants**:
+- **Use stored variants** turns them on. While it's off, nothing is made and streams transcode on demand as before.
+- **Profiles**, up to ten: a name, a codec (Opus, AAC or MP3; never lossless), a bitrate (32–512 kbps), the sample rate (44.1 kHz, 48 kHz or the source's; Opus is always 48 kHz), mono or stereo, the streaming quality it serves (High, Standard or Data saver; one profile per quality), and where the variants are stored: this server's variant folder (`<SONARA_DATA_DIR>/variants`) or a general-purpose storage location. Two profiles come as examples: *Remote Opus 128*, serving Standard, and *Data saver Opus 64*, serving Data saver.
+- **Make them for new music** queues each profile's variant when a recording is imported. **Make one after an on-demand transcode** keeps the encoding a stream had to be transcoded to for a profile's quality. **Make for the whole library** (on each profile) queues every file without a current variant.
+- **Variants made per day, at most**: 500 by default.
+
+A profile that serves a quality replaces the transcoding settings' codec and bitrate for that quality. Listeners who choose that quality get the stored variant once it's made, and an on-demand transcode of the same encoding until then. Variants are made in the background; making a variant of a remote file downloads it once, within the background download limit.
+
+Variants never:
+- change the original (it stays as it is, and the variant belongs to the same track and recording);
+- make a lossless file from a lossy one;
+- exist for a lossy file that's already at or below the profile's bitrate.
+
+A variant is **out of date** when its source file changes (by checksum) or its profile's encoding changes, including an FFmpeg upgrade, and it's then made again. Sonara checks every ten minutes, or now with **Check for outdated variants**, and deletes variant files nothing uses; removing a profile deletes its variants' files. Cleanup only ever deletes variant files, and the variant folder is safe to delete: everything in it is made again. Variants stored on a location can be replicated like other copies (see [Migrations, replication and tiering](#migrations-replication-and-tiering)).
+
+**Media keys.** Every stream has a stable key made of the audio file, its content version and the encoding (the original, or a transcode's codec, bitrate, sample rate, channels and FFmpeg version). Every copy of a file has the same key, and it's never a URL, so players cache audio by the key, not by a temporary link. A changed file or another encoding gets a new key. The key is also the stream's `ETag`: a player that already has the file asks with `If-None-Match` and gets `304 Not Modified`, which costs no download and no storage request. The web player's streaming cache and offline downloads use these keys (see [LISTENING.md](LISTENING.md#the-streaming-cache-on-this-device)).
+
 ## Remote libraries
 
 A library can live on any location: in Settings → Library folders, choose "Add a library" and then "A storage location". Sonara indexes what's already there.
 
 **Scans don't download everything.**
 - Full scans list every object under the prefix, page by page; incremental scans look only at what changed (size, modification time, ETag or version).
-- Tags come from a few ranged reads of each new or changed file, not the whole file. Audio is downloaded only when it's really needed (fingerprinting, analysis), within a daily budget per location (`storage.background_fetch_daily_gb`, 50 GB by default) and the location's own switch (*Fetch for analysis*).
+- Tags come from a few ranged reads of each new or changed file, not the whole file. Audio is downloaded only when it's really needed (fingerprinting, analysis), within a daily budget per location (`storage.background_fetch_daily_gb`, 50 GB by default) and the location's own switch (*Download for analysis*).
 - A file is marked missing only after Sonara asked the provider for it and got "not found". A failed listing, a timeout or an outage never marks anything missing.
-- Request rates and parallel requests are limited per location (*Requests per second*, *Concurrency*, and `storage.default_scan_rps` for scans), and every request is counted (see [Usage and estimated costs](#usage-and-estimated-costs)).
+- Request rates and parallel requests are limited per location (*Requests per second*, *Requests at once*, and `storage.default_scan_rps` for scans), and every request is counted (see [Cloud Usage](#cloud-usage)).
 - Scheduled library scans reconcile remote libraries too.
+- While a location's background work is paused by its limits (*Pause background work above the limits*, see [Cloud Usage](#cloud-usage)) or scanning is held back (see [Background transfers](#background-transfers)), its library isn't scanned: the scan says why, and nothing is marked missing. Changes from event notifications are still read.
 
 **Event notifications** make changes show up within seconds instead of at the next scan. Creating the location's event address shows a URL once (`https://music.example.org/api/v1/storage/locations/<id>/events?token=…`); creating a new one revokes the old. Sonara accepts S3-style event JSON (`ObjectCreated:*`, `ObjectRemoved:*`), rate-limited, and checks every removal with the provider before marking anything missing. Services without such notifications (R2, B2, Garage) rely on scheduled scans.
 
@@ -274,13 +330,15 @@ The cache keeps local copies of remote files in `/data/cache/storage`. It surviv
 | Minimum free disk space | 5 GB | Sonara evicts before the disk gets this full. |
 | Expiration | 30 days | Unused entries are dropped after this (0: never). |
 | Eviction | Least recently used | Or least frequently used. |
-| Cache on play | on | A played remote track is kept. |
+| Cache on play | on | A played remote track is kept once its play counts (30 seconds, or half of a short track), so skipping a track doesn't download it in full. |
 | Prefetch | on, every 60 minutes | Fills the cache from the policies below. |
 | Simultaneous downloads | 2 | |
 | Automatic clean-up | on | |
 | Largest item | 2048 MB | |
 
-**Policies** choose what to keep ahead of time: frequently played tracks, favorites, recently played music, and chosen playlists, artists or albums, optionally for one location only. **Pins** (from a track, album, artist or playlist menu: *Keep in the server cache*) are never removed by ordinary eviction. Each location also has a cache preference: default, always (cache everything read) or never.
+**Policies** choose what to keep ahead of time: frequently played tracks, favorites, recently played music, and chosen playlists, artists or albums, optionally for one location only. **Pins** (from a track, album, artist or playlist menu: *Keep in the server cache*) are never removed by ordinary eviction. Each location also has a cache preference (*Cache on this server*): follow the cache settings, always (cache everything read) or never.
+
+Locations whose music streams directly from the provider or through the cloud gateway aren't cached on play unless their preference is *Always*: the player already downloads the file from the provider, so caching it would download every play a second time. Pins and policies still work for them.
 
 Cached files play even when their location is down. Using `storage.cache_threshold_reached`, a workflow can react when the cache passes 90 % or the free-space minimum.
 
@@ -291,8 +349,12 @@ Rules decide where content goes. **Settings → Storage → Rules**, evaluated b
 | Action | When it runs | What it does |
 |--------|--------------|--------------|
 | **Place** | When new content arrives (downloads, the Inbox, compilation splits) | Puts it on the rule's location. |
-| **Keep a copy** (replicate) | After import, or hourly, daily or weekly | Copies matching files to the location as secondary, backup or replica copies. |
+| **Keep a copy** (replicate) | On import (files that just entered the library, including files a library scan found), or hourly, daily or weekly | Copies matching files to the location as secondary, backup or replica copies. |
 | **Move** (migrate) | Hourly, daily or weekly | Moves matching files there, as a migration job. This is how tiering works. |
+
+Keep-a-copy and move rules work on audio, lossless audio and music videos. Rules for music videos take no conditions: they apply to every video file.
+
+A scheduled run (or **Run now**) takes up to 10,000 files. When more match, the next batch starts as soon as the run finishes, so a large library is worked through in one go instead of 10,000 files per scheduled run.
 
 **Content types:**
 
@@ -317,19 +379,50 @@ Examples:
 
 **A migration** moves files to another location without rebuilding anything: **Settings → Storage → Migrations → New migration**, or *Move to storage…* on a track, album, artist or playlist.
 
-1. Choose what to move (tracks, albums, artists, playlists, libraries, or everything, with optional conditions) and the destination.
-2. Sonara estimates the size, checks the destination's free space and quota, and shows problems and a sample of what goes where.
-3. Start it, or schedule it. Pause, resume or cancel at any time; a paused job finishes the file it's on.
+1. Choose what to move (tracks, albums, artists, playlists, libraries, storage locations, or everything, with optional conditions), whether that means **Audio files**, **Music videos** or **Both**, and the destination. The music videos of tracks, albums, artists and playlists are their confirmed videos that have a file; a location's videos are the video files stored there; library folders hold no videos.
+2. Sonara estimates the size, checks the destination's free space and quota, and shows problems and a sample of what goes where. When the destination has prices, the estimate also shows the **estimated cost**: uploading, write requests (multipart parts included), checks, downloads from priced sources in the same currency, and what keeping the copies costs per month. With a bandwidth limit for the job's kind (see [Background transfers](#background-transfers)) it shows how long the transfer takes at that limit. Both are estimates, never a quote or the provider's bill.
+3. Start it, schedule it for a set time, or choose **Next billing period** under *When it starts*: it starts by itself when the next billing period begins. Pause, resume or cancel at any time; a paused job finishes the file it's on.
 4. For each file: copy (on the provider when possible), **verify**, switch the file's location in one database transaction, confirm it plays from the new place, and keep the old copy as a secondary copy.
-5. The source is deleted only if you chose **Delete the source after verifying** (off by default), never on a read-only location, and always after the copy was verified. Every deletion is audited.
+5. The source is deleted only if you chose **Delete the source after moving** (off by default), never on a read-only location, and always after the copy was verified. Every deletion is audited.
 
-Failed files are retried up to three times, and a failure never deletes the source. **Rollback** switches completed files back while their source copy still exists. Migration history stays under Migrations.
+Failed files are retried up to three times, and a failure never deletes the source. **Rollback** switches completed files back while their source copy still exists, music videos included. Migration history stays under Migrations.
+
+A music video in the videos folder moves only with **Delete the source after moving**: a copy left in the folder would be catalogued again by the next videos scan. Without it, the video is skipped with that reason.
 
 **Replication** copies without moving: the primary stays, and the copy is recorded as **secondary**, **backup** (used only when nothing else works) or **read replica**. Replicas never appear as extra songs. On a track's storage panel you can pick the **preferred streaming copy**; when a copy's location is down, playback fails over to the next working copy, the cache included.
+
+What replication copies and skips:
+- **Music videos** are copied like audio files and verified before they're recorded.
+- **Streaming variants too** also copies the [stored streaming variants](#stored-streaming-variants) of the selected files, when Sonara has made any.
+- A copy already on the destination counts as already there, unless it **failed its integrity check**: then a new verified copy replaces it, and the old object is deleted afterwards.
+- Audio with **the same content** as a file already on the destination (a primary or a verified copy) isn't copied a second time; the estimate counts it as identical.
 
 **Replication isn't a backup.** A deletion or a corrupted file can be replicated too. Keep Sonara's own database backups ([BACKUPS.md](BACKUPS.md)), and turn on object versioning or object lock at the provider for copies you want protected.
 
 **Tiering** is a *Move* rule on a schedule: by listening frequency, last played date, file size, age and free space. Moving between tiers never changes a track's identity. Copies in archive classes that need a restore are marked **archived**, separate from files that play immediately; *Restore* (on the copy, the track, or the `action.storage.restore` workflow action) asks the provider for a temporary readable copy.
+
+## Background transfers
+
+Replication, migrations, scans and analysis move data to and from remote storage in the background. **Settings → Storage → Background transfers** limits how fast and when, so they don't get in the way of playback or run up costs. Playback is never limited or paused. It's off by default: **Limit background transfers** turns the limits on (pauses work either way).
+
+| Kind | What it covers | Limits that apply |
+|------|----------------|-------------------|
+| Library replication | Replication jobs | Bandwidth, jobs at once, transfer window, waiting during remote streams |
+| Storage migration | Migration jobs | Bandwidth, jobs at once, transfer window, waiting during remote streams |
+| Remote library scanning | Listing remote libraries | Bandwidth, transfer window, waiting during remote streams |
+| Metadata extraction | Tags read while scanning | Bandwidth |
+| Fingerprinting and recognition | Downloads for fingerprints and recognition | Bandwidth, transfer window, waiting during remote streams |
+| Audio analysis and waveforms | Downloads for analysis | Bandwidth, transfer window, waiting during remote streams |
+| Backups | Backups uploaded to a location | Bandwidth |
+| Cache warming (prefetching) | The cache's prefetching and cache-on-play downloads | Bandwidth, transfer window, waiting during remote streams |
+
+- **Bandwidth** (Mbps) is shared by every worker. **All background work together** caps the kinds' total. A whole-file upload waits for its size before it starts, so the average stays at the limit. A copy between two remote providers streamed through Sonara counts in both directions.
+- **Jobs at once** (replication and migration): the next waiting job starts when one finishes.
+- **Transfer window** (*Runs from* … *Until*, such as 22:00–06:00): in the time zone you choose; it may run past midnight. Outside it the kind doesn't start new work, and running jobs pause after the file in progress.
+- **Wait while someone streams from outside the home network**: the kind waits while anyone streams remotely (see [Network-aware routing](#network-aware-routing)). Sonara keeps track of the streams playing now only while something is set up under [Allowances or Usage protection](#allowances-and-usage-protection); without that, this switch has no effect.
+- **Pauses**: pause one kind or all of them until you resume them, for some hours, or until the next billing period. Pauses work whether the limits are on or not.
+
+Jobs that wait continue by themselves within a minute of being allowed again; the page says what may run now and why not, and waiting jobs say what they wait for. With the limits on, each location's *Requests per second* and *Requests at once* are kept strictly for background work: a call waits for its turn (at most 15 minutes, then the job waits and tries again).
 
 ## Integrity
 
@@ -342,13 +435,139 @@ Sonara never takes an S3 multipart ETag for a checksum. It verifies a copy with 
 
 Every day Sonara checks a sample of stored files (`storage.integrity_daily_sample`, 50 by default), and you can verify a location or a selection at any time (**Settings → Storage → Integrity → Verify now**). A failed check is listed there, notifies administrators, fires `storage.integrity_failed`, and moves that copy to the end of the list of copies to play from.
 
-## Usage and estimated costs
+## Cloud Usage
 
-Sonara counts, per location and day: stored data, uploads, downloads, requests (class A: PUT, COPY, POST, LIST; class B: GET, HEAD), cache hits and misses, and replication and migration traffic. **Settings → Storage → Usage and costs** shows them, with a downloadable report (JSON and CSV).
+**Settings → Storage → Cloud Usage** shows what Sonara stored, transferred and requested, and what that is estimated to cost.
 
-**Costs are estimates.** Enter each location's prices (currency, per GB-month stored, per GB downloaded and uploaded, per thousand class A and B requests, minimum storage days), and Sonara multiplies them with what it counted. It has no access to your provider's bill, which can differ (taxes, free tiers, minimums, other traffic in the bucket).
+**Every cost is an estimate.** Sonara multiplies its own counts by the prices you enter. It has no access to your provider's bill, which can differ (taxes, free tiers you didn't enter, minimums, other traffic in the bucket) and arrives later. Budgets and alerts are estimates too, never a spending cap.
 
-**Thresholds** per location: a monthly cost warning, a daily download limit, and **restrict background work**, which pauses prefetching, analysis downloads, replication and scheduled migrations on that location once a threshold is reached, while playback keeps working. The restriction and its reason show on the location.
+**What Sonara counts.**
+- Per location and day: stored data, uploads, downloads, write, list and read requests, archive restores, requests made by background work, cache hits and misses, and replication and migration traffic.
+- On servers with a remote location, the bytes delivered to listeners: per user, device, provider and location, audio or video, purpose (playback, the next track preloaded, offline downloads, library sync, background work), delivery (this server's disks, the cache, through Sonara, direct links, the cloud gateway, converted copies) and whether the listener was local or remote. A server with only local storage records none of this.
+- Streams through Sonara count what reached the player. Direct links count the estimate made when they're signed. Traffic the cloud gateway reports counts once, in the totals and in the costs.
+
+**What the page shows**, for Today, 7 days, 30 days, the billing period or a custom range, and for every location or one:
+- totals, and transfer per day;
+- transfer by provider, user, device, audio and video, delivery, local and remote listeners, and purpose;
+- the cache hit ratio and what the cache saved;
+- read, write and list requests, and signed links handed out;
+- replication and migration traffic;
+- estimated costs per provider for the billing period, with the projection for the whole period and what was billed;
+- the budget and its alerts;
+- **Quota enforcement**: each remote location's streaming mode and whether its limits are strict or estimated; and, once allowances or usage protection are set up, the streams playing now (and how many are remote), every allowance with what it has left, and abnormal-usage alerts (what the detector did, and the accounts it flagged).
+
+Every figure has a badge: **Exact** (counted by Sonara), **Estimated** (direct links, costs), **Reported by gateway** or **Billed** (entered from a bill). **Export** downloads the chosen period as JSON, a usage CSV per location and day, and a transfers CSV grouped the way you choose (by day, provider, location, user, device, media, purpose, delivery or network). Reports never contain credentials.
+
+### Prices
+
+Sonara never assumes a provider's prices: without them there's no cost estimate. Set them once per provider, under **Providers → the provider → Prices**; a location's own prices (its *Prices and warnings*) override its provider's, price by price.
+
+A provider's prices can hold:
+- storage per GB-month, downloads per GB and uploads per GB;
+- write, list and read requests per 1,000, and archive restore requests;
+- retrieval fees per storage class;
+- a minimum storage duration: files Sonara deletes sooner are charged for the days left (Wasabi's 90 days, for example);
+- free allowances per billing period (storage, downloads, write and list requests, read requests, or downloads up to a multiple of what's stored), shared by all of the provider's locations;
+- download and storage price tiers;
+- the cloud gateway's charges per million requests.
+
+**Start from a provider's published prices** fills the form from a dated copy of Cloudflare R2, Backblaze B2, Amazon S3 Standard (US East) or Wasabi list prices. They're labelled "check your provider's current prices": prices and free allowances change, and Sonara never applies a price list by itself.
+
+### Billing periods and billed charges
+
+Month-to-date estimates, projections, cost warnings and budgets follow the **billing period**, which starts on the 1st of the month unless you set another day: for the installation in Cloud Usage → Budget and alerts (*Billing period starts on day*), and for a provider in its prices. Days 29–31 mean the last day of shorter months.
+
+To compare an estimate with reality, enter what a provider's bill said under **Billed charges** on the provider's card in Cloud Usage (the billing period, the amount and its currency). Sonara shows the last six billed periods next to its estimates. It never reads billing data itself.
+
+### Limits on a location
+
+A location's *Prices and warnings* also hold:
+- **Warn above this monthly cost**: notifies administrators when the billing period's estimate passes it.
+- **Daily download limit**: notifies administrators when the day's downloads pass it.
+- **Count direct streaming's estimates**: both limits count exact bytes only (Sonara's own downloads and traffic the cloud gateway reports) unless this is on; then they add what signed links are estimated to have transferred.
+- **Pause background work above the limits**: once a limit is passed, scans, prefetching, analysis downloads, replication and migrations on that location wait until the next day (downloads) or billing period (cost). Playback is never paused. The restriction and its reason show on the location.
+
+### Budgets and alerts
+
+Cloud Usage → **Budget and alerts** (*Change the budget and alerts*). Nothing is set by default.
+- **Monthly estimated allowance** for the installation, and one per provider: estimated cost allowances per billing period. Crossing each of the **warning percentages** (50, 75, 90 and 100 % by default) notifies administrators once per billing period and fires a workflow trigger.
+- **Suspend cloud playback at** a percentage (50 % or more): the emergency suspension. When the estimate reaches it, cloud playback stops for that provider's locations, or for every remote location when it's the installation's allowance, and background work pauses. Music on this server and in its cache keeps playing; nothing is deleted or marked missing. It lifts when the billing period ends or the allowance is raised.
+- **Most storage replication may use**: replication pauses when stored copies reach it.
+- **Most requests background work may make** per billing period: background work pauses for the rest of the period once it made that many.
+- **Transfer alerts**: report-only transfer limits for the installation, a provider, a location or a user (one user, or each user separately), per day, week, calendar month or billing period, optionally counting direct streaming's estimates. They notify at each warning percentage and never block anything; to limit transfers, use [allowances](#allowances).
+- **Request alerts**: the same for storage requests.
+- **Warn when the cache hit rate drops below** a percentage over a number of days (7 by default, with at least 100 lookups), at most once a day.
+
+Sonara checks these every five minutes. A new billing period lifts the budget's suspension and pauses, and jobs that waited continue by themselves. Each crossing is also a Sonara Flow trigger (see [Workflows](#workflows)).
+
+## Allowances and usage protection
+
+**Nothing is limited by default.** Allowances, protective actions, rate limits and unusual-usage detection are all off until an administrator sets them up.
+
+### Allowances
+
+**Settings → Storage → Allowances**. Each allowance has:
+
+| Setting | Choices |
+|---------|---------|
+| Who or what it covers | Everyone, a role, one person, one device, a storage provider, a storage location, a library, or a kind of media (music or music videos). For shared scopes, each person can have their own counter (the full allowance each) or share one. |
+| What counts | **Playback** (streams and next-track prefetching), **Offline downloads** (and sync), or **Both**. |
+| Count music on this server too | Off: only cloud copies count (direct links, streams through Sonara, the gateway, transcodes of cloud files), which is what costs money. On: files on this server and in its cache count too, to limit your server's own upload bandwidth. |
+| Period | Per day (UTC), per week (Monday to Sunday), per calendar month, or per billing period. |
+| Limits (at least one) | **Transfer**, **Streams at once** (devices), **Requests a minute**, **Requests a period**, **Fastest transfer** (streams through Sonara only), and an **Emergency allowance**. |
+| Warning level, reduced quality | When less than the warning level is left (20 % by default), the "while some is left" actions apply; *Lower the quality* uses the reduced quality (Data saver by default). |
+
+**When an allowance runs out**, Sonara tries its actions in the order you put them, until something can play:
+- **Play a copy on this server**: music on this server or in its cache keeps playing.
+- **Use a paid fallback location**: another location plays instead, only if it's marked **May serve as a paid fallback** (its Streaming tab), and it counts against that location's own allowances. Sonara never switches to another paid provider because an allowance ran out unless you marked it. Failover during an outage doesn't need the mark.
+- **Use the emergency allowance**: playback continues from the emergency bytes, and administrators are told.
+- **Ask an administrator**: the stream is refused and administrators are notified; they can grant more for the rest of the period on the Allowances page.
+- **Stop cloud streaming**: refuse; actions after it are ignored.
+
+Two actions start earlier, below the warning level: **Lower the quality while some is left** and **Stream through Sonara while some is left** (direct links stop, so the end of the allowance is counted exactly). Four apply once it's used up, whatever plays: **Turn off prefetching**, **Turn off offline downloads**, **Turn off music videos** and **Pause background work** on the locations it covers, until the period ends. If nothing in the list can play the track, the player shows why and when the allowance resets. Administrators are notified once per counter and period when an allowance runs out.
+
+**Exact or estimated.** Files Sonara sends and streams through it are counted exactly: Sonara reserves the bytes before they're sent, so requests in parallel can't pass a limit together, and a stream that reaches the end of an allowance stops there. Direct streaming is estimated: Sonara counts the size of what it links to, once per device and link lifetime, but a signed link works for anyone who has it until it expires (see [Streaming modes](#streaming-modes)). For a hard limit on a cloud location, stream it through Sonara, use *Stream through Sonara while some is left*, or use the [cloud gateway](#strict-limits-with-the-cloud-gateway).
+
+**Streams at once** counts devices: the Connect device, or else the sign-in. A device keeps its place for 90 seconds after its last request or playback report, so skipping tracks doesn't take another place, and preloading the next track doesn't count.
+
+**Restarts and Redis.** Counters live in Redis and are saved to the database every minute, so after a restart or the loss of Redis they continue from the saved values (at most the last minute is lost). While Redis can't be reached, exact limits refuse streams and estimated ones let them through.
+
+**Allowances set by a workflow.** The Sonara Flow action *Apply user bandwidth restrictions* keeps one allowance per person, named "Set by a workflow", and changes or removes only that one: allowances made by hand are never touched (see [FLOW.md](FLOW.md#storage-bandwidth-and-costs)).
+
+### Usage protection
+
+**Settings → Storage → Usage protection** shows what's in force now (allowances, protective actions, the streams playing now and how many are remote, and how each location's limits are enforced), and holds:
+
+- **Protective actions** on an account: notify administrators, reduce simultaneous streams, turn off prefetching, suspend cloud playback, require signing in again, stream through Sonara (no direct links), or restrict streaming. **Suspend cloud playback** can also apply to everyone: cloud copies don't play, music on this server and in its cache does, and nothing is marked missing. Every action ends by itself (you choose when, from a minute to 30 days at a time), is in the audit log, and can be lifted early or extended. Suspensions of cloud playback made by a workflow (for everyone, from one location or from every remote location) show here too, where you can lift them. The budget's emergency suspension shows here as well, but lifts only when the billing period ends or the allowance is raised.
+- **Limits for playback**, each off until you set it: stream requests per minute and signed links per minute for each account; the most an open-ended range request of a stream through Sonara returns (players ask for the rest as they play); and the smallest provider read, so tiny reads (such as Safari's two-byte probe) cost one provider request, kept briefly and shared by identical reads at the same time.
+- **Detect unusual usage** (off by default): Sonara looks at each account in windows (15 minutes by default) for data sent, different recordings requested, whole-file requests, requests in flight at once, signed links, stream requests, devices and seeks. A window is flagged when two of these are over their thresholds; the thresholds grow with each device the account used, up to four, so households aren't flagged for being several. The responses you choose (a notification by default) are taken only after two flagged windows in a row, for an hour by default. Offline downloads and sync never count, and the settings refuse values that would act on a single event.
+
+### What listeners see
+
+A stream refused on purpose (an allowance used up, too many devices, a protective action, suspended cloud playback) isn't retried. The web player shows the server's explanation, which says what ran out and when it resets, or what to do, and skips to the next track when another one may still play (music on this server, say), or stops. See [LISTENING.md](LISTENING.md#when-a-stream-is-refused).
+
+## Strict limits with the cloud gateway
+
+The cloud gateway is an optional Cloudflare Worker, in [`deploy/cloud-gateway`](https://github.com/Open-Sonara/Sonara/tree/main/deploy/cloud-gateway) in the Sonara repository, that streams music from a private R2 bucket within limits Sonara sets. It gives strict limits without the traffic passing through your server. Nothing runs unless you deploy it and choose it for a location.
+
+**How it works.** When a player asks for a track, Sonara checks the listener's permissions (and allowances, when there are any) and sends the player to the gateway with a playback link. The link names one file, the listener, their device and an expiry, and carries a byte budget; it's signed with a secret only Sonara and your Worker know. The gateway checks the link, serves the requested part of the file only within the budget, and tells Sonara what it sent. Each byte counts once per link: seeking back, a repeated or overlapping range, or a retry after a dropped connection costs nothing more (repeats stay under twice the budget), and a cancelled download counts only what was sent. Each account's requests go through one Durable Object at a time, so requests sent in parallel can't get more than the budget or more devices streaming at once than allowed. Long tracks get more budget from Sonara as they play; Sonara reserves it from the listener's allowance first, or says no.
+
+**What it doesn't do.**
+- A playback link still works for anyone who has it until it expires, within what's left of its budget. Sonara can refuse it more budget, and a new secret stops every link at once.
+- It can't tell whether your bucket is public. Keep the bucket's public `r2.dev` address and any custom domain on the bucket itself turned off, or files can be fetched around the gateway. Sonara refuses gateway streaming for a location it reads without credentials.
+- It isn't a spending cap: Cloudflare bills you directly, and Sonara's figures are estimates.
+
+**Setting it up:**
+1. Make a secret of at least 32 characters (for example `openssl rand -base64 48`).
+2. In Sonara: Settings → Storage → the location → **Streaming** → **Cloud gateway**. Enter the Worker's address and the secret (stored encrypted, shown afterwards only as a fingerprint), optionally how many devices of one account may stream at once, save, and copy the Worker settings shown.
+3. Deploy the Worker from `deploy/cloud-gateway`, following its [README](https://github.com/Open-Sonara/Sonara/blob/main/deploy/cloud-gateway/README.md): `wrangler.toml` from `wrangler.toml.example`, `npx wrangler secret put GATEWAY_SECRET`, `npx wrangler deploy`. Sonara must be reachable at its public https address (the Worker's `SONARA_URL`) for usage reports and top-ups.
+4. Use **Check the gateway** on the Streaming tab (it loads a silent test file through the Worker in your browser, the way the player does), then choose **Through the cloud gateway** and save.
+
+The location's *Signed link lifetime* also sets how long a playback link works.
+
+**Rotating the secret:** give the Worker the new secret as `GATEWAY_SECRET` and the old one as `GATEWAY_SECRET_PREVIOUS`, and enter the new secret in Sonara. Sonara keeps accepting the previous one, so nothing stops in between. Once old links have expired, delete `GATEWAY_SECRET_PREVIOUS` from the Worker and choose **Stop accepting the previous secret** in Sonara.
+
+**Costs.** Cloudflare bills Worker requests, Durable Object requests and duration, and R2 operations: each media request is one Worker request, two Durable Object requests and one R2 read operation, and R2 egress is free. Check Cloudflare's current prices, and add the gateway's charges to the provider's prices in Sonara to see them in the estimates (which stay estimates).
 
 ## Outages: what still works
 
@@ -366,7 +585,12 @@ Sonara's backups can go to any location, with a *Place* rule for backups. Backup
 
 ## Workflows
 
-Sonara Flow has storage triggers (quota exceeded, provider unavailable or recovered, cache threshold reached, replication and migration completed, integrity check failed), conditions (exists on a location, free space over a threshold, not played within a period, cached locally, has a verified replica) and actions (move, copy, replicate, cache, pin, evict, verify, restore, pause acquisitions, storage report). Storage actions run as system steps with `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. See [FLOW.md](FLOW.md).
+Sonara Flow can react to storage and act on it:
+- **Triggers:** quota exceeded, provider unavailable or recovered, cache threshold reached, replication and migration completed, integrity check failed; for bandwidth and costs, a transfer, request or estimated budget threshold reached, the cache hit rate below its floor, a new billing period, unusual usage detected, a transfer allowance used up, and a streaming variant made.
+- **Conditions:** exists on a location, free space over a threshold, not played within a period, cached locally, has a verified replica, has a cloud copy, has a current streaming variant, the bandwidth and budget left, remote streams now, whether the person has allowance left, and in runs started by playback whether the listener was local or remote and played their own cached copy. The check **Storage location enforces strictly** branches on whether a location's limits are strict or estimated.
+- **Actions:** move, copy or replicate media (the entire library, everything on a location, music videos, only lossless or only favorites), cache, pin, evict, verify, restore, pause acquisitions, storage report; generate a streaming variant, change someone's streaming quality, change a location's streaming mode, switch storage provider (stream a location's copies first), pause and resume background transfers, turn prefetching off, suspend and resume cloud playback, and apply a person's bandwidth allowance.
+
+Storage actions run in system workflows, need `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. Eleven official templates cover hybrid setups, from Hybrid Music Library to Monthly Cloud Budget Protection. See [FLOW.md](FLOW.md#storage-bandwidth-and-costs).
 
 ## Settings and environment
 
@@ -386,11 +610,26 @@ The `storage` settings group (Settings → Storage):
 | `verify_by_readback` | on | Read copies back when the provider has no checksum. |
 | `remote_backups_include_secret_key` | off | See [Backups on remote locations](#backups-on-remote-locations). |
 
-Environment variables (see [CONFIGURATION.md](CONFIGURATION.md)):
+The other storage settings groups, each with its own page (their keys and defaults are in [CONFIGURATION.md](CONFIGURATION.md#server-settings-ui--api)):
+
+| Group | Page | |
+|-------|------|---|
+| `storage_cache` | Settings → Storage → Cache | See [Caching](#caching). |
+| `storage_streaming` | Settings → Storage → Streaming | Local networks and stored variants. See [Network-aware routing](#network-aware-routing) and [Stored streaming variants](#stored-streaming-variants). |
+| `storage_budget` | Settings → Storage → Cloud Usage (Budget and alerts) | Billing period, budgets and alerts. See [Budgets and alerts](#budgets-and-alerts). |
+| `storage_protection` | Settings → Storage → Usage protection | Limits for playback and unusual-usage detection. Allowances themselves are kept on the Allowances page. See [Usage protection](#usage-protection). |
+| `storage_background` | Settings → Storage → Background transfers | See [Background transfers](#background-transfers). |
+
+The server default for remote connections is `audio.default_remote_streaming_quality` (Settings → Server → Audio).
+
+Environment variables (see [CONFIGURATION.md](CONFIGURATION.md)). Bandwidth and cost protection added none:
 
 | Variable | |
 |----------|---|
 | `SONARA_STORAGE_LOCAL_BASES` | Extra container folders for local locations, comma-separated (mounted shares). |
 | `SONARA_STORAGE_SECRET_PATHS` | Extra folders secret files may be read from, comma-separated. |
-| `SONARA_CSP_MEDIA_ORIGINS` | Optional: more origins the browser may load media from (web and gateway). Locations set to direct streaming are allowed without it. |
+| `SONARA_CSP_MEDIA_ORIGINS` | Optional: more origins the browser may load media from (web and gateway). Locations set to direct streaming, and cloud gateways, are allowed without it. |
+| `SONARA_TRUSTED_PROXIES` | Proxies whose `X-Forwarded-For` the API trusts. Behind a reverse proxy, it decides whether Sonara sees listeners' own addresses, and so whether they count as local or remote. |
 | `SONARA_STORAGE_ALLOW_LOOPBACK` | Development and tests only: allows loopback endpoints. |
+
+The cloud gateway's own settings (bindings, secrets, `SONARA_URL`, `SONARA_LOCATION_ID`, `KEY_PREFIX`, `ALLOWED_ORIGINS` and optional limits) are in its [README](https://github.com/Open-Sonara/Sonara/blob/main/deploy/cloud-gateway/README.md#settings).

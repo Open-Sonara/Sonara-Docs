@@ -234,7 +234,7 @@ The hook body:
 | `library.scan_requested` / `library.scan_completed` | library | `library:read` | `scan_id`, `root_id`/`kind`, or `added`/`missing` |
 | `download.requested` / `download.completed` | library | `downloads:read` | `job_id`, `provider`, `state`, `media`, `title`, `artist`, or `track_id` |
 | `playlist.created` / `playlist.updated` / `playlist.sync_completed` | person | `playlists:read` | `playlist_id` with `name`/`version`/`entry_count`, or `subscription_id` with counts |
-| `playback.started` / `playback.completed` | person | `playback:read` | `track_id`, `event_id`, `started_at`, or `played_ms`/`counted`/`skipped` |
+| `playback.started` / `playback.completed` | person | `playback:read` | `track_id`, `event_id`, `started_at`, or `played_ms`/`counted`/`skipped`; and when known, `network` (`local`, `remote`: where the listener was, from their address and the server's local networks) and `client_cached` (the player played its own cached copy) |
 | `discovery.requested` | person | `library:read` | `mixes` |
 | `rewind.generated` | person | `statistics:read` | `period` |
 | `user.created` | system | `users:read` | `user_id`, `username` |
@@ -256,7 +256,7 @@ The hook body:
 | `acquisition.approval_requested` | library | `downloads:read` | `job_id`, `provider`, `media`, `title`, `artist`, `requested_by_id` |
 | `subscription.entry_added` | person | `playlists:read` | `subscription_id`, `playlist_id`, `title`, `artists`, `album`, `status` (`matched`, `acquiring`…), `track_id?`, `job_id?`, `url` |
 | `source.discovered` | person | `downloads:read` | `wishlist_item_id`, `title`, `artists`, `provider`, `source_title`, `channel`, `url`, `score`, `related_track_id?` |
-| `playback.skipped` / `playback.paused` | person | `playback:read` | `track_id`, and `event_id`, `played_ms`, or `device_id`, `position_ms` |
+| `playback.skipped` / `playback.paused` | person | `playback:read` | `track_id`, and `event_id`, `played_ms` (with `network` and `client_cached` when known), or `device_id`, `position_ms` |
 | `playback.queue_finished` / `playback.device_changed` | person | `playback:read` | `track_id`, and `tracks`, `context_type`, `context_id`, or `device_id`, `previous_device_id`, `position_ms` |
 | `listening.milestone` | person | `statistics:read` | `kind` (`track_plays`, `listening_hours`), `value`, `track_id?` |
 | `track.liked` / `track.disliked` | person | `library:read` | `track_id`, `via?` (dislike: "Don't recommend") |
@@ -275,8 +275,16 @@ The hook body:
 | `storage.replication_completed` | system | `events:subscribe` | `job` (`id`, `name`), `location` (`id`, `name`), `items_done`, `items_failed`, `bytes` |
 | `storage.migration_completed` | system | `events:subscribe` | `job` (`id`, `name`), `destination` (`id`, `name`), `state`, `items_done`, `items_failed`, `bytes` |
 | `storage.integrity_failed` | system | `events:subscribe` | `asset_type`, `asset_id`, `track_id`, `location` (`id`, `name`), `result`, `detail` |
+| `storage.bandwidth_threshold_reached` | system | `library:read` | `scope` (`installation`, `provider`, `location`, `user`), `scope_id`, `period` (`day`, `week`, `month`, `billing`), `percent`, `used_bytes`, `limit_bytes` (transfer passed a percentage of a transfer alert, or a location's daily download limit, where `percent` says how far over; once per crossing) |
+| `storage.request_threshold_reached` | system | `library:read` | `scope` (`installation`, `provider`, `location`), `scope_id`, `period`, `percent`, `requests`, `limit` (storage requests passed a percentage of a request alert; once per crossing) |
+| `storage.budget_threshold_reached` | system | `library:read` | `scope` (`installation`, `provider`), `scope_id`, `percent`, `estimated_cost`, `allowance`, `currency` (the billing period's estimated cost passed a warning percentage; an estimate, never the bill; once per crossing and period) |
+| `storage.cache_hit_rate_low` | system | `library:read` | `rate`, `threshold`, `period_days` (the cache's hit rate, in percent, fell below the floor; at most once a day) |
+| `storage.billing_period_reset` | system | `library:read` | `provider_id` (null for the installation), `period_start`, `period_end` (exclusive) |
+| `storage.abnormal_usage_detected` | system | `library:read` | `user_id`, `indicators`, `score`, `actions` (unusual media requests; the configured responses were taken) |
+| `storage.user_quota_exhausted` | system | `library:read` | `user_id`, `scope`, `period`, `limit_bytes`, `actions` (someone used up a transfer allowance) |
+| `storage.variant_generated` | system | `library:read` | `track_id`, `audio_file_id`, `profile`, `location_id` (null when kept on the server) (a stored streaming variant was made) |
 
-Person-scoped events carry `user_id`. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)). The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
+Person-scoped events carry `user_id`. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 ## User interface
 

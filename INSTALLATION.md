@@ -54,6 +54,8 @@ docker compose run --rm api library relocate --from /music --to /data/music
 
 Files keep their relative paths, so nothing is rescanned from scratch. Alternatively keep the old mount and set `SONARA_LIBRARY_BASES=/music`.
 
+Music can also live on network shares, S3-compatible services and module storage, set up later in Settings → Storage ([STORAGE.md](STORAGE.md)). **Cloud gateway (optional):** for strict transfer limits on a Cloudflare R2 bucket, a Cloudflare Worker in [`deploy/cloud-gateway`](https://github.com/Open-Sonara/Sonara/tree/main/deploy/cloud-gateway), deployed to your Cloudflare account rather than with Docker ([STORAGE.md](STORAGE.md#strict-limits-with-the-cloud-gateway)).
+
 ## 3. Permissions (PUID / PGID)
 
 Sonara's server containers drop root privileges and run as `PUID:PGID`. Files Sonara writes (data, downloads, managed libraries) are owned by that user. Sonara never changes ownership of your music folders.
@@ -110,7 +112,7 @@ music.example.com {
 }
 ```
 
-Set `SONARA_PUBLIC_URL=https://music.example.com`. If your proxy is not on a private network range, add its address to `SONARA_GATEWAY_TRUSTED_PROXIES` so client IPs (used for rate limiting and audit logs) are correct.
+Set `SONARA_PUBLIC_URL=https://music.example.com`. If your proxy is not on a private network range, add its address to `SONARA_GATEWAY_TRUSTED_PROXIES` and `SONARA_TRUSTED_PROXIES` so client IPs (used for rate limiting, audit logs and telling listeners at home from remote ones) are correct.
 
 If the server is reachable from the internet **before** you finish the wizard, set `SONARA_SETUP_TOKEN` so nobody else can claim the administrator account.
 

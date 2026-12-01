@@ -9,7 +9,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
 | [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings |
 | [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
-| [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming, remote libraries, caching, routing, migrations, replication, tiering, integrity, costs and outages |
+| [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming modes, network-aware routing, stored streaming variants, remote libraries, caching, routing, migrations, replication, tiering, background transfers, integrity, Cloud Usage (prices, billing periods, budgets and alerts), allowances and usage protection, the cloud gateway, and outages |
 | [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
 
@@ -18,8 +18,8 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | Guide | Contents |
 |-------|----------|
 | [VERSIONS.md](VERSIONS.md) | Versions, covers and originals: version types, credits, how recordings are linked, the review queue, missing originals, finding other versions, duplicates and what merges keep |
-| [LISTENING.md](LISTENING.md) | Lyrics, sound and videos: choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, and music videos that take over from the song |
-| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, approvals, testing, limits, sharing, templates and module nodes) |
+| [LISTENING.md](LISTENING.md) | Listening: streaming quality (lossless only, remote connections), buffering the next track, the streaming cache and offline listening in the browser and the browser's storage limits, refused streams; choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, and music videos that take over from the song |
+| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, approvals, testing, limits, sharing, templates and module nodes) |
 
 ## Building on Sonara
 
