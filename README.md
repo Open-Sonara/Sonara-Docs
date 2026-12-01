@@ -17,6 +17,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 
 | Guide | Contents |
 |-------|----------|
+| [VERSIONS.md](VERSIONS.md) | Versions, covers and originals: version types, credits, how recordings are linked, the review queue, missing originals, finding other versions, duplicates and what merges keep |
 | [LISTENING.md](LISTENING.md) | Lyrics, sound and videos: choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, and music videos that take over from the song |
 | [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, approvals, testing, limits, sharing, templates and module nodes) |
 

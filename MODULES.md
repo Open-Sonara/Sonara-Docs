@@ -119,6 +119,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 |------------|----------------|-------------------------------------------------------|
 | `library:read` | Read the library: tracks, albums, artists, artwork, lyrics, search | `library.view`, `library.stream`; `library:read` |
 | `library:write` | Edit metadata, tags, ratings and favorites | `metadata.edit`; `library:read`, `library:write` |
+| `versions:write` | Add its own version types and suggest version types for tracks; people's decisions always win | `library.view`; `versions:write` (module-only) |
 | `playback:read` | See what is playing (only for people who share their activity with modules) | `library.stream`; `playback:read` |
 | `playback:write` | Control playback on devices | `library.stream`; `playback:write` |
 | `playlists:read` / `playlists:write` | Read, or create and edit, playlists | `playlists.create`; `playlists:read`/`write` |
@@ -229,7 +230,7 @@ The hook body:
 | `track.identification_requested` | library | `library:read` | `track_id`, `reason` |
 | `track.metadata_updated` | library | `library:read` | `track_id`, `fields?`, `source` |
 | `track.analysis_completed` | library | `library:read` | `track_id`, `bpm`, `key` |
-| `track.duplicate_detected` | library | `library:read` | `group_id`, `kind`, `tier`, `confidence`, `track_ids` |
+| `track.duplicate_detected` | library | `library:read` | `group_id`, `kind`, `tier`, `confidence`, `track_ids`, `duplicate_class` (`identical_files`, `re_encode`, `quality_variant`, `similar_metadata`, or for related groups `mastering`, `modified_performance`, `independent_performance`, `other_version`, `different_recording`) |
 | `library.scan_requested` / `library.scan_completed` | library | `library:read` | `scan_id`, `root_id`/`kind`, or `added`/`missing` |
 | `download.requested` / `download.completed` | library | `downloads:read` | `job_id`, `provider`, `state`, `media`, `title`, `artist`, or `track_id` |
 | `playlist.created` / `playlist.updated` / `playlist.sync_completed` | person | `playlists:read` | `playlist_id` with `name`/`version`/`entry_count`, or `subscription_id` with counts |
@@ -244,6 +245,11 @@ The hook body:
 | `track.genre_assigned` | library | `library:read` | `track_id`, `genres`, `genre_ids`, `source` (`automatic`, `user`) |
 | `track.file_missing` | library | `library:read` | `track_id`, `audio_file_id`, `file`, `root_id` |
 | `track.original_missing` | library | `library:read` | `track_id`, `original_title`, `original_artist`, `version_types` |
+| `track.alternative_imported` | library | `library:read` | `track_id`, `version_types`, `main_type`, `source` (`download`, `inbox`, `scan`): a recording that just arrived turned out to be an alternative version (after detection) |
+| `track.original_discovered` | library | `library:read` | `track_id`, `candidate` (`title`, `artist`, `provider`, `external_id`, `recording_id`), `confidence`, `resolved`, `original_track_id?` |
+| `track.alternative_version_discovered` | person | `library:read` | `track_id` (the original), `candidate` (as above), `version_types`, `confidence` (reverse discovery, for one person) |
+| `track.relationship_established` | library | `library:read` | `track_id`, `relationship_id`, `kind`, `composition_id`, `related_track_id`, `original_track_id`, `confidence`, `origin`, `method`, `how` (`confirmed`, `linked`, `automatic`) |
+| `track.relationship_review_requested` | library | `library:read` | `track_id`, `subject` (`relationship`, `version_type`), `relationship_id`, `kind`, `composition_id`, `related_track_id`, `original_track_id`, `confidence`, `version_type` |
 | `track.alternative_discovered` | library | `library:read` | `track_id`, `kind` (`derived_from`, `recording_of`), `original_track_id?`, `composition_id?`, `status`, `confidence`, `origin`, `method` |
 | `album.added` / `artist.added` | library | `library:read` | `album_id`, `title`, `artist_id`, or `artist_id`, `name` (first appearance in the library) |
 | `download.started` / `download.failed` | library | `downloads:read` | `job_id`, `provider`, `media`, `title`, `artist`, and `attempt`, or `failure_kind`, `message`, `attempts` |
@@ -782,6 +788,39 @@ MANIFEST["storage"] = module.storage_manifest()
 ```
 
 In TypeScript, `module.storageProvider(key, spec, provider)` takes the same functions. The test harnesses call adapters as Sonara does (`harness.storage("store")`), and `MemoryStorage` is an in-memory adapter to test against. See [SDK.md](SDK.md) and the SDK READMEs.
+
+## Version types
+
+A module can add its own kinds of versions and suggest version types for tracks (Sonara 1.5.0 and later).
+
+```json
+"permissions": ["library:read", "versions:write"],
+"version_types": [
+  { "slug": "phonk", "name": "Phonk remix", "description": "A phonk remix of a song.", "category": "derivative",
+    "same_performance": false, "keywords": ["phonk", "phonk remix"] }
+]
+```
+
+- `version_types`: up to 20. `slug`: 2–32 lower-case letters, digits and `_`, starting with a letter. `name`: up to 60
+  characters. `category`: `edit`, `performance`, `arrangement`, `derivative`, `release` or `other` (not `original`).
+  `same_performance`: the type keeps the original performance and its credits (like nightcore). `keywords`: up to 20
+  plain words or phrases (letters, digits, spaces and `' & + . -`, up to 60 characters), matched as whole words in a
+  title's decorations ("Song (Phonk Remix)"); never patterns. Version types need `versions:write`; static modules
+  can't have them.
+- The types exist while the module is enabled and `versions:write` is granted. Switched off, the permission revoked, a
+  type no longer in the manifest, or the module removed without its data: the type stays with its recordings but is
+  inactive (not offered, browsed or detected; the module can't assign it). Removed with its data: its types are deleted
+  (recordings lose the type and stay) and its suggestions on other types are withdrawn.
+- A slug Sonara already has (built-in, an administrator's or another module's) isn't taken over: the module's type is
+  skipped and the module log says so.
+
+Suggesting version types for a track (the module's service key, scope `versions:write`):
+- `PUT /api/v1/tracks/{track_id}/version-types/module` with
+  `{ "types": [{ "slug": "phonk", "confidence": 0.7, "evidence": "classifier v2" }] }` (up to 10; any active type). It
+  replaces what the module said about that track before. Each type is kept as the module's source on the track's
+  assignment (origin `module`): confirmed from the server's `type_auto_confirm` setting (0.8 by default), a suggestion
+  below it. A person's decision, or a rejection, is never changed.
+- `DELETE` on the same path withdraws everything the module said about the track.
 
 ## Lifecycle (administrators)
 
