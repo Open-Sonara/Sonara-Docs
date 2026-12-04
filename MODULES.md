@@ -272,7 +272,7 @@ The hook body:
 | `storage.quota_exceeded` | system | `events:subscribe` | `location` (`id`, `name`), `used_bytes`, `quota_bytes` |
 | `storage.provider_unavailable` / `storage.provider_recovered` | system | `events:subscribe` | `location` (`id`, `name`, `kind`, `flavor`), and `error`, `since`, or `unavailable_for_s` |
 | `storage.cache_threshold_reached` | system | `events:subscribe` | `used_bytes`, `max_bytes`, `percent`, `free_bytes` (once per crossing of 90 % or the minimum free space) |
-| `storage.replication_completed` | system | `events:subscribe` | `job` (`id`, `name`), `location` (`id`, `name`), `items_done`, `items_failed`, `bytes` |
+| `storage.replication_completed` | system | `events:subscribe` | `job` (`id`, `name`), `location` (`id`, `name`), `items_done`, `items_failed`, `bytes`, `collection_id?` (the collection the replication was asked for) |
 | `storage.migration_completed` | system | `events:subscribe` | `job` (`id`, `name`), `destination` (`id`, `name`), `state`, `items_done`, `items_failed`, `bytes` |
 | `storage.integrity_failed` | system | `events:subscribe` | `asset_type`, `asset_id`, `track_id`, `location` (`id`, `name`), `result`, `detail` |
 | `storage.bandwidth_threshold_reached` | system | `library:read` | `scope` (`installation`, `provider`, `location`, `user`), `scope_id`, `period` (`day`, `week`, `month`, `billing`), `percent`, `used_bytes`, `limit_bytes` (transfer passed a percentage of a transfer alert, or a location's daily download limit, where `percent` says how far over; once per crossing) |
@@ -283,8 +283,24 @@ The hook body:
 | `storage.abnormal_usage_detected` | system | `library:read` | `user_id`, `indicators`, `score`, `actions` (unusual media requests; the configured responses were taken) |
 | `storage.user_quota_exhausted` | system | `library:read` | `user_id`, `scope`, `period`, `limit_bytes`, `actions` (someone used up a transfer allowance) |
 | `storage.variant_generated` | system | `library:read` | `track_id`, `audio_file_id`, `profile`, `location_id` (null when kept on the server) (a stored streaming variant was made) |
+| `collection.created` | person | `library:read` | `collection_id`, `name`, `kind`, `scope`, `origin` (`user`, `template`, `import`, `flow`, `enrollment`…) |
+| `collection.updated` | person | `library:read` | `collection_id`, `name`, `changed` (the fields: `name`, `definition`, `monitoring`, `profile`…; also on pause, resume and restore) |
+| `collection.completed` / `collection.incomplete` | person | `library:read` | `collection_id`, `name`, `kind`, `eligible`, `satisfied`, and for `incomplete` also `missing` (when it changes; never for a collection with nothing to count) |
+| `collection.archived` | person | `library:read` | `collection_id`, `name` |
+| `collection.threshold_reached` | person | `library:read` | `collection_id`, `name`, `measure` (`ownership`, `playable`, `quality`, `replication`, `videos`), `value`, `threshold` (percent; once per crossing) |
+| `collection.quota_reached` | person | `library:read` | `collection_id`, `limit`, `scope` (`server`, `user`, `collection`), `value`, `maximum` (at most once a day per limit) |
+| `collection.requirement_discovered` | person | `library:read` | `collection_id`, `count`, `requirement_ids` (at most 100), `source` (`catalog`, `user`, `rule`, `import`, `module`, `flow`) |
+| `collection.requirement_satisfied` | person | `library:read` | `collection_id`, `requirement_id`, `track_id`, `job_id`, `missing_recording_id`, `count` (many at once: `count` and null ids) |
+| `collection.requirement_unavailable` | person | `library:read` | `collection_id`, `requirement_id`, `missing_recording_id`, `title`, `artist`, `reason` (`no_source`, `not_released`) |
+| `collection.review_required` | person | `library:read` | `collection_id`, `count`, `kind` (`match`, `candidate`, `import`, `acquisition`) |
+| `artist.monitoring_enabled` / `artist.monitoring_disabled` | person | `library:read` | `artist_id`, `name`, `followed_artist_id`, and `mode`, `profile_id`, or `previous_mode` |
+| `artist.discography_updated` | library | `library:read` | `artist_id`, `name`, `musicbrainz_artist_id`, `release_groups`, `new_release_groups`, `provider` (after a successful refresh) |
+| `release.discovered` | library | `library:read` | `release_group_id`, `title`, `artist_id`, `artist`, `release_type`, `release_date`, `upcoming`, `provider` |
+| `release.edition_discovered` | library | `library:read` | `release_group_id`, `edition_id`, `title`, `edition_label`, `country`, `release_date` |
+| `album.completed` / `album.incomplete` | library | `library:read` | `album_id`, `title`, `artist_id`, `expected`, `owned`, `edition_id`, `provisional` (true while the expected count comes from the album's tags, not a catalog tracklist), and for `incomplete` also `missing` (when it changes) |
+| `album.liked` / `artist.liked` | person | `library:read` | `album_id`, or `artist_id` (added to the person's favorites) |
 
-Person-scoped events carry `user_id`. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
+Person-scoped events carry `user_id`. The twenty events from `collection.created` to `artist.liked` came with [Sonara Collections](COLLECTIONS.md) and are workflow triggers too. Events about a collection are its owner's; events about collections for everyone carry no person, so they reach system workflows and no module. Payloads carry ids, names and counts, never addresses or secrets, and bulk work sends one event per collection and run, never one per requirement. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 ## User interface
 
@@ -535,10 +551,16 @@ Operations are `POST /sonara/v1/provider/<operation>`:
 | `get_preview` | `audio_previews` | `{ id }` | `{ url }` |
 | `get_tracklist` | `tracklists` | `{ url?, title, duration_ms?, artist? }` | `{ chapters: [Chapter] }` |
 | `get_music_videos` | `music_videos` | `{ track: { title, artists, album, duration_ms, isrc, musicbrainz_recording_id }, limit }` | `{ videos: [Video] }` |
+| `get_artist_discography` | `artist_discography` | `{ id, release_types, limit, offset }` | `{ collections: [Collection] }` (release groups or releases, without tracks) |
+| `get_release_group` | `release_groups` | `{ id }` | `{ collection: Collection }` (`kind: "release_group"`, with its `editions`) |
+| `get_release` | `release_tracklists` | `{ id }` | `{ collection: Collection }` (`kind: "album"`, with its `tracks`) |
+| `get_upcoming_releases` | `upcoming_releases` | `{ id, limit }` | `{ collections: [Collection] }` (announced releases, without tracks) |
+
+The last four are for [Sonara Collections](COLLECTIONS.md); see [Catalogs for collections](#catalogs-for-collections).
 
 The data shapes:
-- A Track is `{ id, title, artists, album?, duration_ms?, isrc?, explicit?, release_year?, url?, artwork_url?, preview_url? }`.
-- A Collection is `{ id, name, kind?, owner?, description?, url?, artwork_url?, tracks?, total? }`.
+- A Track is `{ id, title, artists, album?, duration_ms?, isrc?, explicit?, release_year?, url?, artwork_url?, preview_url?, disc_number?, position?, musicbrainz_recording_id? }`.
+- A Collection is `{ id, name, kind?, owner?, description?, url?, artwork_url?, tracks?, total?, release_date?, release_type?, secondary_types?, status?, country?, barcode?, release_group_id?, disc_count?, edition_label?, editions? }`.
 - URLs must be `https://`.
 - A Chapter is `{ title, start_ms | start, end_ms? | end?, artist? }`: times in milliseconds (`*_ms`), seconds or
   `h:mm:ss`. The compilation importer offers "Ask <module>" for a recording and checks every chapter against its length;
@@ -553,6 +575,33 @@ When Sonara looks for a track's videos (automatic matching or "Find videos"), it
 - A video must be a YouTube, Vimeo or Dailymotion video (`https`): Sonara plays those in the service's own embedded player. Other addresses are dropped. A module can't stream its own video files.
 - Sonara scores each video like its own YouTube results (title, artist, channel, version, duration, album) and never above the module's `confidence`. A clearly official video (0.85 or more, an official channel) is confirmed when nothing else is; everything else is suggested and waits for review. Rejected suggestions don't come back.
 - A module that fails is skipped. Switching the module's service off in Integrations (or YouTube, Vimeo or Dailymotion) skips its videos.
+
+### Catalogs for collections
+
+A module can tell [Sonara Collections](COLLECTIONS.md) what an artist released, which editions a release has and what is on each, and what is announced. Each operation has its own provider capability, so declare only what your service really knows:
+
+| Capability | Operation | What Sonara wants |
+|------------|-----------|-------------------|
+| `artist_discography` | `get_artist_discography` | The artist's releases, a page at a time (`limit` up to 500, `offset`); `release_types` narrows them when it isn't empty |
+| `release_groups` | `get_release_group` | One release with its `editions` (up to 200, without tracks) |
+| `release_tracklists` | `get_release` | One edition with its tracks; give each track `disc_number` and `position` |
+| `upcoming_releases` | `get_upcoming_releases` | Releases announced for later |
+
+The fields:
+- `kind` is `release_group` (a release across its editions) or `album` (one edition).
+- `release_type` is `album`, `single`, `ep`, `broadcast` or `other`, and `secondary_types` are short words such as `live`, `compilation` or `soundtrack` (up to 10).
+- `status` is `official`, `promotion`, `bootleg`, `pseudo`, `withdrawn` or `cancelled`.
+- `release_date` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; a date after today makes a release upcoming.
+- An edition can also carry `country`, `barcode`, `disc_count`, `edition_label` (such as "Deluxe Edition") and `release_group_id`.
+- A track's `musicbrainz_recording_id` must be a MusicBrainz UUID, and `isrc` a valid ISRC.
+- Anything malformed is dropped, as with the other operations.
+
+How Sonara uses the answers:
+- It asks MusicBrainz first, then Deezer, then other services that know the artist, such as the module the person followed the artist through. The first that answers fully is used.
+- It stores the answers and shows only what is stored, so pages never wait for your module. A failure keeps what was stored before and is tried again later, waiting longer each time.
+- Services without real release groups (like most stores) can list every edition as its own album. Sonara groups those with the artist's release of the same base title (words such as "Deluxe Edition" removed, "Live" kept) and, when that isn't enough, by barcode. An edition your module and MusicBrainz both know (the same barcode) becomes one edition.
+- Every request counts against the server's catalog budget (Collections settings), shared with the built-in services.
+- A catalog answer never means Sonara may download anything. It tells collections what exists. What is acquired, and from where, is decided by the person's acquisition settings and the download sources.
 
 ## Recognition
 
@@ -576,6 +625,7 @@ Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` 
 | `download` | `downloads:read` | Events about the downloads the module requested |
 | `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
 | `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
+| `collection` | `library:read` | `collection.progress`, `collection.updated`, `collection.review_changed` and `collection.monitoring_changed` for collections the module's own account owns or that are shared with it (other people's collections aren't copied to modules; use the hooks) |
 
 Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
 
@@ -865,7 +915,7 @@ SONARA_REGISTRY_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 SONARA_OFFICIAL_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 ```
 
-**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules` or `workflow`), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
+**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules`, `workflow`, `collection` or `collection_profile`; the last two carry a collection or profile file, see [DEVELOPERS.md](DEVELOPERS.md#collection-files)), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
 
 **Official or community:**
 - An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/` (official workflow templates are maintained in [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates) and copied in), signed by the maintainers.

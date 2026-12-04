@@ -3,7 +3,7 @@
 How to choose the quality you stream at, keep music on your device and what the player does when a stream is
 refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video
 without stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
-player's files).
+player's files). The last section covers splitting a downloaded album or mix into its songs.
 
 - [Streaming quality](#streaming-quality)
 - [Buffering the next track](#buffering-the-next-track)
@@ -16,6 +16,7 @@ player's files).
 - [The equalizer](#the-equalizer)
 - [A song's own EQ](#a-songs-own-eq)
 - [Watching a song's video](#watching-a-songs-video)
+- [Splitting a download into tracks](#splitting-a-download-into-tracks)
 
 ## Streaming quality
 
@@ -240,3 +241,61 @@ too, so the level stays the same. Watching a video of the same recording counts 
   sound yet (you haven't clicked anything on the page), the video plays silently beside the song until you unmute it.
 - A video stored in a bucket that streams directly needs the bucket's CORS set (Settings → Storage → the location →
   Streaming → Bucket CORS); otherwise it plays through Sonara.
+
+## Splitting a download into tracks
+
+When a video you download is a whole album or a DJ mix, Sonara can cut it into its songs. In Downloads → **Add a
+download**, switch on **It's a whole album or mix: split it into tracks**. Two more switches appear:
+
+- **The tracks take its place in the playlist** (on by default, shown when you picked a playlist under *Add to
+  playlist*): the songs go into that playlist in order, where the recording would be, and no extra playlist is made.
+  Off: the playlist keeps the whole recording and the songs get a playlist of their own.
+- **Every song is by the same artist**: for an album by one artist, songs whose chapter names no artist get the
+  album's artist. Leave it off for a mix; songs whose artist isn't named are identified later.
+
+Once the download is in your library, Sonara reads its chapters: the video's chapters, chapters in the file, a CUE
+sheet next to it, or timestamps in the video's description.
+
+- **Clear chapters become tracks right away.** Chapters are clear when the video or the file itself gives them (or a
+  CUE sheet does), there are at least two, they have real titles rather than only numbers ("Track 3"), no boundary had
+  to be worked out, nothing looks wrong, and together they cover at least 90 % of the recording. The tracks are made
+  the way Settings → Compilations says by default: *virtual* tracks that play their part of the original, or separate
+  files. You get virtual tracks when you can't manage the library or the server has no FFmpeg. The original recording
+  is kept.
+- **Anything else waits for you.** Timestamps from a description (they may be start times or track lengths), numbered
+  chapters, gaps or no chapters at all are never cut on a guess. Nothing is cut, and you get a notification, **Review
+  the tracks to split**, that opens the import: check the chapters, fix them or paste a tracklist, then make the
+  tracks.
+- **Split before?** When the same recording was already split into tracks, those tracks are used again (and put in the
+  playlist) instead of a second set.
+
+The downloads list shows how far each split got (reading its chapters, making the tracks, waiting for review, done, or
+why it stays one track), with a link to the import.
+
+**Who can use it.** You need permission to import compilations (`imports.create`) and the compilation importer must be
+on (Settings → Compilations); to add a download at all you need permission to request downloads. Only audio downloads
+can be split, and not in the demo. Otherwise the download stays one track and says why.
+
+### Putting the tracks in a playlist's place
+
+When you split a track that is already in playlists (**Split into tracks…** in a track's menu, or reviewing a split
+download), the process dialog lists those playlists under **Put the tracks in its place**. In the playlists you tick,
+the tracks replace the recording in order, where it was.
+
+- If the recording is in a playlist several times, the tracks go where it first is, and every entry of the recording
+  goes. A track the playlist already has isn't added twice.
+- The playlists change only once every chapter is made. A cancelled, failed or partly failed split leaves them as they
+  were. The import's report says in which playlists the tracks took the recording's place.
+- Some playlists are listed but can't be ticked, and are never changed: smart playlists (their rules choose the
+  tracks), playlists kept in sync with a source, and shared playlists where you may only remove the tracks you added
+  yourself. Other people's playlists you can only look at aren't listed at all.
+- Whether the recording itself stays in your library is the import's own choice for the original.
+
+When you later turn virtual tracks into files, a playlist that already holds the file a part became keeps one entry
+for it, not two.
+
+### Which playlists a download can go into
+
+A download goes only into one of your own playlists that you add tracks to yourself: a custom or an imported
+playlist. Smart playlists and playlists kept in sync with a source choose their own tracks, so **Add a download**
+doesn't offer them.

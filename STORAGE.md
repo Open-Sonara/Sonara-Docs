@@ -368,18 +368,20 @@ A scheduled run (or **Run now**) takes up to 10,000 files. When more match, the 
 | Lyrics | Not routable: lyrics files follow their audio |
 | Audio analysis, waveforms, module assets | Not routable: they're stored in the database |
 
-**Conditions** use the same builder as Sonara Flow (all, any, not): format, bitrate, file size, lossless, genre, artist, album, library, recording version, play count, last played (within or not within a period), favorite, tags, age in days, and the destination's free space. **Preview** shows what a rule would match before you turn it on.
+**Conditions** use the same builder as Sonara Flow (all, any, not): format, bitrate, file size, lossless, genre, artist, album, library, recording version, play count, last played (within or not within a period), favorite, tags, age in days, and the destination's free space. With [Sonara Collections](COLLECTIONS.md), also **Collection** (the recording is one a collection needs and owns; the collections for everyone and shared collections are offered, since personal ones are private: replicate those from their page), **Album is complete** (as Collections counts it) and **Artist is monitored** (someone on this server monitors one of its artists). **Preview** shows what a rule would match before you turn it on.
 
 Examples:
 - *Place* lossless audio on a NAS location, everything else on the server's disk.
 - *Keep a copy* (backup) of every favorite on Backblaze B2, after import.
 - *Move* tracks not played in the last 180 days and larger than 30 MB to a cold location, weekly.
+- *Keep a copy* (replica) on R2, on import, where *Collection* is "Soundtracks": a collection's new recordings are copied as they arrive.
+- Two *Keep a copy* rules where *Album is complete* is true, one to B2 and one to Wasabi: completed albums on two providers.
 
 ## Migrations, replication and tiering
 
 **A migration** moves files to another location without rebuilding anything: **Settings → Storage → Migrations → New migration**, or *Move to storage…* on a track, album, artist or playlist.
 
-1. Choose what to move (tracks, albums, artists, playlists, libraries, storage locations, or everything, with optional conditions), whether that means **Audio files**, **Music videos** or **Both**, and the destination. The music videos of tracks, albums, artists and playlists are their confirmed videos that have a file; a location's videos are the video files stored there; library folders hold no videos.
+1. Choose what to move (tracks, albums, artists, playlists, collections, libraries, storage locations, or everything, with optional conditions), whether that means **Audio files**, **Music videos** or **Both**, and the destination. The music videos of tracks, albums, artists and playlists are their confirmed videos that have a file; a location's videos are the video files stored there; library folders hold no videos.
 2. Sonara estimates the size, checks the destination's free space and quota, and shows problems and a sample of what goes where. When the destination has prices, the estimate also shows the **estimated cost**: uploading, write requests (multipart parts included), checks, downloads from priced sources in the same currency, and what keeping the copies costs per month. With a bandwidth limit for the job's kind (see [Background transfers](#background-transfers)) it shows how long the transfer takes at that limit. Both are estimates, never a quote or the provider's bill.
 3. Start it, schedule it for a set time, or choose **Next billing period** under *When it starts*: it starts by itself when the next billing period begins. Pause, resume or cancel at any time; a paused job finishes the file it's on.
 4. For each file: copy (on the provider when possible), **verify**, switch the file's location in one database transaction, confirm it plays from the new place, and keep the old copy as a secondary copy.
@@ -400,6 +402,18 @@ What replication copies and skips:
 **Replication isn't a backup.** A deletion or a corrupted file can be replicated too. Keep Sonara's own database backups ([BACKUPS.md](BACKUPS.md)), and turn on object versioning or object lock at the provider for copies you want protected.
 
 **Tiering** is a *Move* rule on a schedule: by listening frequency, last played date, file size, age and free space. Moving between tiers never changes a track's identity. Copies in archive classes that need a restore are marked **archived**, separate from files that play immediately; *Restore* (on the copy, the track, or the `action.storage.restore` workflow action) asks the provider for a temporary readable copy.
+
+## Collections
+
+[Sonara Collections](COLLECTIONS.md) and Sonara Storage work together without either changing what the other counts.
+
+- **What a collection selects.** Migrations, replications and integrity checks (and Flow's storage actions, with `what: collection`) can select collections. A collection's media are its **owned recordings**: the tracks that satisfy the requirements it counts. A recording in several collections is copied once, and one already on the destination isn't copied again.
+- **Replicating a collection from its page.** On a collection's page, **Replicate…** (people with `storage.manage` who can manage the collection) chooses a location, the role (replica by default, backup or secondary), audio, music videos or both, whether to copy the stored streaming variants too, lossless files only, and when it may start: now, or with the next billing period. Sonara estimates it first (items, size, estimated cost with the cost notice, room at the destination); the job then waits until you start it under **Settings → Storage → Replications**. Every safeguard applies: quotas, budgets, transfer windows and pauses, and how many jobs run at once. The *Request collection replication* workflow action makes the same job but starts it by itself once it's estimated.
+- **Replication is counted apart from ownership.** The page's **Cloud replication** panel says how many owned recordings have a copy on another location that passed its last check ("800 of 1,000 owned recordings have a verified copy elsewhere"), how many of those are in the cloud, the figures per location, and the replications asked for it. A copy never makes a recording owned, and a copy that can't be reached never makes one missing. The figures follow every replication and migration job. When all of a collection's owned recordings have a verified copy, `collection.threshold_reached` fires with the measure `replication` and the collection's history records it.
+- **Where a collection plays from.** The workflow action *Prefer a storage location for a collection* makes the copies on a location the ones its recordings stream from first, the same as *Switch storage provider* for each of them; network-aware routing works as before.
+- `storage.replication_completed` names the collection a replication was asked for (`collection_id`).
+
+Collection profiles can hold storage preferences (keep the local original, replicate, cloud variants), but they don't copy anything by themselves: copies come from storage rules or from replicating the collection.
 
 ## Background transfers
 
@@ -591,6 +605,8 @@ Sonara Flow can react to storage and act on it:
 - **Actions:** move, copy or replicate media (the entire library, everything on a location, music videos, only lossless or only favorites), cache, pin, evict, verify, restore, pause acquisitions, storage report; generate a streaming variant, change someone's streaming quality, change a location's streaming mode, switch storage provider (stream a location's copies first), pause and resume background transfers, turn prefetching off, suspend and resume cloud playback, and apply a person's bandwidth allowance.
 
 Storage actions run in system workflows, need `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. Eleven official templates cover hybrid setups, from Hybrid Music Library to Monthly Cloud Budget Protection. See [FLOW.md](FLOW.md#storage-bandwidth-and-costs).
+
+For collections, the Collections actions *Request collection replication*, *Prefer a storage location for a collection* and *Generate streaming variants for a collection*, the condition *Replication allowed now* (no budget allowance reached, no pause, inside the replication window), and the templates Hybrid Cloud Collection and Collection Budget Protection. See [FLOW.md](FLOW.md#collections).
 
 ## Settings and environment
 

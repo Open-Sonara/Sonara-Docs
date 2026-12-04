@@ -34,7 +34,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
@@ -53,10 +53,11 @@ A condition compares a **field** with a value, and conditions can be combined wi
 
 - **Music metadata:** title, artist, album, genre, genre or parent genre, subgenre, mood, activity, language, release year, explicit content, custom tags, recording version (cover, remix, nightcore…).
 - **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy).
-- **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete, the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
+- **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete (see [Collections](#collections) for how that's counted), the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
 - **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist.
 - **Storage:** the storage locations holding the recording, cached locally, has a verified replica, has a copy on cloud storage, has a streaming-optimized variant, the least free space among storage locations, the remaining bandwidth this month, the remaining estimated budget, active remote streams, the person is within their transfer allowance, and in runs started by playback the connection (local or remote) and whether the player used its own cached copy (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 - **System:** free disk space (the lowest, the data folder's, or the track's library folder's), download queue size, workers online, a worker available, available music services, time of day, day of week, the owner's permissions.
+- **Collections:** the trigger's collection (its name, kind, visibility, state, completeness, whether it's complete or monitored, its monitoring and acquisition modes, how many recordings it needs, misses or has to verify, its replication, its profile, whether its preferred edition is out, whether its limits permit acquisition and how many acquisitions they allow now), its requirement (missing, state, satisfied by, match confidence, meets the quality wanted, versions allowed), its missing recording (status, version wanted), the artist or album is monitored, the track belongs to a collection, and replication allowed now (see [Collections](#collections)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -76,6 +77,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Notifications:** in-app notifications, a Discord or generic webhook (one you set up in Settings → Notifications, picked by name), an alert to administrators, a request for manual review.
 - **System:** a library report, an integrity check, a backup, refreshing an integration, "less like this" feedback for recommendations, and running another workflow.
 - **Storage** (system workflows only): move, copy or replicate media to a storage location, cache, pin or evict media, verify integrity, restore archived media, pause acquisitions, a storage report; for bandwidth and costs, generate an optimized audio variant, change someone's streaming quality, change a location's playback routing, switch storage provider, pause and resume background transfers, disable prefetching, suspend and resume cloud playback, and apply user bandwidth restrictions (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
+- **Collections:** create, change, pause and resume a collection; add, remove, ignore and restore its requirements; scan it; refresh an artist's discography or a release; monitor an artist or a release, stop monitoring an artist, change a monitoring profile; find a collection's missing recordings, list its recordings, its recordings whose original is missing and those without a music video; request a missing recording or add it to the wishlist; preview and complete a collection; replicate it, prefer a storage location for it, make its streaming variants; and a collection report (see [Collections](#collections)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -129,6 +131,71 @@ A condition is empty when the server has nothing behind it (no allowance, no bud
 | Apply user bandwidth restrictions | Gives a person a transfer allowance for cloud playback, per day, week or month. Sonara keeps one such allowance per person, named "Set by a workflow", and later runs change it; a limit of 0 removes it. It never changes allowances made by hand. When it runs out, its allowance actions apply (by default: play a copy on this server, and turn off prefetching), which you can change on the Allowances page. |
 
 **Storage location enforces strictly** is a check with two outputs: *Strict* when playback from the location can be held to a strict transfer limit (through Sonara, or through the cloud gateway), *Estimated* when it can only be estimated (direct links can't be revoked once they're handed out). It also gives the location's `enforcement` and `delivery`.
+
+## Collections
+
+These steps work with [Sonara Collections](COLLECTIONS.md) (Sonara 1.7.0 and later). They call the same Collections features as the app, with the same checks: the owner needs `collections.use`, and a workflow only sees and changes the collections its owner can see and change. Personal and shared workflows act for their owner. In system workflows, the steps marked *for a person* below need someone in **For whom**; the others run as the system there. Collection and profile fields are pickers (a collection field starts as the trigger's collection, `{{trigger.collection_id}}`), and exporting a workflow removes what was picked. Test runs simulate every step that changes something; the lists really run, since they only read.
+
+**Triggers** (group Collections):
+
+| Trigger | When | Data |
+|---------|------|------|
+| Collection created | By you, from a template or an import, by a workflow or by automatic monitoring (`origin`) | `collection_id`, `name`, `kind`, `scope`, `origin` |
+| Collection changed | Its definition changed (`changed` lists what), or it was paused, resumed or restored | `collection_id`, `name`, `changed` |
+| Collection completed | Every requirement it counts is satisfied by a verified recording. Fires when it becomes complete, never for a collection with nothing to check | `collection_id`, `name`, `kind`, `eligible`, `satisfied` |
+| Collection became incomplete | A complete collection gained requirements it doesn't satisfy (a new release, a changed rule). An unavailable file or location never counts | the same, and `missing` |
+| Collection archived | | `collection_id`, `name` |
+| Collection threshold reached | A measure (`ownership`, `playable`, `quality`, `replication` or `videos`) passed a percentage; once per crossing | `collection_id`, `name`, `measure`, `value`, `threshold` |
+| Collection limit reached | A limit held collection work back (`daily_acquisitions`, `storage_gb`…; at most once a day per limit) | `collection_id`, `limit`, `scope` (`server`, `user`, `collection`), `value`, `maximum` |
+| Collection requirements discovered | A collection gained requirements (`source`: catalog, user, rule, import, module or flow); one event per collection and run | `collection_id`, `count`, `requirement_ids` (at most 100), `source` |
+| Collection requirement satisfied | A verified recording satisfies a requirement (`job_id` when a download brought it). Many at once, after a scan, make one event with their `count` and no requirement or track id | `collection_id`, `requirement_id`, `track_id`, `job_id`, `missing_recording_id`, `count` |
+| Collection requirement unavailable | Searches found no authorized source (`no_source`), or it isn't released yet (`not_released`). A provider outage never counts | `collection_id`, `requirement_id`, `missing_recording_id`, `title`, `artist`, `reason` |
+| Collection needs review | Something waits for a decision: matches (`match`), sources (`candidate`), an import (`import`) or acquisitions (`acquisition`) | `collection_id`, `count`, `kind` |
+| Artist monitoring started, Artist monitoring stopped | You started monitoring an artist or changed the mode; you stopped (or unfollowed it) | `artist_id`, `name`, `followed_artist_id`, and `mode`, `profile_id`, or `previous_mode` |
+| Artist discography updated | A monitored artist's catalog was refreshed (a failed refresh never fires it) | `artist_id`, `name`, `musicbrainz_artist_id`, `release_groups`, `new_release_groups`, `provider` |
+| New release discovered | A release of a monitored artist Sonara didn't know (`upcoming` when it isn't out yet) | `release_group_id`, `title`, `artist_id`, `artist`, `release_type`, `release_date`, `upcoming`, `provider` |
+| New edition discovered | Another edition (deluxe, regional, remastered…) of a known release | `release_group_id`, `edition_id`, `title`, `edition_label`, `country`, `release_date` |
+| Album completed, Album became incomplete | Every track of an album's edition is in the library (checked against its tracklist, or its tags while no tracklist is known: `provisional`); a complete album lost a recording or its tracklist gained one | `album_id`, `title`, `artist_id`, `expected`, `owned`, `edition_id`, `provisional`, and `missing` |
+
+Events about a collection and about monitoring are its owner's: personal workflows receive their owner's, and events about collections for everyone reach system workflows only. The discography, release, edition and album events are about the library. "Album liked" and "Artist liked" are under **You**.
+
+**Conditions** (group Collections) read stored statistics, never a recount, and are empty for people with content restrictions:
+- the trigger's collection: name, kind, visibility, state, completeness (%, empty when nothing is counted), complete, monitored, monitoring mode, acquisition mode, recordings it needs, missing and to verify, replication (%), profile, preferred edition available, limits permit acquisition, and acquisitions the limits allow now;
+- the trigger's requirement: recording is missing, state, satisfied by, match confidence, meets the quality wanted, versions it allows;
+- the trigger's missing recording: status and the version wanted;
+- artist is monitored, album is monitored, track belongs to a collection (a collection picker);
+- **Replication allowed now** (Storage): no budget allowance reached, no pause, inside the replication window.
+
+Expressions reach `{{trigger.collection.*}}` (its fields and counts, as above), `{{trigger.requirement.*}}` and `{{trigger.missing_recording.*}}`, plus `trigger.album.monitored`, `trigger.album.complete_source`, `trigger.artist.monitored` and `trigger.track.collection_ids`.
+
+**Actions** (27, group Collections; the fields and outputs of each are in [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md), "Sonara Flow → Actions → Collections"):
+
+| Action | What it does |
+|--------|--------------|
+| Create collection *(for a person)* | A collection of any kind, with monitoring and acquisition off unless you set them. By default an existing collection with the same name and kind is used instead. For everyone needs `collections.manage`. |
+| Update collection, Pause monitoring, Resume monitoring *(for a person)* | Its name, description, monitoring, acquisition mode or profile; pausing or resuming it. |
+| Add recording requirement, Remove recording requirement, Ignore requirement, Restore requirement *(for a person)* | Add by track, a recording from discovery, a MusicBrainz recording or an ISRC; remove what was added by hand or by a workflow; ignore or restore up to 500 at once. |
+| Scan collection, Refresh artist discography, Refresh release metadata *(for a person)* | A collection's refresh, or fetching a catalog, within the catalog request budget. |
+| Monitor artist, Stop monitoring artist, Monitor release, Change monitoring profile *(for a person)* | Monitoring needs to be on for the server. |
+| Find missing recordings | The collection's missing recordings (nothing is downloaded). |
+| List collection recordings, Find missing originals, Find missing music videos | Its owned recordings, those whose original isn't in the library, and those without a confirmed music video. Read-only. |
+| Request authorized acquisition *(for a person)* | A missing recording from an authorized source when the person may request downloads (approval where the server asks), otherwise a wishlist entry. |
+| Add requirement to wishlist *(for a person)* | Needs `library.stream`. |
+| Preview collection completion *(for a person)* | The completion estimate, labelled as one. |
+| Complete selected collection *(for a person)* | Asks for the missing recordings through the collection's acquisition mode; above the confirmation thresholds it needs a confirmed preview's id. |
+| Request collection replication | `storage.manage`. A Sonara Storage replication of the collection's owned recordings. Unlike **Replicate…** on the collection's page, it starts by itself once estimated (now, or at the next billing period). |
+| Prefer a storage location for a collection | `storage.manage`, system workflows. Streams its recordings from their copies on a location first (or stops), like *Switch storage provider*. |
+| Generate streaming variants for a collection | `storage.manage`, system workflows. |
+| Generate collection report | What happened over the last days: releases discovered, collections completed or incomplete, recordings acquired, requested and failed, replications, the nearly complete ones. It can notify you (always right away, whatever your digest says; never in test runs). |
+
+- **Wait until it finishes.** Scans, refreshes, previews, completions and replications make a job. The step returns its `job_id`, `state` and `kind` at once, or with **Wait until it finishes** waits for the job, checked every minute without holding a worker, up to **Give up waiting after** (1 minute to 24 hours), and returns its result. A job that fails or is cancelled fails the step (`job_failed`); running out of time fails it with `timeout`.
+- **Limits.** Requests and completions count toward the workflow's downloads per day, and never skip the authorized sources, approvals or the Collections limits. While the server's automatic acquisition is on, a workflow's automatic requests also count toward Collections' per-day and per-week limits, and are refused past them.
+- A part of Collections that isn't available on the server fails the step with `not_supported`, naming it.
+- Sonara Storage's move, copy, replicate and verify actions can also take a collection's owned recordings (`what: collection`).
+
+**Album completeness.** *Album is complete* (the condition, `trigger.album.complete` and `trigger.track.album_complete`) and *Find missing album tracks* use Sonara Collections' count of the album against its edition's tracklist when Collections knows the edition (files that are temporarily unreachable still count as owned), and say where the answer came from: `complete_source` / `source` is `collections` or `tags`. Otherwise they compare track numbers with the album's tagged track count, as before. *Find missing album tracks* also lists `missing_positions` with disc numbers, positions and titles. Its Apple Music choice works now (it named a service that didn't exist); workflows saved with the old value keep working.
+
+The official Collections templates are listed under [Templates](#templates).
 
 ## Logic
 
@@ -195,6 +262,7 @@ Automations can trigger each other. Flow prevents runaway chains:
 - When they do, a chain stops after a maximum depth (3 by default), and a workflow never starts again within its own chain. Those runs are recorded as skipped ("loop prevented", "too deep"), and the workflow shows a warning.
 - The editor warns when enabled workflows could start each other in a loop, and explains how.
 - The same event starts a workflow at most once.
+- **What a workflow's jobs cause later counts too.** A download a workflow requests (or retries) keeps the workflow's origin, so the events of its finishing (download started, completed or failed, track imported, and what the import causes, collection events included) count as caused by the workflow and follow the rules above: a workflow that requests a download for every imported track no longer starts a loop. When someone asks for the same source outside a workflow, the download stops counting as the workflow's. Storage jobs and collection jobs a workflow starts carry its origin the same way.
 
 **Per workflow** (in its options, within the server's limits): runs per hour (60 by default), a cooldown between runs, how many of its runs may run at once (1 by default; more wait their turn), downloads per day (25 by default), a time limit, a limit on actions per run, a default retry policy, and what happens after an action's last retry (stop the run, or let the other branches finish). A workflow that fails 5 times in a row, or hits its hourly limit 3 hours running, is **suspended** and its owner (for system workflows, the administrators) notified; resume it once it's fixed. Runs over a rate limit or cooldown are recorded as skipped (at most one row a minute per workflow, with a count). A run that goes over its actions or loop items fails with `limit_reached:<which>`, and one that goes over its minutes is timed out.
 
@@ -265,6 +333,20 @@ Using a template downloads it (its checksum and signature are checked), then imp
 | Cache Frequently Played Music | When a remote track that has been played at least 10 times finishes playing, keeps it in the server cache, so it plays without another download and during an outage of its provider. |
 | Remote Video Restrictions | When the day's cloud transfers reach 80 % of a daily transfer alert, suspends streaming from the location that holds your music videos for 24 hours; audio on other locations keeps playing and nothing is removed. Keep videos on their own location (a routing rule for music videos) for this to apply to them only. |
 | Multi-user Bandwidth Management | When someone uses up their transfer allowance, switches them to Data saver so they keep listening with less bandwidth, and tells the administrators who it was and what the allowance did. |
+
+**Official templates for Collections.** Nine workflows for [Sonara Collections](COLLECTIONS.md), for Sonara 1.7.0 and later. They never download on their own authority: requests go through the collection's acquisition mode, your permissions, the authorized sources, the Collections limits and the workflow's downloads per day. Collections, profiles and storage locations are chosen when you use them. Monitoring and automatic acquisition have to be turned on for the server. The existing *Find missing originals* template also covers missing originals; for a whole collection, use the action *Find missing originals*.
+
+| Template | Kind | What it does |
+|----------|------|--------------|
+| Complete Nearly Finished Albums | personal | When an album you collect reaches 80 % and only a few recordings are missing, previews completing it, then requests the rest through the album's acquisition mode. |
+| Monitor Favorite Artists | personal | An artist you add to your favorites is monitored, with the collection profile you choose. |
+| Complete Favorite Albums | personal | An album you add to your favorites becomes a collection, and its missing tracks are requested with approval. |
+| Automatic Discography Completion | personal | When a monitored artist's discography grows, requests the missing recordings within the Collections limits; otherwise tells you they wait. |
+| New Release Day | personal | When a monitored release comes out, tells you, then applies its collection's acquisition mode. |
+| Hybrid Cloud Collection | system | When a collection's recording arrives (verified), keeps the original, optionally makes a streaming variant (a step you turn on), and copies it to your cloud location for network-aware playback. |
+| Collection Budget Protection | system | At 90 % of the estimated cloud budget, collection replication waits for the next billing period and the administrators are told. |
+| Weekly Collection Report | personal | Every Monday: releases discovered, collections completed, recordings acquired and failed, what's missing and what's closest to complete. |
+| Missing Music Video Collection | personal | Every Saturday, up to five recordings of a collection without a music video get their official video from an authorized source, within the workflow's own daily limit. |
 
 ## Module nodes
 

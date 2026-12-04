@@ -25,7 +25,7 @@ privacy or server settings.
 |-------|--------|
 | `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read) |
 | `playback:write` | Controlling devices and the queue |
-| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings; writes need `library:write` and the matching permission |
+| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/release-groups`, `/release-editions`, `/recording-matches`, and the album and artist routes such as discographies and monitoring); writes need `library:write` and the matching permission |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
 | `statistics:read` | Statistics, Rewind and listening history |
 | `downloads:read` / `downloads:write` | Acquisition jobs |
@@ -33,6 +33,8 @@ privacy or server settings.
 | `library:scan` | Starting library scans and reading their progress |
 | `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
 | `flow:run` | Running a Sonara Flow workflow you can run (`POST /flow/workflows/{id}/run`; see [FLOW.md](FLOW.md)) |
+
+In 1.7.0, a few Collections routes aren't open to API keys yet: collection jobs (`/collection-jobs/…`), upcoming releases (`/releases/upcoming`), and your monitoring lists and preferences (`/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`). Use a session token for those.
 
 Two scopes exist only on modules' service keys: `analysis:write` (storing analysis results) and `automation:events`
 (firing the module's workflow triggers); see [MODULES.md](MODULES.md).
@@ -100,6 +102,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `playlist` | `playlist.updated` (playlists you own or collaborate on) | `library.view` (keys: `playlists:read`) |
 | `download` | `download.progress` (every few seconds while downloading), `.completed`, `.failed` | `acquisition.request` (keys: `downloads:read`) |
 | `workspace` | `workspace.updated` (`{ what }`: your library sidebar, layout or panels changed on another device) | `library.view` (keys: `library:read`) |
+| `collection` | `collection.progress` (a scan, preview or completion moving along, at most one every 2 seconds per job), `.updated` (completeness changed, once per run), `.review_changed`, `.monitoring_changed`, for collections you own or that are shared with you by name (collections for everyone and role shares: fetch again) | `collections.use` (keys: `library:read`) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
 (code 1008). Close codes: 4401 not signed in, 4403 not allowed, 4429 too many connections.
@@ -173,6 +176,72 @@ When an endpoint is deprecated, its answers carry a `Deprecation` header (the ti
 Public endpoints: 240 requests per minute per address and endpoint group. Authenticated endpoints follow the
 server's normal limits. When you go over a limit you get `429` with a `Retry-After` header. Please cache
 Now Playing for a few seconds and use the event stream instead of polling quickly.
+
+## Collection files
+
+[Collections](COLLECTIONS.md#import-and-export) and collection profiles travel as JSON files, so you can back them up, move them to another server, share them or make them with your own tools.
+
+### The collection file
+
+`GET /api/v1/collections/{id}/export` gives a file named `<name> <date>.sonara-collection.json`:
+
+```json
+{
+  "format": "sonara-collection",
+  "format_version": 1,
+  "name": "Road trip classics",
+  "description": "…",
+  "kind": "recording_set",
+  "definition": {},
+  "subject": {},
+  "artwork_url": "https://…",
+  "profile": { "name": "Album Collector", "official_key": "album_collector" },
+  "monitoring": "disabled",
+  "acquisition_mode": "suggest",
+  "scope": "personal",
+  "requirements": [
+    { "kind": "recording", "title": "…", "artist": "…", "release": "…", "disc_number": 1, "position": 4,
+      "length_ms": 241000, "isrc": "…", "musicbrainz_recording_id": "…", "musicbrainz_release_id": "…",
+      "provider_ids": { "spotify": "…" }, "versions": [], "version_constraint": {}, "quality_constraint": {},
+      "state": "eligible", "exclusion_reason": null, "source": "user" }
+  ],
+  "public": true,
+  "exported_at": "…",
+  "sonara_version": "1.7.0"
+}
+```
+
+- `kind` is one of the collection kinds (`artist`, `release`, `release_group`, `recording_set`, `version_set`, `video_set`, `dynamic`, `custom`). `subject` names what the collection is about (`artist`, `album`, `release_group`, `edition`, `editions`, `composition`) by name and public identifiers such as MusicBrainz ids and barcodes. Rule-based collections name genres, moods and tags by slug, and artists and albums by name and MusicBrainz id.
+- A requirement's `kind` is `recording`, `edition_track`, `composition` or `video`, and its `state` is `eligible`, `excluded` or `ignored`. Give the strongest identifiers you have: a MusicBrainz recording id or an ISRC names the recording itself; without them, a service's id (in `provider_ids`), else the exact title and artist, is kept as a recording Sonara still has to find. Sonara never picks a library track by its title alone; its matching checks what the library really has.
+- `needs_setup` lists the rules of a rule-based collection whose value couldn't be named in a portable way; set them again after importing.
+- **Public or backup.** The default export (`public=true`) leaves out everything about this server: its ids, the owner, shares, history and decisions. With `public=false` (the owner or a manager only) the file also keeps this server's ids, so importing it here links straight back. Neither ever holds file paths, storage keys, signed links or credentials; an artwork link that looks signed is dropped.
+- **CSV.** `?format=csv` gives one requirement per row with the columns `title, artist, album, duration_ms, isrc, musicbrainz_recording_id, disc, position, kind, state, exclusion_reason, provider_ids` (`provider_ids` as `service:id;service:id`), for editing by hand. It reads back as a playlist file.
+
+`POST /api/v1/collections/import` takes exactly one of:
+- `content`: a collection file (at most 4 MB; `413` above, `422` for another format, a newer `format_version` or invalid fields; unknown fields are refused);
+- `text` (with `filename`): a playlist file (CSV, M3U or M3U8, `Artist - Title` lines, a Spotify or Sonara playlist export) or a collection file, which becomes a recording set;
+- `url`: a service's playlist or album link (needs `imports.create`).
+
+Whatever comes in becomes a **paused** collection with monitoring and acquisition off, marked for review, owned by you (a `system` file stays for everyone only if you have `collections.manage`). Subjects are found by MusicBrainz id (or by this server's id in a backup made here); a subject that isn't on the server never widens the collection, so the import becomes a recording set of the file's recordings instead. Lists of more than 300 recordings are added by a background job. The answer's `review` says what changed and what was skipped.
+
+### The profile file
+
+`GET /api/v1/collection-profiles/{id}/export` gives:
+
+```json
+{ "format": "sonara-collection-profile", "format_version": 1, "name": "…", "description": "…", "min_sonara": "1.7.0", "settings": { … } }
+```
+
+`settings` are the profile's settings without this server's ids (storage location, excluded artists and releases). `POST /api/v1/collection-profiles/import { content, name? }` (at most 64 KB) makes a personal profile marked for review: automatic acquisition is lowered to "suggest", replication is switched off, values above the server's limits are lowered, and settings this server doesn't know are ignored. A file whose `min_sonara` is newer than the server is refused.
+
+### Templates
+
+Two [registry](MODULES.md#the-sonara-registry) template kinds carry these files:
+
+| Kind | Content | Creates | Needs |
+|------|---------|---------|-------|
+| `collection` | a collection file | a paused collection with monitoring and acquisition off, marked for review | `collections.use` |
+| `collection_profile` | a profile file | a personal profile marked for review, imported as above | `collections.use` |
 
 ## Modules and event webhooks
 

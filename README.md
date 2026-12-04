@@ -18,15 +18,16 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | Guide | Contents |
 |-------|----------|
 | [VERSIONS.md](VERSIONS.md) | Versions, covers and originals: version types, credits, how recordings are linked, the review queue, missing originals, finding other versions, duplicates and what merges keep |
-| [LISTENING.md](LISTENING.md) | Listening: streaming quality (lossless only, remote connections), buffering the next track, the streaming cache and offline listening in the browser and the browser's storage limits, refused streams; choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, and music videos that take over from the song |
-| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, approvals, testing, limits, sharing, templates and module nodes) |
+| [LISTENING.md](LISTENING.md) | Listening: streaming quality (lossless only, remote connections), buffering the next track, the streaming cache and offline listening in the browser and the browser's storage limits, refused streams; choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, music videos that take over from the song, and splitting a downloaded album or mix into tracks (and putting them in a playlist's place) |
+| [COLLECTIONS.md](COLLECTIONS.md) | Sonara Collections: kinds of collection, album completeness and editions, the Discography tab, requirements and the seven measures, monitoring artists and releases, exclusion rules and profiles, missing recordings and getting what's missing (acquisition modes, previews, automatic acquisition, priority), listening modes, the matrix, sharing, history, import and export, missing videos, cleanup, Storage replication, Rewind, smart playlists, notifications and digests, and the administrator's settings |
+| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, collections, approvals, testing, limits, sharing, templates and module nodes) |
 
 ## Building on Sonara
 
 | Guide | Contents |
 |-------|----------|
-| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets |
-| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers, workflow triggers and actions, storage adapters, the registry |
+| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files |
+| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers (catalogs for collections included), workflow triggers and actions, storage adapters, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; themes that need modules; publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
 
