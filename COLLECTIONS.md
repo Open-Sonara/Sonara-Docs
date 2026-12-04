@@ -241,7 +241,7 @@ itself, its profile, your library defaults (Collections → Settings: defaults a
 defaults. The dialog shows where each value comes from and why one was lowered:
 
 - without permission to request downloads, Request approval and Automatic become your wishlist;
-- while the server's automatic acquisition is off, Automatic falls back to a mode that asks first;
+- while the server's automatic acquisition is off, Automatic falls back to Ask for approval;
 - Manual monitoring never goes beyond suggesting.
 
 **Stopping.** Stopping monitoring, or unfollowing a monitored artist, keeps your music and archives the artist's
@@ -304,9 +304,9 @@ versions and missing originals, the preferred edition and language, bonus tracks
 the acquisition mode, storage preferences, budgets, the refresh interval, notifications and exclusion rules. Its values
 can't go beyond the server's limits. Today Sonara acts on its monitoring settings (mode, release types, the four
 toggles, acquisition mode, notifications, refresh interval), its quality wishes (for the quality measure), its
-bonus-track and language choices and exclusion rules, and its storage budget. Its other settings (preferred edition,
+bonus-track and language choices and exclusion rules, its storage budget and its automatic acquisitions per week. Its other settings (preferred edition,
 deluxe editions, excluded release types, versions and missing originals, versions per song, minimum match confidence,
-storage preferences, acquisitions per week and its own event choices) are kept with the profile and travel in its file,
+storage preferences and its own event choices) are kept with the profile and travel in its file,
 but don't change what Sonara does yet. Checking that lossless files are genuine waits for Sonara Quality, a later phase.
 
 **Export and import.** **Export** saves a profile as a file with none of your server's ids (storage locations, artists,
@@ -417,7 +417,7 @@ with at most 10 provider searches a run and each recording searched at most once
 One limiter is shared with Sonara Flow and Discover:
 
 - automatic acquisitions per server and per person, per day and per week (Collections', Flow's and Discover's counted
-  together);
+  together), and per collection, per week, when its profile sets a number;
 - downloads at the same time, Collections' storage (audio it acquired that's still there; copies and variants don't
   count) and a profile's storage budget, the free space to keep where downloads go and in the cloud, Sonara Storage's
   budget, and Discover's storage quota;

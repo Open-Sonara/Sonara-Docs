@@ -25,7 +25,7 @@ privacy or server settings.
 |-------|--------|
 | `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read) |
 | `playback:write` | Controlling devices and the queue |
-| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/release-groups`, `/release-editions`, `/recording-matches`, and the album and artist routes such as discographies and monitoring); writes need `library:write` and the matching permission |
+| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring); writes need `library:write` and the matching permission |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
 | `statistics:read` | Statistics, Rewind and listening history |
 | `downloads:read` / `downloads:write` | Acquisition jobs |
@@ -33,8 +33,6 @@ privacy or server settings.
 | `library:scan` | Starting library scans and reading their progress |
 | `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
 | `flow:run` | Running a Sonara Flow workflow you can run (`POST /flow/workflows/{id}/run`; see [FLOW.md](FLOW.md)) |
-
-In 1.7.0, a few Collections routes aren't open to API keys yet: collection jobs (`/collection-jobs/…`), upcoming releases (`/releases/upcoming`), and your monitoring lists and preferences (`/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`). Use a session token for those.
 
 Two scopes exist only on modules' service keys: `analysis:write` (storing analysis results) and `automation:events`
 (firing the module's workflow triggers); see [MODULES.md](MODULES.md).
