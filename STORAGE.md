@@ -430,11 +430,11 @@ When [Sonara Quality](QUALITY.md) replaces a file with a better one, it first ke
 - **Playback.** Backup copies, protected copies and replaced files never play and never make a track playable; only someone who manages Quality can play one on purpose (to compare versions).
 - **Optimization.** Quality's Storage optimization page estimates what obsolete or oversized streaming variants, duplicated encodings, redundant copies and files to archive cost, and removes variants after a preview (with `quality.manage` and `storage.manage`); see [QUALITY.md](QUALITY.md#storage-optimization). Original files are never deleted there.
 
-Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions.
+Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions. Copies to a backup location count as *Backups*: they take that kind's bandwidth limit and wait (never fail) while backups are paused, or while a cloud location's budget, cost restriction or transfer allowance stops background work. Checking a backup again reads it back without waiting for those.
 
 ## Background transfers
 
-Replication, migrations, scans and analysis move data to and from remote storage in the background. **Settings → Storage → Background transfers** limits how fast and when, so they don't get in the way of playback or run up costs. Playback is never limited or paused. It's off by default: **Limit background transfers** turns the limits on (pauses work either way).
+Replication, migrations, scans, analysis and backups move data to and from remote storage in the background. **Settings → Storage → Background transfers** limits how fast and when, so they don't get in the way of playback or run up costs. Playback is never limited or paused. It's off by default: **Limit background transfers** turns the limits on (pauses work either way).
 
 | Kind | What it covers | Limits that apply |
 |------|----------------|-------------------|
@@ -444,7 +444,7 @@ Replication, migrations, scans and analysis move data to and from remote storage
 | Metadata extraction | Tags read while scanning | Bandwidth |
 | Fingerprinting and recognition | Downloads for fingerprints and recognition | Bandwidth, transfer window, waiting during remote streams |
 | Audio analysis and waveforms | Downloads for analysis | Bandwidth, transfer window, waiting during remote streams |
-| Backups | Backups uploaded to a location | Bandwidth |
+| Backups | Database backups uploaded to a location, and Sonara Quality's backups of replaced audio | Bandwidth (Quality's backups also wait while backups are paused) |
 | Cache warming (prefetching) | The cache's prefetching and cache-on-play downloads | Bandwidth, transfer window, waiting during remote streams |
 
 - **Bandwidth** (Mbps) is shared by every worker. **All background work together** caps the kinds' total. A whole-file upload waits for its size before it starts, so the average stays at the limit. A copy between two remote providers streamed through Sonara counts in both directions.
@@ -528,6 +528,8 @@ Cloud Usage → **Budget and alerts** (*Change the budget and alerts*). Nothing 
 - **Transfer alerts**: report-only transfer limits for the installation, a provider, a location or a user (one user, or each user separately), per day, week, calendar month or billing period, optionally counting direct streaming's estimates. They notify at each warning percentage and never block anything; to limit transfers, use [allowances](#allowances).
 - **Request alerts**: the same for storage requests.
 - **Warn when the cache hit rate drops below** a percentage over a number of days (7 by default, with at least 100 lookups), at most once a day.
+
+Sonara Quality's backup copies to cloud locations wait while a budget suspension, the background request allowance, a location's cost restriction or an exhausted transfer allowance stops background work.
 
 Sonara checks these every five minutes. A new billing period lifts the budget's suspension and pauses, and jobs that waited continue by themselves. Each crossing is also a Sonara Flow trigger (see [Workflows](#workflows)).
 

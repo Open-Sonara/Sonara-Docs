@@ -52,8 +52,8 @@ turn them on (see [For administrators](#for-administrators)). Until then, Qualit
 
 | Permission | Who has it by default | What it allows |
 |------------|-----------------------|----------------|
-| `quality.use` | Standard users, library managers, administrators | The Quality center and a recording's Quality section: technical details, analysing and verifying a recording, spectrograms, your own profiles and the profile your view uses, searching for an upgrade, asking for one, turning monitoring on for a recording, rejecting a candidate once, comparing versions, history and its export, reports |
-| `quality.manage` | Library managers, administrators | Profiles for everyone and where they apply, approving upgrades and temporary fallbacks, accepting a fallback permanently, choosing a recording's preferred file, pinning a mastering, recording an authenticity verdict, verifying the whole library, backups (check, restore, delete, clean up), rollbacks, cancelling an upgrade, allowing automatic upgrades for a recording, the monitoring budget |
+| `quality.use` | Standard users, library managers, administrators | The Quality center and a recording's Quality section: technical details, analysing and verifying a recording, spectrograms, your own profiles and the profile your view uses, searching for an upgrade, asking for one, turning monitoring on for a recording (and off again for your own request), rejecting a candidate once, comparing versions, history and its export, reports |
+| `quality.manage` | Library managers, administrators | Profiles for everyone and where they apply, approving upgrades and temporary fallbacks, accepting a fallback permanently, choosing a recording's preferred file, pinning a mastering, recording an authenticity verdict, verifying the whole library, backups (check, restore, delete, clean up), rollbacks, cancelling an upgrade, allowing automatic upgrades for a recording, turning off monitoring someone else asked for or a manager set to automatic, the monitoring budget |
 | `system.manage` | Administrators | Quality settings (Quality → Settings) |
 
 Other permissions still decide the rest:
@@ -67,7 +67,9 @@ Other permissions still decide the rest:
   `storage.manage`. Choosing where backups go is a Sonara Storage rule, which needs `storage.manage`.
 
 Recordings are shared: everyone who uses Quality sees the same analysis, the same compliance under the shared profiles,
-the same upgrade candidates and the same watchlist. Your own profile changes only what you see.
+the same upgrade candidates and the same watchlist. Your own profile changes only what you see. Content restrictions
+still apply: a person with restrictions sees and counts only the recordings they can see (lists, counts, the digest and
+reports). Which storage location holds a file or a backup is shown only to people who manage Quality or Storage.
 
 ## The Quality center
 
@@ -104,9 +106,9 @@ parts:
 |------|------------------------|
 | Technical quality | Each file of the recording (the primary file first): format, bitrate, sample rate, bit depth, channels, encoder, whether it's lossless and how Sonara knows, integrity, authenticity, loudness (integrated, range, true and sample peak), diagnostics and signals, and its spectrogram. **Analyze** and **Verify** (with **How deep**) start a job; managers can **set a verdict** |
 | Quality profile | The profile that applies and where it comes from, the compliance, the current and desired tier, why (one line per dimension), and the actions a manager has: this recording's own profile, **Accept permanently**, approving a temporary fallback. Your own profile's view is shown beside the shared one |
-| Upgrades | Whether the recording is monitored and why, its next search, the pinned mastering, its candidates. **Search for upgrade**, **Enable monitoring** or **Disable monitoring**; managers also have **Allow automatic upgrades** and **Pin current mastering** |
-| Assets and backups | Every file of the recording (preferred, other, replaced), its copies and backups; managers can make a file preferred, check or restore a backup and roll back |
-| Storage and playback | Where the recording's copies and streaming variants are and which one plays where |
+| Upgrades | Whether the recording is monitored and why, its next search, the pinned mastering, its candidates. **Search for upgrade**, **Enable monitoring** or **Disable monitoring** (your own request; once automatic upgrades are allowed, or for someone else's request, only managers); managers also have **Allow automatic upgrades** and **Pin current mastering** |
+| Assets and backups | Every file of the recording (preferred, other, replaced), its copies and backups (where they're stored only for people who manage Quality or Storage); managers can make a file preferred, check or restore a backup and roll back |
+| Storage and playback | Where the recording's copies and streaming variants are (location names for people who manage Quality or Storage) and which one plays where |
 | History | What Quality did to this recording |
 
 A part with nothing to show says so. Nothing in the section is a placeholder: parts of Quality this server doesn't have
@@ -332,7 +334,7 @@ Each recording's **compliance** is worked out from its preferred file under the 
 | No profile | No profile applies |
 
 When a recording's files, analysis or profile change, it's reassessed by a housekeeping pass every ten minutes, or
-straight away when someone opens its page.
+straight away when someone opens its page or a workflow's condition reads it.
 
 **Temporary fallbacks** lists recordings kept below the quality their profile wants. They stay on the watchlist until a
 better file arrives, someone accepts the fallback, or monitoring is turned off. A manager can:
@@ -406,7 +408,8 @@ mastering is measured once it's downloaded.
 *Uncertain match*, *Unknown version*, *Another mastering*, *Mastering unknown*, *Profile asks for approval*, *Below
 preferred quality* or *From the Inbox*. A manager can **approve** (the upgrade starts), **keep both** files, **reject
 once** (it can come back if what it offers changes) or **reject for good** (that source is never offered again for the
-recording, to anyone). People with `quality.use` can reject a candidate once.
+recording, to anyone). People with `quality.use` can reject a candidate once, unless its downloaded file is waiting for
+approval: then only a manager declines it (which cancels that upgrade).
 
 ## Monitoring and the quality watchlist
 
@@ -428,8 +431,8 @@ A recording joins it when:
 
 **Monitoring needs an administrator.** Nothing is searched in the background until **Monitor for upgrades**
 (`monitoring_enabled`) is on in Quality settings. Then an hourly pass searches the recordings that are due, within the
-search budget. That pass runs only while something is already on the watchlist, so on a server whose watchlist is empty,
-monitoring starts with the first recording a person, a collection or a workflow puts on it.
+search budget. That pass runs while something is on the watchlist or would join it: a recording a shared profile that
+looks for upgrades applies to, or a temporary fallback.
 
 ### What a profile asks for
 
@@ -507,8 +510,10 @@ shows on the recording's page and in the overview's work in progress.
 | Finishing | Retention is set, history records the replacement as verified |
 
 A job can wait: for its download, for approval, for a backup location, for room in the backup quota, for storage that
-doesn't answer, or for the search budget. Cancelling (managers) or a failure undoes what the job did; the current file and
-every link to it stay exactly as before. A server restart resumes a job where it was, or undoes it.
+doesn't answer or background transfers that may not run now (paused, or a cloud budget), or for the search budget.
+Cancelling (managers) or a failure undoes what the job did; the current file and every link to it stay exactly as
+before. A server restart resumes a job where it was, or undoes it; the ten-minute housekeeping pass cleans up after an
+upgrade that stopped.
 
 The recording keeps its identity through all of this: playlists, favorites, play counts, lyrics, ratings and history
 stay with the track. Only the file changes.
@@ -546,10 +551,12 @@ location, never a library. A local location on the same disk as the library work
 won't help if that disk fails. Turn off **Playback may read from here** on a location to make it backup-only: streams,
 playback fallbacks and streaming variants never read from it, so a cloud bucket used for backups isn't charged for
 listening. When the backup location already holds a copy of the file (a replica), that copy becomes the backup once its
-checksum matches.
+checksum matches. Copies to a backup location are background transfers: they take the backups bandwidth limit and wait
+(never fail) while background backups are paused, or while a cloud location's budget, cost restriction or transfer
+allowance stops background work.
 
 **Quota.** `backup_quota_gb` (0: none) caps the space backups use. When it's full, upgrades that need a backup wait and
-managers are told.
+managers are told (once a day).
 
 **Protection.** A protected backup can't be deleted until its retention ends, except by an administrator
 (`system.manage`); Sonara Storage's copy deletion, migration and replication refuse or skip it until then. This is
@@ -739,14 +746,20 @@ Quality notifications are in the **Quality** category:
 - The person who started an upgrade hears when it finished, didn't finish, needs approval or waits for a backup location,
   and when a rollback they started restored the previous file.
 
+A library scan sends one notification for the damaged files or suspected transcodes it found.
+
 **Settings → Notifications → Quality** has **How often** (once an administrator makes digests available with
 `digest_frequency`) and **Which ones**. A digest sums up upgrades found, completed and failed, reviews waiting, damaged
-files, suspected transcodes, recordings below their profile, accepted fallbacks, restored versions and backups. The
-notifications above still arrive as they happen, and the severity choice doesn't hold any of them back yet (see
-[What isn't available](#what-isnt-available)).
+files, suspected transcodes, recordings below their profile, accepted fallbacks, restored versions and backups, counted
+over the recordings you can see. Notifications below the severity you choose (information, warning or error) aren't
+sent. While you get Quality as a digest, the notifications it sums up wait for it; the rest (full backup storage, an
+upgrade waiting for a backup location, a restore that didn't finish, a cleanup waiting for approval) still arrive as
+they happen.
 
-A **quality report** sums up the last day, week or 30 days (the same counts) with the library's compliance now. Get one
-with `GET /api/v1/quality/report` or the Flow action **Generate quality report**, which can send it as a notification.
+A **quality report** sums up the last day, week or 30 days (the same counts) with the library's compliance now, over the
+recordings you can see. Get one with `GET /api/v1/quality/report` or the Flow action **Generate quality report**, which
+can send it as a notification (it counts what the person it acts for can see; acting as Sonara itself, the whole
+library).
 
 ## Rewind
 
@@ -762,8 +775,10 @@ listening quality**, off by default).
 
 Sonara Flow has twenty Quality triggers, conditions on a recording's quality, thirteen Quality actions and ten official
 templates (automatic quality upgrades, a weekly quality report, safe replacement, corruption recovery and more). Steps
-that search spend the same daily search budget; downloads still go through the acquisition engine. See
-[FLOW.md](FLOW.md#quality). Modules and webhooks receive the twenty `quality.*` events ([MODULES.md](MODULES.md#events-hooks)).
+that search spend the same daily search budget; downloads still go through the acquisition engine, and a workflow's
+approval of a download is an automatic download (authorized sources only, within the shared limits). See
+[FLOW.md](FLOW.md#quality). Modules (`library:read`) and the event webhooks of people with `quality.use` receive the
+twenty `quality.*` events ([MODULES.md](MODULES.md#events-hooks)).
 
 ## For administrators
 
@@ -777,7 +792,7 @@ Background work runs on five schedules, each only while it has something to do:
 | Schedule | Every | Runs while |
 |----------|-------|------------|
 | Analysis and verification scans | 15 minutes | Scheduled analysis or verification is on (work happens only inside the window) |
-| Monitoring | Hour | Monitoring is on and something is on the watchlist |
+| Monitoring | Hour | Monitoring is on, and something is on the watchlist, a shared profile that looks for upgrades applies to a recording, or there is a temporary fallback |
 | Backup maintenance | Day | Backup maintenance is on and backups exist |
 | Digest | Hour | Digests are on and Quality is in use |
 | Housekeeping | 10 minutes | Quality is in use (reassessing recordings, pruning assignments and history) |
@@ -800,13 +815,11 @@ To set Quality up:
 - Waveforms, channel comparison charts and exporting analysis results. Spectrograms and the measurements above are
   there.
 - A page for quality reports: use the API or a workflow.
-- Severity thresholds and digests don't hold Quality's notifications back yet: everything listed under
-  [Notifications](#notifications-digests-and-reports) arrives as it happens, and the digest comes in addition.
-- The hourly monitoring pass doesn't start on an empty watchlist: put one recording on it (or let a collection or a
-  workflow do it) and profiles take over from there.
 - Track lists judge whether a recording can play by its preferred file only, so a recording that would play another
   version can look unavailable there.
 - DSD files converted for streaming are still labelled lossless in what the server reports about a stream.
+- Budgets for checking backups: checking a backup (**Check now**, or the daily backup maintenance) reads a remote backup
+  back even while a cloud budget or a pause of background backups holds new backup copies.
 - Automatic repair of damaged files. Sonara never changes audio: restore a backup or replace the file with an upgrade.
 - Lossless sources for automatic downloads: the authorized sources are mostly lossy, so genuine lossless files usually
   arrive through the Inbox.

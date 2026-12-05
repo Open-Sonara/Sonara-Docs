@@ -172,20 +172,20 @@ settings page. See [QUALITY.md](QUALITY.md).
 | `analysis_scan_enabled` | off | Analyse the library in the background (every 15 minutes, inside the window). Off: files are analysed only when someone asks, and during upgrades. |
 | `verification_scan_enabled` | off | Verify the library in the background at `verification.library_scan`. |
 | `analyze_non_primary` | on | Scheduled analysis also covers a recording's other files, after the primary ones. |
-| `window_start`, `window_end` | `01:00`, `06:00` | When scheduled analysis and verification may run (HH:MM; the end may be after midnight). Both or neither; `null` for both: any time. Upgrade monitoring isn't limited to the window. |
-| `timezone` | `UTC` | The window's time zone (an IANA name; one Sonara doesn't know counts as UTC). |
-| `max_concurrency` | 1 | Files scheduled scans work on at once (1 to 8). |
-| `max_minutes_per_run`, `max_files_per_run` | 60, 500 | How long, and how many files, one scheduled run may take. |
-| `max_temp_gb` | 5 | Temporary space scheduled scans may use for copies of remote files. |
-| `low_priority` | on | Run the analysis's decoders at a low CPU priority, below playback. |
+| `window_start`, `window_end` | `01:00`, `06:00` | When scheduled analysis and verification may start (HH:MM; the end may be after midnight); a scheduled scan stops at the window's end. Both or neither; `null` for both: any time. Upgrade monitoring isn't limited to the window. |
+| `timezone` | `UTC` | The window's time zone (an IANA name such as `Europe/Berlin`; saving one Sonara doesn't know is refused). |
+| `max_concurrency` | 1 | Files a scan (scheduled or started by someone) works on at once (1 to 8). |
+| `max_minutes_per_run`, `max_files_per_run` | 60, 500 | How long, and how many files, one scheduled run may take (a run also stops at the window's end). |
+| `max_temp_gb` | 5 | Temporary space a scan may use for copies of remote files. |
+| `low_priority` | on | Run the decoders of every analysis and verification at a low CPU priority, below playback. |
 | `verification` | see below | How deep each kind of verification goes. |
 | `spectrogram_cache_mb` | 512 | The space for drawn spectrograms (16 MB and up); the least recently used go first. |
-| `monitoring_enabled` | off | Search for upgrades of the recordings on the quality watchlist in the background (hourly, while something is on it), and let shared profiles that look for upgrades add their recordings. |
+| `monitoring_enabled` | off | Search for upgrades of the recordings on the quality watchlist in the background (hourly, while something is on it or would join it: a recording a shared profile that looks for upgrades applies to, or a temporary fallback), and let shared profiles that look for upgrades add their recordings. |
 | `searches_per_run`, `searches_per_day` | 20, 200 | The upgrade search budget, per pass and per UTC day. Searches people and workflows start count too; 0 a day stops searching. |
 | `search_backoff_hours`, `max_backoff_days` | 24, 30 | After an empty search, how long before the next one; it doubles each time, up to the maximum. |
 | `max_search_attempts` | 10 | How many times a recording is searched before Sonara gives up, unless its profile sets **Searches per recording**. |
 | `auto_upgrade_enabled` | off | Let recordings a manager allowed to upgrade automatically be upgraded without asking, within the shared automatic acquisition limits (`collections.max_auto_acquisitions_*`, `max_concurrent_acquisitions`). |
-| `inbox_candidates_to_review` | off | A file the Inbox quarantines as another quality of a recording you own goes to Quality review (the Inbox item says it's held there). Off: it stays quarantined and is still offered as an upgrade candidate. |
+| `inbox_candidates_to_review` | off | On: the upgrade candidate made from a file the Inbox quarantines as another quality of a recording you own waits in Quality review for a person (never used automatically; the Inbox item says it's held there). Off: it's offered like any other candidate. Either way the file stays quarantined until it's used. |
 | `replacement_default` | `replace_with_backup` | What happens to the old file when a profile doesn't choose: `keep_both`, `replace_with_backup`, `replace_after_retention`, `manual_cleanup`, `never_replace`, or `replace_without_backup` (only while allowed). |
 | `replace_without_backup_allowed` | off | Allow profiles to delete the old file without a backup. Off: a backup is kept anyway. |
 | `backup_maintenance_enabled` | off | The daily backup pass: checks backups, announces and marks expiring ones, and runs automatic cleanup. |
@@ -196,11 +196,11 @@ settings page. See [QUALITY.md](QUALITY.md).
 | `backup_quota_gb` | 0 | The most space backups may use (0: no separate quota). When it's full, upgrades that need a backup wait. |
 | `backup_verify_interval_days` | 30 | How often the daily pass checks each backup again. |
 | `backup_expiring_notice_days` | 7 | How far ahead managers are told about backups that expire (0 to 365). |
-| `automatic_cleanup` | off | The daily pass deletes expired backups without a preview, at most `cleanup_confirm_over` in a run (needs `backup_maintenance_enabled`). |
+| `automatic_cleanup` | off | The daily pass deletes expired backups without a preview, at most `cleanup_confirm_over` in a run, and tells managers about the rest (needs `backup_maintenance_enabled`). |
 | `cleanup_confirm_over` | 20 | A cleanup of more backups than this needs an administrator, and is the most automatic cleanup deletes in a run. |
 | `alternate_asset_fallback` | on | When every copy of a track's preferred file is unreachable, another file of the recording may play (each person can turn it off for themselves; never in *Original quality only* mode). |
 | `digest_frequency` | `off` | Quality digests: `daily` or `weekly` as the default for people who didn't choose. `off`: no digests for anyone. |
-| `notification_min_severity` | `info` | The default threshold for Quality notifications (`info`, `warning`, `error`). |
+| `notification_min_severity` | `info` | The default threshold for Quality notifications (`info`, `warning`, `error`) for people who didn't choose: notifications below it aren't sent. |
 | `history_days` | 0 | How long Quality history is kept: 0 for good, otherwise at least 30 days. |
 
 `verification`: `acquisition` `container` (every download is checked at this level before it's catalogued; a damaged one
