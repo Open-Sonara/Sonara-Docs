@@ -111,6 +111,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `subscriptions` | `default_schedule` (`daily` by default; `hourly`, `every_6_hours`, `every_12_hours`, `weekly`, `manual`, or `custom` with `default_cron`): what new subscriptions start with. Settings → Subscriptions can also apply it to every existing subscription. Editable with `system.manage`. |
 | `discovery` | External discovery: `enabled`, `refresh_hours` (24), `hidden_gem_fans` (50,000), `new_release_days` (30), `originals_enabled`, `originals_per_run` (100), `auto_acquire_quota_gb` (25: the total size of files automatic discovery acquisitions may keep; 0 turns them off), `default_original_mode` and `default_original_overrides` (what people who never chose get), `min_confidence_floor` (0.7: nothing below it is acted on automatically), `max_auto_per_day` (10) and `max_auto_per_week` (40) (caps on each person's automatic requests). Last.fm suggestions use `SONARA_LASTFM_API_KEY`. Editable with `acquisition.manage`. |
 | `collections` | Sonara Collections: on by default, with monitoring, automatic acquisition and automatic monitoring off; catalog request budgets, limits per server and per person, priority weights, preview thresholds, digests, history and monitoring defaults. See [below](#sonara-collections-collections). Editable with `acquisition.manage` (in Collections → Settings). |
+| `watch` | Sonara Watch: batched detection (on, but it asks only while someone monitors an artist), the adaptive refresh schedule, daily request limits per catalog service, retries after a release, limits per person, YouTube channel feeds and calendar feeds (both allowed), reminder days, Release Radar defaults, the Watch digest (daily) and retention. Monitoring itself and the catalog request budget stay in `collections`. Editable with `acquisition.manage` (in Watch → Settings). See [below](#sonara-watch-watch). |
 | `quality` | Sonara Quality: scheduled analysis and verification, monitoring for upgrades, automatic upgrades, backup maintenance, automatic cleanup and digests all off; how deep each kind of check goes, the window and limits of background work, the search budget, the default replacement strategy, backup retention, protection and quota, playing another version, notifications and history. Editable with `system.manage`. See [below](#sonara-quality-quality). |
 | `storage`, `storage_cache` | Sonara Storage and the cache of remote files: see [STORAGE.md](STORAGE.md#settings-and-environment) and [Caching](STORAGE.md#caching). Editable with `storage.manage`. |
 | `storage_streaming` | Settings → Storage → Streaming. `local_networks` (CIDRs whose clients count as local, everyone else as remote, at most 64; default `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`, `169.254.0.0/16`, `fe80::/10`; it decides only which copy and quality a listener gets), `variants_enabled` (stored streaming variants, default off), `variant_profiles` (up to 10: `key`, `label`, `codec` `opus`/`aac`/`mp3`, `bitrate_kbps` 32–512, `sample_rate_hz` `44100`/`48000`/`null` for the source's, `channels` 1 or 2, `quality` served (`high`, `standard`, `data_saver` or none; one enabled profile per quality), `location_id` (a general-purpose location, or `null` for `<SONARA_DATA_DIR>/variants`), `enabled`; two ship as examples, "Remote Opus 128" for Standard and "Data saver Opus 64" for Data saver), `variants_on_import` (off), `variants_on_request` (off: keep a variant after an on-demand transcode), `variant_daily_limit` (500). Editable with `storage.manage`. See [STORAGE.md](STORAGE.md#network-aware-routing). |
@@ -122,19 +123,20 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 ### Sonara Collections (`collections`)
 
 Edited in Collections → Settings → Server settings (people with `acquisition.manage` or `system.manage`) or with
-`PUT /api/v1/settings/collections`. There are no environment variables for Collections. Everything that acts on its own
-is off by default; turning `monitoring_enabled`, `auto_acquire_enabled` or `enrollment_enabled` on starts its
-scheduled pass. A person's limits can't exceed the server's, and every limit here comes on top of the acquisition
-engine's and Sonara Storage's own, never instead of them. See [COLLECTIONS.md](COLLECTIONS.md).
+`PUT /api/v1/settings/collections`; Watch → Settings → Server edits the monitoring switch, the catalog budget, the
+refresh interval and the monitoring limits too. There are no environment variables for Collections. Everything that
+acts on its own is off by default; turning `monitoring_enabled`, `auto_acquire_enabled` or `enrollment_enabled` on
+starts its scheduled pass. A person's limits can't exceed the server's, and every limit here comes on top of the
+acquisition engine's and Sonara Storage's own, never instead of them. See [COLLECTIONS.md](COLLECTIONS.md).
 
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | `enabled` | on | Off: nobody can create collections and no Collections background work runs; existing collections stay readable. |
-| `monitoring_enabled` | off | Monitoring artists and releases: the catalog refresh runs every 10 minutes while it's on. |
+| `monitoring_enabled` | off | Monitoring artists, releases and Sonara Watch's targets: the catalog refresh and the target checks run every 10 minutes while it's on, and batched detection daily. Off: nothing is checked and Watch works from the library and stored catalog data. |
 | `auto_acquire_enabled` | off | Automatic acquisition for collections set to Automatic (every 15 minutes while it's on). While it's on, Sonara Flow's and Discover's automatic requests are refused past the counts below too. |
 | `enrollment_enabled` | off | Lets people turn on automatic monitoring rules (a daily pass; needs monitoring on). |
-| `refresh_interval_hours` | 168 | How long a monitored artist's or release's catalog stays fresh (6 hours to 90 days). Profiles can ask for less often, never more often. |
-| `catalog_requests_per_run`, `catalog_requests_per_day` | 60, 2000 | The catalog request budget for refreshes, collection scans and tracklist checks. MusicBrainz allows one request a second for the whole server. |
+| `refresh_interval_hours` | 168 | The shortest refresh interval a profile may choose (6 hours to 90 days); profiles can ask for less often, never more often. Artists and releases whose profiles don't choose follow Sonara Watch's adaptive schedule (`watch.interval_*`). |
+| `catalog_requests_per_run`, `catalog_requests_per_day` | 60, 2000 | The catalog request budget for refreshes, collection scans, tracklist checks and Sonara Watch's checks; every service's requests count against this total, and `watch.provider_requests_per_day` limits each service under it. 0 a day stops all checks. MusicBrainz allows one request a second for the whole server. |
 | `max_collections_per_user` | 200 | |
 | `max_monitored_artists_per_user`, `max_monitored_releases_per_user` | 50, 200 | Lowering them pauses the newest monitoring beyond them; it resumes when there's room. |
 | `max_requirements_per_collection` | 5000 | |
@@ -149,14 +151,65 @@ engine's and Sonara Storage's own, never instead of them. See [COLLECTIONS.md](C
 | `min_match_confidence` | 0.9 | Sources less close than this wait for a person before they're requested; verifying what arrives uses the higher of this and `matching.auto_threshold`. |
 | `priority_weights` | | Points for each priority factor: `explicit_request` 50, `favorite_artist` 30, `almost_complete` 25, `wishlist` 20, `missing_original` 15, `frequently_played_artist` 15, `frequently_played_release` 10, `recent_release` 10, `collection_importance` 10, `high_confidence` 10, `source_available` 5, `large_file` −10, `low_storage` −15, `low_bandwidth` −10, and `age_per_day` 1 (added for every day a recording waits). Each −100 to 100 (`age_per_day` 0 to 20). API only. |
 | `confirm_over_requirements`, `confirm_over_gb` | 50, 5 | Completing more recordings, or more estimated gigabytes, than this needs a confirmed preview. |
-| `digest_frequency` | `daily` | Collections notifications for people who didn't choose: `daily` or `weekly` digest; `off` sends them as they happen to everyone, whatever they chose. |
-| `history_days` | 365 | How long collection history is kept (30 to 3,650 days); rows a milestone refers to stay. |
+| `digest_frequency` | `daily` | Collections notifications for people who didn't choose: `daily` or `weekly` digest; `off` sends them as they happen to everyone, whatever they chose. Since Sonara Watch, the digest counts missing recordings found, acquisitions, completions and replications only; release and monitoring news is in Watch's digest (`watch.digest_frequency`), and other Collections notifications arrive at once. |
+| `history_days` | 400 | How long collection history (with Sonara Watch's activity) is kept (30 to 3,650 days); rows a milestone refers to stay. 400 days so a January Rewind still reads the whole previous year. |
 | `monitoring_defaults` | see below | The last level of monitoring settings, after the artist or release, its profile and the person's library defaults. |
 
 `monitoring_defaults`: `mode` `full` (also `manual`, `selected`, `studio`, `existing`, `future`, `completionist`,
 `custom`), `release_types` `["album", "ep"]`, `existing` true, `future` true, `alternatives` false, `videos` false,
 `acquisition_mode` `disabled` (also `suggest`, `wishlist`, `ask`, `auto`), `notify` true. `existing`, `future`,
 `alternatives` and `videos` count only when `mode` is `custom`; the other modes preset them.
+
+### Sonara Watch (`watch`)
+
+Edited in Watch → Settings (the **Server** section and the server parts of the other sections, for people with
+`acquisition.manage` or `system.manage`) or with `PUT /api/v1/settings/watch`. There are no environment variables for
+Watch. Monitoring itself (`monitoring_enabled`), the catalog request budget and the monitored artists and releases per
+person stay in [`collections`](#sonara-collections-collections). Nothing here makes requests on its own while nobody
+monitors anything. Lowering a limit per person deletes nothing: targets beyond a lower limit are paused (the newest
+first) and resume when there's room, and otherwise nothing new can be added until there's room. See
+[WATCH.md](WATCH.md).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `batch_detection` | on | Once a day, one ListenBrainz request for fresh releases finds the monitored artists with a release Sonara doesn't know, so their discography is read only when something changed. It runs only while someone monitors an artist with a MusicBrainz identity in a mode other than Manual. |
+| `batch_detection_days` | 30 | How far back and ahead it looks (1 to 90 days). |
+| `provider_requests_per_day` | `musicbrainz` 2000, `deezer` 2000, `listenbrainz` 24 | Daily requests per catalog service, under the `collections.catalog_requests_per_day` total (0 to 86,400 each, at most 50 services; a module's provider id is `mod_` and a hash). A service not listed has only the total; 0 keeps Watch from asking it. |
+| `interval_due_hours` | 4 | How often an artist or release is checked around a release date (1 to 48 hours). |
+| `due_window_days` | 3 | "Around" means within this many days of the date, before or after (0 to 14). |
+| `interval_near_hours` | 24 | How often while a release is announced within `near_days` (2 to 168 hours). |
+| `near_days` | 30 | (1 to 365.) |
+| `interval_far_hours` | 168 | How often for an active artist: a release within `active_days`, or something announced (6 to 720 hours). |
+| `active_days` | 180 | (7 to 3,650.) |
+| `interval_inactive_hours` | 336 | How often for everyone else (24 to 2,160 hours). The intervals must grow in this order: due ≤ near ≤ far ≤ inactive. |
+| `jitter_pct` | 15 | Spreads checks by up to this share of the interval, so they don't all happen at once (0 to 50 %). |
+| `backoff_min_minutes` | 60 | The first wait after a failed check, doubling each time; also how long a service that answered "too many requests" is left alone (5 to 1,440 minutes). |
+| `backoff_max_hours` | 168 | The longest wait (1 to 720 hours). The last verified catalog data is kept meanwhile. |
+| `release_retry_hours` | `[1, 6, 24, 72]` | Hours after a release when Sonara looks again for its missing recordings (1 to 6 values, each 1 to 336, increasing), then the weekly search; within Collections' searches per run. |
+| `max_followed_artists_per_user` | 500 | Followed artists per person (0 to 100,000; 0: nobody can follow). |
+| `max_targets_per_user` | 100 | Monitoring targets per person, every kind together (0 to 10,000). |
+| `max_compositions_per_user`, `max_labels_per_user` | 50, 25 | Per kind (0 to 10,000). |
+| `max_credit_targets_per_user`, `max_searches_per_user` | 10, 10 | Per kind (0 to 1,000). |
+| `max_feeds_per_user`, `max_channels_per_user`, `max_module_targets_per_user` | 25, 25, 25 | Per kind (0 to 1,000). |
+| `max_monitored_playlists_per_user` | 25 | External playlists Watch acts on for a person: notifications about changes, a playlist of new finds, or a missing-songs mode chosen in Watch (0 to 1,000). |
+| `max_discoveries_per_refresh` | 50 | New release groups one check stores, and matches one target gets per check (1 to 1,000); the rest come with the next check. |
+| `search_results_per_run` | 25 | Results a discovery search offers per run (1 to 100). |
+| `search_min_interval_hours` | 24 | How often a discovery search may run at most (24 to 720 hours). |
+| `feed_interval_minutes` | 360 | How often feeds and YouTube channels are read at most (60 to 10,080 minutes). |
+| `channel_feeds_enabled` | on | Off: nobody can watch a YouTube channel and no channel is read. Videos of monitored artists still come through video matching. |
+| `enrollment_confirm_over` | 10 | When automatic monitoring would start more artists than this for a person in one run, it proposes them in the Discovery Inbox instead (0 to 1,000; 0: always propose). |
+| `calendar_feeds_enabled` | on | Off: no new calendar feeds, and every feed address answers "not found". |
+| `max_calendar_feeds_per_user` | 5 | (0 to 100.) |
+| `reminder_offsets_days` | `[7, 1, 0]` | Reminder days before a release for people who didn't choose (up to 5, each 0 to 365; 0 is release day). |
+| `radar_refresh_hours` | 24 | How often Release Radar is rebuilt for people who didn't choose (1 to 168 hours). |
+| `radar_size` | 50 | Release Radar's length for people who didn't choose (10 to 500 tracks). |
+| `radar_age_days` | 14 | Release Radar's window for people who didn't choose (1 to 90 days). |
+| `snapshot_keep_weeks` | 8 | How long weekly Radar copies are kept for people who didn't choose (1 to 104 weeks). |
+| `digest_frequency` | `daily` | Watch notifications for people who didn't choose: `daily` or `weekly` summary. `off`: no summaries for anyone, everyone gets Watch notifications as they happen. Monitoring problems and administrator alerts never wait. |
+| `change_events_days` | 400 | Days of release and catalog changes kept (30 to 3,650). |
+| `ledger_days` | 400 | Days Sonara remembers which news it already sent someone, so nothing is sent twice (30 to 3,650). |
+| `inbox_state_days` | 365 | Days dismissed, snoozed and ignored Discovery Inbox items stay remembered (30 to 3,650). |
+| `usage_days` | 90 | Days of per-service request counts kept (7 to 3,650). |
 
 ### Sonara Quality (`quality`)
 

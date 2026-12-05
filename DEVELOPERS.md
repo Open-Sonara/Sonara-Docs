@@ -25,10 +25,10 @@ privacy or server settings.
 |-------|--------|
 | `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read) |
 | `playback:write` | Controlling devices and the queue |
-| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring), and [Sonara Quality](QUALITY.md) (`/quality`, `/audio-files`, and the track and collection routes such as `/tracks/{id}/quality`, `/tracks/{id}/audio-files`, `/tracks/{id}/preferred-audio-file` and `/collections/{id}/quality/upgrade-requests`); writes need `library:write` and the matching permission (Quality's: `quality.use` or `quality.manage`) |
+| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring), and [Sonara Quality](QUALITY.md) (`/quality`, `/audio-files`, and the track and collection routes such as `/tracks/{id}/quality`, `/tracks/{id}/audio-files`, `/tracks/{id}/preferred-audio-file` and `/collections/{id}/quality/upgrade-requests`), and [Sonara Watch](WATCH.md) (`/watch`, and the personal discovery routes `/discover/external`, `/me/wishlist`, `/me/following` and `/me/discovery-preferences`); writes need `library:write` and the matching permission (Quality's: `quality.use` or `quality.manage`) |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
 | `statistics:read` | Statistics, Rewind and listening history |
-| `downloads:read` / `downloads:write` | Acquisition jobs |
+| `downloads:read` / `downloads:write` | Acquisition jobs, and acquiring a wishlist item (`POST /me/wishlist/{id}/acquire`) |
 | `imports:write` | Playlist imports and subscriptions |
 | `library:scan` | Starting library scans and reading their progress |
 | `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
@@ -102,6 +102,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `workspace` | `workspace.updated` (`{ what }`: your library sidebar, layout or panels changed on another device) | `library.view` (keys: `library:read`) |
 | `collection` | `collection.progress` (a scan, preview or completion moving along, at most one every 2 seconds per job), `.updated` (completeness changed, once per run), `.review_changed`, `.monitoring_changed`, for collections you own or that are shared with you by name (collections for everyone and role shares: fetch again) | `collections.use` (keys: `library:read`) |
 | `quality` | `quality.progress` (a quality job moving along, at most one every 2 seconds per job), `.job_updated` (`job_id`, `kind`, `state`, `step`, `waiting_for`, `progress`, `track_id`, `candidate_id`; for jobs you started, or every job with `quality.manage`), `.status_changed` and `.candidates_changed` (`track_ids`, `count`), `.review_changed` (`count`), `.backup_updated` (`backup_id`, `state`, `track_id`): fetch again for the details | `quality.use` (keys: `library:read`) |
+| `watch` | `watch.progress` (`job_id`, `kind`, `state`, `progress`; a Watch job moving along, throttled), `.release_changed` (`release_group_ids`, `count`, `change`; batched per pass), `.discoveries_changed` (`count`, `kinds`), `.reminder_due`, `.monitoring_changed`, `.radar_updated`: hints to fetch again, sent only to the people concerned. After a reconnect, fetch the state again | `library.stream` (keys: `library:read`) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
 (code 1008). Close codes: 4401 not signed in, 4403 not allowed, 4429 too many connections.
@@ -231,7 +232,9 @@ Whatever comes in becomes a **paused** collection with monitoring and acquisitio
 { "format": "sonara-collection-profile", "format_version": 1, "name": "…", "description": "…", "min_sonara": "1.7.0", "settings": { … } }
 ```
 
-`settings` are the profile's settings without this server's ids (storage location, excluded artists and releases). `POST /api/v1/collection-profiles/import { content, name? }` (at most 64 KB) makes a personal profile marked for review: automatic acquisition is lowered to "suggest", replication is switched off, values above the server's limits are lowered, and settings this server doesn't know are ignored. A file whose `min_sonara` is newer than the server is refused.
+`settings` are the profile's settings without this server's ids (storage location, excluded artists and releases). `POST /api/v1/collection-profiles/import { content, name? }` (at most 64 KB) makes a personal profile marked for review: automatic acquisition is lowered to "suggest", a music video policy that downloads (`acquire`, `replicate`) to `notify`, replication is switched off, values above the server's limits are lowered, and settings this server doesn't know are ignored. A file whose `min_sonara` is newer than the server is refused.
+
+Since Sonara 1.9.0 a profile is also a [Sonara Watch](WATCH.md#monitoring-profiles) monitoring profile, and `settings` can hold Watch's keys: `actions` (discovery type → `auto`, `ask`, `wishlist`, `notify` or `ignore`), `reminders`, `reminder_offsets` (up to five, 0 to 365 days), `video_policy` (`notify`, `external`, `wishlist`, `acquire`, `replicate`), `video_kinds`, `collaboration_roles`, `regions` (two-letter country codes), `refresh_priority` (−100 to 100), `playlist_behaviour`, and Watch's notification kinds in `events`. Watch's names for existing settings are accepted and stored under the existing key: `version_types` (`versions`), `version_confidence` (`min_confidence`), `max_versions` (`max_versions_per_composition`), `priority` (`refresh_priority`) and `collaborations` (`collaboration_roles`); giving both names with different values is refused.
 
 ### Templates
 
@@ -265,6 +268,46 @@ The [registry](MODULES.md#the-sonara-registry) template kind `quality_profile` c
 ### Stream information
 
 `GET /api/v1/tracks/{id}/stream-info` also says which file plays and why: `audio_file_id`, `bit_depth` (of what's delivered; null for a lossy delivery), `verified_lossless`, `authenticity`, `fallback` and `fallback_reason` (`preferred_unreachable`: another file of the recording because the preferred one can't be reached; `previous_variant`: the previous streaming variant while the new one is made) and `mode` (the person's playback quality mode). Pass `metered=true` on `/stream` and `/stream-info` when the device is on a metered connection or saving data: the *Automatic* mode then streams Data saver. `GET /api/v1/audio-files/{id}/stream` plays one particular file of a recording (`quality.use` and `library.stream`; a replaced file or a backup copy needs `quality.manage`).
+
+## Sonara Watch
+
+Every [Sonara Watch](WATCH.md) route is listed in API.md, "Sonara Watch". API keys reach `/watch` and the personal
+discovery routes (`/discover/external`, `/me/wishlist`, `/me/following`, `/me/discovery-preferences`) with
+`library:read` (reads) and `library:write` (everything else), on top of your account's permissions (`library.stream`
+for following, reminders and the Discovery Inbox, `collections.use` for monitoring and targets). Acquiring a wishlist
+item (`POST /me/wishlist/{id}/acquire`) is a download request and needs `downloads:write`. Watch's settings
+(`/settings/watch`) are server settings, which keys never reach; neither are the administrators' acquisition rules
+(`/discover/acquisition-rules`).
+
+### Calendar feeds
+
+`GET /api/v1/public/calendar/<token>.ics` serves a person's release calendar to calendar apps, with no session or key:
+the token is the access. Make a feed with `POST /api/v1/watch/calendar-feeds { name, filters }`; the answer's `token`
+and `url` are the only time the address is shown (Sonara keeps a SHA-256 hash), and `DELETE
+/api/v1/watch/calendar-feeds/{id}` revokes it at once.
+
+- `text/calendar; charset=utf-8`, `Cache-Control: private, max-age=900`; the public limiter allows 240 requests a
+  minute per address.
+- RFC 5545, written by hand: `PRODID:-//Sonara//Release calendar//EN`, `METHOD:PUBLISH`, the feed's name as
+  `X-WR-CALNAME`, its owner's time zone as `X-WR-TIMEZONE`, and `REFRESH-INTERVAL` and `X-PUBLISHED-TTL` of 12 hours.
+- One all-day event (`DTSTART;VALUE=DATE`) per release with a known day, from 30 days back to a year ahead, as the
+  owner may see them when it's fetched. `UID` is `<release group id>@sonara` and `SEQUENCE` grows with each date
+  change, so a moved release updates the event. `SUMMARY` is "Artist – Title"; `STATUS` is `CONFIRMED`, `TENTATIVE`
+  (an unconfirmed or conflicting date) or `CANCELLED` (cancelled and withdrawn releases, so calendars remove them).
+  Releases known only to a month or a year aren't events. No artwork, and no stream, download, storage or service
+  links.
+- An unknown or revoked token, an owner who was deactivated or can no longer listen, and every feed while the server
+  turned feeds off all answer the same `404`.
+
+### Your Watch data
+
+`GET /api/v1/me/export` includes a `watch` part: your follows, targets, reminders, the notifications Watch sent you,
+Discovery Inbox decisions, music videos Watch found for you, calendar feeds (never a token), generated playlists,
+Release Radar's weekly copies, history and preferences. `DELETE /api/v1/me/watch-data?scope=history` (the default)
+deletes your monitoring history, sent or cancelled reminders, the notification record, Inbox decisions, video
+discoveries and Radar copies; `scope=all` also stops your monitoring (collections are archived, never their music) and
+deletes your follows, targets, reminders, calendar feeds and Watch preferences. Generated playlists stay as ordinary
+smart playlists. Music, playlists, likes, listening history and collections stay either way.
 
 ## Modules and event webhooks
 

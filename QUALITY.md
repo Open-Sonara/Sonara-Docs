@@ -711,8 +711,9 @@ one you prefer (or "same") before you see which is which, round after round, wit
 A collection's **Quality** measure ([COLLECTIONS.md](COLLECTIONS.md#requirements-and-completion)) is judged by:
 
 1. a quality profile assigned to the collection;
-2. its collection profile's quality profile (the official collection profiles name one: Audiophile uses Flexible
-   Audiophile, Minimal storage Storage Efficient, Cloud streaming Hybrid Cloud);
+2. its collection profile's quality profile (the official collection profiles name one: Flexible Audiophile uses
+   Flexible Audiophile, Minimal Storage Listener Storage Efficient, Hybrid Cloud Listener Hybrid Cloud; before Sonara
+   Watch they were called Audiophile, Minimal Storage and Cloud Streaming Collection);
 3. its collection profile's own quality wishes (lossless, a minimum bitrate, sample rate, bit depth, formats, preferring
    verified lossless);
 4. none: *Not applicable*.
@@ -732,6 +733,9 @@ temporary fallback is acquired and watched for something better.
 
 Quality profiles chosen in collection profiles judge compliance and drive upgrade requests; they never replace shared
 files on their own.
+
+A release's page in [Sonara Watch](WATCH.md#the-watch-center) shows the compliance and upgrades of its tracks
+(**Sound quality**), and Watch's Rewind section counts the releases you acquired entirely in your preferred quality.
 
 ## Smart playlists
 

@@ -3,7 +3,8 @@
 A collection is a list of what you want complete: an artist's discography, an album, a set of covers, a list you keep
 by hand. Sonara compares it with your library and shows what you own, what can play now and what's missing. It can
 watch artists and releases for new music and, when you and your administrator allow it, ask for what's missing from
-authorized sources.
+authorized sources. Since Sonara 1.9.0, following, monitoring and release news have their own center,
+[Sonara Watch](WATCH.md); Collections keeps the collections that monitoring fills.
 
 **Nothing in Collections moves, copies or deletes music.** Deleting a collection removes its definition only: your
 recordings, playlists, favorites and listening history stay. Stopping monitoring, unfollowing an artist or deleting a
@@ -52,7 +53,7 @@ approvals.
 |------|---------------|------------------|
 | Artist discography | Every recording on the artist's releases of the types you chose, each once (a song on a single and on the album is one recording). Each release stands for the edition you own, else its standard official one. | Monitor the artist (artist page → **Monitor**). |
 | Album | Every position on the album's edition. | **New collection** → Album. |
-| Monitored release | Every position on the edition you prefer, and on other editions you follow on their own. | Album page → **Monitor release**. |
+| Monitored release | Every position on the edition you prefer, and on other editions you follow on their own. | Album page → **Monitor release**, or **Monitor this release** on any release's page in Watch, in the library or not. |
 | Recording set | Recordings you add: by track, ISRC, MusicBrainz recording, tracklist position or song. Imports and workflows add to it too. | **New collection** → Recording set, or importing a playlist. |
 | Custom | The same, with your own notes. | **New collection** → Custom. |
 | Versions | Recordings in the library of up to eight version types (covers, nightcore, remixes…), for an artist, a song or the whole library, optionally with their missing originals. | The API, a workflow or a collection file. |
@@ -102,22 +103,24 @@ and managers.
 |---------|--------------|
 | Overview | Counters, recent completions and releases, work in progress and your milestones (below), and **Import** |
 | My collections | Yours, those shared with you and those for everyone; active and paused, or archived; **New collection** |
-| Artists | The artists you monitor, with their mode, profile, completeness and catalog state |
 | Albums | Your albums by completeness: incomplete, complete, tracklist unknown, closest to complete first; **Check all albums** evaluates the ones not checked yet (no catalog requests). People who review metadata also see the recording matches waiting for a decision |
 | Missing recordings | Everything your collections want and the library doesn't have (see [Missing recordings](#missing-recordings)) |
 | Missing originals | Versions whose original isn't in the library ([VERSIONS.md](VERSIONS.md#missing-originals)) |
 | Missing videos | See [Missing videos](#missing-videos) |
-| Monitored releases | The releases you monitor |
-| Upcoming releases | Announced releases of artists you monitor |
 | Review queue, Acquisition history, Ignored items | See [Getting what's missing](#getting-whats-missing) |
 | Collection profiles | See [Collection profiles](#collection-profiles) |
 | Settings | Your notifications, library defaults, default profile and automatic monitoring rules; the server's limits, which people who manage acquisition change there |
 
+The monitored artists, monitored releases and upcoming releases that used to be here are in Watch now: Watch →
+**Monitored artists**, **Monitored releases** and **Upcoming releases** ([WATCH.md](WATCH.md#the-watch-center)). The old
+addresses open those pages.
+
 **The overview** counts your collections, the artists and releases you monitor, complete and incomplete albums and
 missing originals (these two are the whole library's, and say so), missing recordings and videos, pending acquisitions,
-what waits for review and what can't play right now. Below that: collections completed and releases discovered in the
-last 30 days, work in progress, and your milestones. **Customize** chooses which parts it shows and in which order.
-Every number comes from stored statistics, so the page doesn't recount your library.
+what waits for review and what can't play right now; the monitored artists and releases counters open their Watch
+pages. Below that: collections completed and releases discovered in the last 30 days, work in progress, and your
+milestones. **Customize** chooses which parts it shows and in which order. Every number comes from stored statistics,
+so the page doesn't recount your library.
 
 ## A collection's page
 
@@ -190,8 +193,8 @@ Collections → Albums lists every album by completeness, and **Check all albums
 An artist's page has a **Discography** tab: the artist's releases from the catalog next to the albums you have, grouped
 as studio albums, singles, EPs, live albums, compilations, soundtracks, collaborations, featured appearances,
 re-recordings, remixes and other releases. Each release shows its date, type, edition, expected, owned and missing
-tracks, completeness, monitoring, availability and quality. Releases you don't have are outlined. Filter by type,
-ownership, completeness, year and monitoring; long discographies load page by page.
+tracks, completeness, monitoring, availability and quality. Releases you don't have are outlined, and open their Watch
+release page. Filter by type, ownership, completeness, year and monitoring; long discographies load page by page.
 
 The tab shows what Sonara has stored; it never asks a catalog while you look. The catalog is fetched when the artist is
 monitored, when a collection that needs it is refreshed, or with **Refresh discography** in the artist's monitoring
@@ -221,10 +224,12 @@ match with its evidence.
 Monitoring needs an administrator to turn it on for the server. Until then, the monitoring dialogs say so, and
 **Refresh discography** still works.
 
-**Monitoring an artist.** On an artist's page, **Monitor** opens the artist's monitoring settings. In Sonara,
-following an artist and monitoring it are the same thing: monitoring is a follow with a mode. A plain follow (and every
-follow from before Collections) has monitoring off. Monitoring an artist follows it if needed and keeps an **artist
-discography** collection in step with your settings.
+**Monitoring an artist.** On an artist's page, **Monitor** opens the artist's monitoring settings. Monitoring an artist
+follows it too if needed and keeps an **artist discography** collection in step with your settings. Since Sonara Watch,
+following and monitoring are separate choices: following brings news about the releases Sonara knows without any
+catalog requests, and monitoring checks catalogs for the artist. You can monitor an artist without following it
+(automatic monitoring does that) and follow one without monitoring it. A plain follow (and every follow from before
+Collections) has monitoring off. See [WATCH.md](WATCH.md#following-and-monitoring).
 
 | Mode | What it monitors |
 |------|------------------|
@@ -249,12 +254,14 @@ defaults. The dialog shows where each value comes from and why one was lowered:
 - while the server's automatic acquisition is off, Automatic falls back to Ask for approval;
 - Manual monitoring never goes beyond suggesting.
 
-**Stopping.** Stopping monitoring, or unfollowing a monitored artist, keeps your music and archives the artist's
-collection. Monitoring again brings it back.
+**Stopping.** Stopping monitoring keeps your music, archives the artist's collection and leaves following as it was.
+Monitoring again brings the collection back. Unfollowing an artist you monitor no longer stops monitoring it: stop
+monitoring it too, in its monitoring dialog or Watch → Monitored artists.
 
 **Monitoring a release.** On an album's page, **Monitor release** watches the album's release group, with the edition you
 prefer (the one you have, by default), for new editions and tracklists. Without a known release group it monitors the
-album itself. Collections → Monitored releases lists them; monitoring the same release again updates that collection.
+album itself. A release that isn't in the library can be monitored from its page in Watch (**Monitor this release**).
+Watch → Monitored releases lists them; monitoring the same release again updates that collection.
 
 **Limits.** Each person can monitor up to 50 artists and 200 releases by default. When an administrator lowers a limit
 below what you monitor, the newest ones beyond it are paused, and they resume when there's room.
@@ -262,16 +269,22 @@ below what you monitor, the newest ones beyond it are paused, and they resume wh
 ### New and upcoming releases
 
 - **One refresh for everyone.** While monitoring is on, a catalog pass runs every 10 minutes and refreshes the artists
-  that are due, each once however many people monitor it, within the server's catalog request budget. An artist is
-  due again after the refresh interval (a week by default); a profile can ask for less often, never more often.
+  that are due, each once however many people monitor it, within the server's catalog request budget. Since Sonara
+  Watch, when an artist is due again depends on what's happening: every 4 hours around a release date, daily while a
+  release is announced within 30 days, weekly for an active artist and every two weeks otherwise, and a daily
+  ListenBrainz check makes an artist with something new due at once (see
+  [WATCH.md](WATCH.md#how-checking-works)). A profile that sets a refresh interval replaces the steady part of that
+  schedule, never more often than the server's refresh interval (a week by default).
 - **The first refresh is quiet.** It records the artist's existing discography without announcing anything. Later
-  refreshes announce what's new.
-- **A new release** is checked against each person's release types, mode and exclusion rules. Sonara fetches its
-  tracklist, updates the collection's requirements, notifies you, and applies your acquisition mode: Wishlist and
-  Request approval ask for the new missing recordings straight away; Automatic leaves them to the automatic acquisition
-  pass and its limits.
-- **Upcoming releases.** Releases dated in the future are listed under Collections → Upcoming releases, marked
-  **Announced**. They're placeholders, never available recordings, and their requirements come back on release day.
+  refreshes announce what's new. A release found later that came out more than 30 days earlier is a newly found older
+  release: it shows in Watch's Discovery Inbox and activity, never as a new release.
+- **A new release** is checked against each person's release types, mode and exclusion rules (and, when a profile has
+  one, its map of what to do with each kind of release). Sonara fetches its tracklist, updates the collection's
+  requirements, notifies you (a Watch notification), and applies your acquisition mode: Wishlist and Request approval
+  ask for the new missing recordings straight away; Automatic leaves them to the automatic acquisition pass and its
+  limits.
+- **Upcoming releases.** Releases dated in the future are listed under Watch → Upcoming releases and in the release
+  calendar. They're placeholders, never available recordings, and their requirements come back on release day.
 - **When a catalog service fails**, Sonara keeps everything it knew and nothing is removed. It tries again later, waiting
   an hour, then twice as long each time, up to 7 days. After three failures in a row, the people monitoring the artist
   are told.
@@ -296,10 +309,14 @@ Each excluded requirement says why it was excluded.
 
 ## Collection profiles
 
-A profile is a reusable set of collecting preferences: Collections → **Collection profiles**.
+A profile is a reusable set of collecting preferences: Collections → **Collection profiles**. Since Sonara Watch the
+same profiles are Watch's monitoring profiles (Watch → Monitoring profiles): one list, one file format.
 
-- **Official examples**, read-only: Casual Listener, Album Collector, Audiophile, Nightcore Enthusiast, Completionist,
-  Cloud Streaming Collection and Minimal Storage. Each says what it does; **Duplicate** one to make your own.
+- **Official examples**, read-only: Casual Listener, Release Day Collector, Flexible Audiophile, Discography Collector,
+  Nightcore Enthusiast, Music Video Collector, Independent Music Explorer, Minimal Storage Listener, Hybrid Cloud
+  Listener, Album Collector and Completionist. Flexible Audiophile, Minimal Storage Listener and Hybrid Cloud Listener
+  were called Audiophile, Minimal Storage and Cloud Streaming Collection. Each says what it does
+  ([WATCH.md](WATCH.md#monitoring-profiles)); **Duplicate** one to make your own.
 - **Profiles for everyone**, made by people with `collections.manage`, and **your own**.
 - **Apply** a profile to artists, albums, collections you manage, or your whole library (it becomes your default).
   Deleting a profile leaves whatever used it monitored, with inherited settings.
@@ -314,8 +331,13 @@ deluxe editions, excluded release types, versions and missing originals, version
 storage preferences and its own event choices) are kept with the profile and travel in its file,
 but don't change what Sonara does yet. Its **Quality profile** chooses a [Sonara Quality](QUALITY.md) profile that judges
 the quality measure and drives upgrade requests, and **Prefer verified lossless recordings** counts only files Sonara
-Quality verified as lossless; the official collection profiles name a quality profile (Audiophile: Flexible Audiophile,
-Minimal storage: Storage Efficient, Cloud streaming: Hybrid Cloud).
+Quality verified as lossless; the official collection profiles name a quality profile (Flexible Audiophile: Flexible
+Audiophile, Minimal Storage Listener: Storage Efficient, Hybrid Cloud Listener: Hybrid Cloud).
+
+A profile can also hold Watch's settings: what to do with each kind of discovery (acquire automatically, ask for
+approval, add to the wishlist, notify only or ignore), reminders and their days, a music video policy and the kinds of
+video wanted, what to do with external playlists, and which Watch notifications to send. They're described in
+[WATCH.md](WATCH.md#monitoring-profiles).
 
 **Export and import.** **Export** saves a profile as a file with none of your server's ids (storage locations, artists,
 releases) and never any credentials. Importing a file, or using a `collection_profile` template from the registry,
@@ -334,10 +356,17 @@ Automatic monitoring is off by default. When an administrator allows it (and mon
 - artists with at least a number of albums in the library (2 to 100);
 - artists with at least three tracks in one of up to 20 genres.
 
+Watch → Settings adds four more, with the same switch: your most played artists (the top 1 to 500), artists you've
+listened to for at least a number of minutes, artists you follow (also those outside the library), and artists you
+liked or asked for more of in Discover's recommendations. The mode and profile for these artists stay here.
+
 A daily pass monitors at most 20 artists per person each time, within your limit, with the mode and profile you chose
-(or your defaults). It never monitors an artist you stopped monitoring or unfollowed, and it tells you which artists it
-added. Liking an artist doesn't monitor it at once: the next daily pass picks it up. (A workflow can monitor an artist
-the moment you like it: see the Monitor Favorite Artists template in [FLOW.md](FLOW.md#collections).)
+(or your defaults). Since Sonara Watch it monitors them without following them. It never monitors an artist you
+stopped monitoring or unfollowed, and it tells you which artists it added. When a run would start more than 10 for you
+(the administrator can change that), it proposes them in Watch's Discovery Inbox instead, for you to monitor or
+dismiss; a proposal isn't repeated for 30 days. The preview in Watch → Settings shows what a run would do. Liking an artist
+doesn't monitor it at once: the next daily pass picks it up. (A workflow can monitor an artist the moment you like it:
+see the Favorite Artist Monitor template in [FLOW.md](FLOW.md#templates).)
 
 ## Missing recordings
 
@@ -505,7 +534,7 @@ shared, and demo guests can't share.
 
 A collection's **Activity** tab lists everything that happened to it, newest first: created, changed, paused,
 requirements discovered and matched, releases discovered, recordings acquired, completions, replications, sharing,
-imports and exports, cleanups. A burst of the same thing is one line with a count. History is kept for a year by
+imports and exports, cleanups. A burst of the same thing is one line with a count. History is kept for 400 days by
 default, and it outlives a deleted collection.
 
 **Milestones** (on the overview) come from verified events only: your first completed album, first completed
@@ -603,13 +632,23 @@ Soundtracks and Available Cloud Collection.
 Collections notifications have their own category. In Collections → Settings → **Notifications**, choose:
 
 - **Frequency:** as they happen, a daily digest or a weekly digest, or the server's default (a daily digest unless your
-  administrator changed it). A digest counts what happened in your collections since the last one (new releases,
-  missing recordings found, acquisitions, completions, replications, monitoring paused, catalog problems), opens the
-  Collections center, and isn't sent when nothing happened.
+  administrator changed it). A digest counts what happened in your collections since the last one (missing recordings
+  found, recordings acquired, acquisitions that failed, albums and collections completed, cloud replications), opens
+  the Collections center, and isn't sent when nothing happened. Only the notifications a digest counts wait for it;
+  every other Collections notification arrives right away.
 - **What to be told about:** new releases of artists you monitor, upcoming releases announced, missing recordings found,
   acquisitions waiting for approval, recordings acquired, acquisitions that failed, albums completed, collections
   completed, collections that need your review, storage or acquisition limits reached, cloud replication completed,
   artists monitored automatically, monitoring paused, and catalog services unavailable.
+
+**Release news is in Watch.** Since Sonara Watch, a new or announced release of an artist you monitor is a Watch
+notification, in Watch's own category, with Watch's choices and Watch's digest ("Watch today", "Watch this week"); see
+[WATCH.md](WATCH.md#notifications-and-the-watch-digest). The Collections digest no longer counts new and upcoming
+releases, artists monitored automatically, paused monitoring or unavailable catalog services: the Collections
+notifications about the last three arrive right away. Here, "New releases of artists you monitor" still covers new
+editions of a release, and "Upcoming releases announced" no longer changes anything for you (in a profile, either one
+turned off still silences Watch's release announcements for what the profile applies to). When Watch arrived, your Collections frequency was copied to Watch, a muted Collections
+category muted Watch too, and notification webhooks that passed on Collections notifications pass on Watch's too.
 
 Some notifications always arrive right away, whatever the frequency: a collection shared with you, a milestone, an
 automatic acquisition limit reached, and a workflow's collection report. When the administrator turns digests off for
@@ -620,7 +659,9 @@ the server, everyone gets every notification as it happens.
 Sonara Flow has a Collections trigger group, condition fields over collections, requirements and missing recordings, 27
 Collections actions, and nine official templates (Complete Nearly Finished Albums, Monitor Favorite Artists, New Release
 Day, Weekly Collection Report…). Workflows act with the same access checks and limits as you. See
-[FLOW.md](FLOW.md#collections).
+[FLOW.md](FLOW.md#collections). Five of the templates have a newer version for Sonara Watch (Favorite Artist Monitor,
+Automatic Release Day, Weekly Music Digest, Monitoring Budget Protection and Music Video Radar), and Watch has its own
+triggers and actions for releases, following and monitoring targets ([FLOW.md](FLOW.md#watch)).
 
 ## For administrators
 
@@ -640,12 +681,20 @@ defaults, is in [CONFIGURATION.md](CONFIGURATION.md#sonara-collections-collectio
 - **Monitoring defaults** are what people get when neither they nor their profiles chose.
 - **Digests by default:** daily, weekly or off (off: everyone gets notifications as they happen).
 
+Watch → Settings → Server edits the monitoring switch, the catalog budget, the refresh interval and the monitoring
+limits too, with Watch's own settings: the adaptive refresh schedule, each catalog service's daily limit, batched
+detection and the limits on what people follow and watch ([WATCH.md](WATCH.md#for-administrators),
+[CONFIGURATION.md](CONFIGURATION.md#sonara-watch-watch)). Collections history is now kept 400 days by default (a
+stored 365, the old default, became 400) so a January Rewind reads the whole previous year.
+
 There are no environment variables for Collections.
 
 ## What isn't available
 
 - Collection kinds from modules.
 - Monitoring an artist the moment you like it (the daily automatic monitoring pass does it, or a workflow).
+- Monitoring and release news beyond what's described here: see what Watch doesn't do in
+  [WATCH.md](WATCH.md#what-isnt-available).
 - An activity feed on the overview: each collection's Activity tab has its history.
 - "Newly Completed Collections" and "Available Offline" smart playlist templates: there are no rule fields for them,
   and offline copies live on each device, not on the server.

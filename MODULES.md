@@ -95,6 +95,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `assets` | The files of the module's custom components (see [Custom components](#custom-components)). |
 | `automation` | Workflow triggers and actions for Sonara Flow (see [Automation](#automation-sonara-flow)). |
 | `storage` | Storage adapters: places Sonara can keep media in (see [Storage adapters](#storage-adapters)). |
+| `watch_targets` | Kinds of monitoring targets for Sonara Watch that the module checks (see [Sonara Watch](#sonara-watch)). |
 
 ### Capabilities
 
@@ -137,6 +138,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `automation:triggers` | Start workflows with its own events (the triggers in its manifest); events about a person only reach that person's workflows, and only when they share their activity with modules | none; `automation:events` (only modules' keys have this scope) |
 | `automation:actions` | Be called by workflows as a step, with the step's settings; Sonara only calls an action for workflows whose owner holds the permission it declares | none |
 | `storage:adapter` | Act as a storage adapter: Sonara keeps media on the module's storage service and sends the storage location's settings, credentials included, with each storage call | none |
+| `watch:targets` | Add its own kinds of monitoring targets to Sonara Watch (the manifest's `watch_targets`): Sonara sends a target's settings, never who watches it, to the module's `watch_check` operation within Watch's request budget, and keeps what comes back as plain text | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -319,8 +321,30 @@ The hook body:
 | `quality.backup_expired` | system | `library:read` | `count`, `backup_ids`, `deleted`, `reason` (`expired`, `automatic_cleanup`, `cleanup`, `deleted`) |
 | `quality.backup_quota_reached` | system | `library:read` | `location_id` (or null), `used_bytes`, `quota_bytes` (or null); at most once a day per location |
 | `quality.rollback_completed` | system | `library:read` | `track_id`, `quality_job_id`, `audio_file_id`, `previous_audio_file_id`, `backup_id` (or null) |
+| `watch.release_date_changed` / `watch.release_delayed` | system | `library:read` | `release_group_id`, `title`, `artist_id`, `musicbrainz_artist_id`, `old_date`, `new_date`, `old_precision`, `new_precision` (`day`, `month`, `year`, `unknown`), `confidence` (`official`, `catalog`, `unconfirmed`, `conflicting`), `provider` (a delay sends both events) |
+| `watch.release_cancelled` | system | `library:read` | `release_group_id`, `title`, `artist_id`, `musicbrainz_artist_id`, `previous_lifecycle`, `lifecycle` (`cancelled`, `withdrawn`), `provider` |
+| `watch.release_available` | system | `library:read` | `release_group_id`, `title`, `artist_id`, `musicbrainz_artist_id`, `lifecycle` (`released`: its day began; `available`: a catalog lists its tracklist), `release_date`, `date_precision`, `provider` (a catalog listing isn't a download source) |
+| `watch.catalog_changed` | system | `library:read` | `change_event_id`, `change_type` (`addition`, `update`, `removal`, `correction`, `announcement`, `lifecycle`…), `subject_kind`, `field`, `release_group_id`, `edition_id`, `artist_id`, `musicbrainz_artist_id`, `provider`, `confidence`, `is_new_release` (false for an older release found late) |
+| `watch.collaboration_discovered` | system | `library:read` | `change_event_id`, `artist_id`, `musicbrainz_artist_id`, `collaborator_musicbrainz_artist_id`, `collaborator`, `role`, `release_group_id`, `title` |
+| `watch.music_video_discovered` | system | `library:read` | `change_event_id`, `music_video_id`, `artist_id`, `track_id`, `kind`, `title`, `provider` |
+| `watch.monitoring_failed` | system | `library:read` | `provider`, `reference_kind`, `reference_id`, `failures`, `error_code`, `next_attempt_at` (after three failures in a row) |
+| `watch.quota_reached` | system | `library:read` | `quota` (a service's daily requests, the catalog total, `max_discoveries_per_refresh`), `provider`, `limit`, `used`, `deferred`, `resets_at` (at most once a day per budget) |
+| `watch.monitoring_paused` / `watch.monitoring_resumed` | person | `library:read` | `followed_artist_id` or `target_id`, `artist_id`, `musicbrainz_artist_id`, `name`, and for a pause `reason` (`person`, `cap`) |
+| `watch.release_approaching` | person | `library:read` | `release_group_id`, `reminder_id`, `title`, `artist_id`, `release_date`, `date_precision`, `days_before` |
+| `watch.release_due` | person | `library:read` | `release_group_id`, `reminder_id`, `title`, `artist_id`, `release_date` (release day where the person is) |
+| `watch.discovery_matched` | person | `library:read` | `target_id`, `target_kind`, `item_key`, `release_group_id`, `external_recording_id`, `music_video_id`, `title`, `confidence` |
+| `watch.playlist_changed` | person | `library:read` | `subscription_id`, `playlist_id`, `sync_run_id`, `added`, `removed`, `reordered`, `newly_available`, `metadata_changed`, `replaced`, `available?` |
 
-Person-scoped events carry `user_id`. The twenty `quality.*` events came with [Sonara Quality](QUALITY.md) (Sonara 1.8.0) and are workflow triggers too. They're about the shared library and carry no person; modules need `library:read`, while event webhooks receive them only for people with `quality.use`. Scans send one event with a count; payloads hold ids, keys and counts, never paths, signed links or names, lists hold at most 100 ids with the full `count`, and a quality job's id is `quality_job_id` (`job_id` stays a download's). An upgrade's download sends `download.requested` and `download.started` but never `download.completed` or `track.imported`: it lands in a staging folder, and its outcome is `quality.upgrade_completed` or `quality.upgrade_failed`. The twenty events from `collection.created` to `artist.liked` came with [Sonara Collections](COLLECTIONS.md) and are workflow triggers too. Events about a collection are its owner's; events about collections for everyone carry no person, so they reach system workflows and no module. Payloads carry ids, names and counts, never addresses or secrets, and bulk work sends one event per collection and run, never one per requirement. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
+Person-scoped events carry `user_id`. The fifteen `watch.*` events came with [Sonara Watch](WATCH.md) (Sonara 1.9.0) and
+are workflow triggers too. The nine system ones are about the shared catalog and are sent once however many people
+watch the release; modules need `library:read`, and event webhooks receive them only for people with
+`collections.use`. The six person ones reach only that person's webhooks and workflows, and modules only for people who
+share their activity with modules: a person's follows, targets and reminders are never sent as a system event. Watch
+payloads carry ids, names, dates, states and counts, never addresses, file paths, tokens or listening data, and lists
+of ids hold at most 100 with the full `count`. Dates keep their precision (`YYYY`, `YYYY-MM` or `YYYY-MM-DD`). The
+existing `artist.followed`, `artist.monitoring_enabled`, `artist.monitoring_disabled`, `release.discovered` (the
+announcement), `release.edition_discovered`, `artist.discography_updated` and `album.completed` stay; unfollowing no
+longer stops monitoring, so it no longer sends `artist.monitoring_disabled`. The twenty `quality.*` events came with [Sonara Quality](QUALITY.md) (Sonara 1.8.0) and are workflow triggers too. They're about the shared library and carry no person; modules need `library:read`, while event webhooks receive them only for people with `quality.use`. Scans send one event with a count; payloads hold ids, keys and counts, never paths, signed links or names, lists hold at most 100 ids with the full `count`, and a quality job's id is `quality_job_id` (`job_id` stays a download's). An upgrade's download sends `download.requested` and `download.started` but never `download.completed` or `track.imported`: it lands in a staging folder, and its outcome is `quality.upgrade_completed` or `quality.upgrade_failed`. The twenty events from `collection.created` to `artist.liked` came with [Sonara Collections](COLLECTIONS.md) and are workflow triggers too. Events about a collection are its owner's; events about collections for everyone carry no person, so they reach system workflows and no module. Payloads carry ids, names and counts, never addresses or secrets, and bulk work sends one event per collection and run, never one per requirement. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 ## User interface
 
@@ -575,8 +599,11 @@ Operations are `POST /sonara/v1/provider/<operation>`:
 | `get_release_group` | `release_groups` | `{ id }` | `{ collection: Collection }` (`kind: "release_group"`, with its `editions`) |
 | `get_release` | `release_tracklists` | `{ id }` | `{ collection: Collection }` (`kind: "album"`, with its `tracks`) |
 | `get_upcoming_releases` | `upcoming_releases` | `{ id, limit }` | `{ collections: [Collection] }` (announced releases, without tracks) |
+| `watch_check` | `watch_targets` | `{ type, filters, since, cursor }` | `{ items: [WatchItem], cursor }` |
 
-The last four are for [Sonara Collections](COLLECTIONS.md); see [Catalogs for collections](#catalogs-for-collections).
+`get_artist_discography` to `get_upcoming_releases` are for [Sonara Collections](COLLECTIONS.md); see
+[Catalogs for collections](#catalogs-for-collections). `watch_check` is for [Sonara Watch](WATCH.md); see
+[Sonara Watch](#sonara-watch).
 
 The data shapes:
 - A Track is `{ id, title, artists, album?, duration_ms?, isrc?, explicit?, release_year?, url?, artwork_url?, preview_url?, disc_number?, position?, musicbrainz_recording_id? }`.
@@ -622,6 +649,53 @@ How Sonara uses the answers:
 - Services without real release groups (like most stores) can list every edition as its own album. Sonara groups those with the artist's release of the same base title (words such as "Deluxe Edition" removed, "Live" kept) and, when that isn't enough, by barcode. An edition your module and MusicBrainz both know (the same barcode) becomes one edition.
 - Every request counts against the server's catalog budget (Collections settings), shared with the built-in services.
 - A catalog answer never means Sonara may download anything. It tells collections what exists. What is acquired, and from where, is decided by the person's acquisition settings and the download sources.
+- [Sonara Watch](WATCH.md) checks the same references on its adaptive schedule. An administrator can give a module provider its own daily request limit under the server's total (`watch.provider_requests_per_day`, keyed by the provider id shown on Watch → Provider status: `mod_` followed by a hash).
+
+### Sonara Watch
+
+A module can add its own kinds of **monitoring targets** to Sonara Watch: things people can watch that only your service knows about (a label's store page, a radio show's playlist, a venue's announcements). People create targets of your kinds on Watch → Labels, credits and feeds, fill in the settings you ask for, and see what your module finds in their Discovery Inbox.
+
+It takes three things together, or the manifest is refused: a `watch_targets` list, the `watch:targets` permission, and a `provider` section with the `watch_targets` capability. Static modules can't have them.
+
+```json
+"permissions": ["watch:targets"],
+"provider": { "name": "Example Label Store", "capabilities": ["watch_targets"] },
+"watch_targets": [{
+  "key": "label_store",
+  "label": "Label store",
+  "description": "New releases in a label's store.",
+  "fields": { "label": { "type": "string", "title": "Label name", "required": true } },
+  "min_interval_minutes": 720
+}]
+```
+
+| Key | Rules |
+|-----|-------|
+| `key` | Lower-case letters, digits and `_`, starting with a letter, 2–32 characters; unique in the module. A target's type is `<module id>:<key>`. |
+| `label`, `description` | Up to 60 and 300 characters. |
+| `fields` | Up to 10 settings, written like `config_schema` (string, integer, number, boolean). Never `secret`: a target's settings belong to a person. |
+| `min_interval_minutes` | How often one target may be checked at most: 60 to 10,080 minutes, 360 by default. |
+
+Up to 10 kinds per module. A kind is offered while the module is enabled and an administrator granted `watch:targets`.
+
+**The check.** Sonara calls `POST /sonara/v1/provider/watch_check` with `{ "type": "<key>", "filters": { …the target's settings… }, "since": "<ISO 8601 time of the previous check, or null>", "cursor": "<your cursor from last time, or null>" }` and expects `{ "items": [WatchItem], "cursor": "…" }`.
+- **It never says who watches.** Everyone who watches the same kind with the same settings shares one target reference and one check, so your module sees each set of settings once.
+- **Within Watch's budget.** Each check is one request against your provider's daily limit and the server's catalog total. When either is spent, the check waits for the next run.
+- **Your cursor** (up to 500 characters) comes back with the next check, so you can answer only what's new.
+
+A WatchItem is `{ id, kind, title, artist?, release_title?, release_date?, published_at?, musicbrainz_artist_id?, musicbrainz_release_group_id?, isrc?, url?, confidence? }`:
+- `kind` is `release`, `recording`, `video`, `announcement` or `event`; `id` (up to 200 characters) and `title` are required. The same `id` is never recorded twice for a target reference.
+- `release_date` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; `published_at` an ISO 8601 date or time; MusicBrainz ids must be UUIDs and `isrc` a valid ISRC; `confidence` is 0–1. Malformed values are dropped, items without a kind, id or title are skipped, and at most 25 items are kept per check.
+- Text is kept as plain text: markup is removed, lengths are capped, and anything that looks like an address is removed from titles and names. `url` (`https` only) is never fetched, followed or kept. Nothing in an item is run.
+
+**What Sonara makes of it.** Everything a module says is recorded as *unconfirmed*:
+- a `release` names a release in the catalog only when `musicbrainz_release_group_id` is one the catalog already has (a search match in the Inbox);
+- a `recording` becomes an external recording, offered like a search result (it can go on the wishlist or a playlist);
+- everything else is an announcement.
+
+Each person gets the items their target's filters keep, without what their content restrictions hide, as Discovery Inbox items and `watch.discovery_matched` events.
+
+The other Watch provider capabilities (`catalog_changes`, `release_availability`, `regional_availability`, `event_notifications`, `label_releases`, `catalog_search`) can be declared and show on Provider status, but no module operation uses them yet: Sonara's own MusicBrainz, Deezer and ListenBrainz support does that work.
 
 ## Recognition
 
@@ -646,7 +720,7 @@ Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` 
 | `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
 | `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
 
-The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above.
+The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks.
 
 Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
 

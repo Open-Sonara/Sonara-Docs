@@ -360,4 +360,5 @@ for it, not two.
 
 A download goes only into one of your own playlists that you add tracks to yourself: a custom or an imported
 playlist. Smart playlists and playlists kept in sync with a source choose their own tracks, so **Add a download**
-doesn't offer them.
+doesn't offer them, and neither does a weekly copy of [Release Radar](WATCH.md#release-radar), which keeps that week
+as it was.

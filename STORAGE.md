@@ -356,6 +356,8 @@ Rules decide where content goes. **Settings → Storage → Rules**, evaluated b
 
 Keep-a-copy and move rules work on audio, lossless audio and music videos. Rules for music videos take no conditions: they apply to every video file.
 
+[Sonara Watch](WATCH.md#music-videos-and-channels)'s video policy **Download a copy and replicate it** ("Acquire and copy to the cloud" in a monitoring profile) needs an enabled **Keep a copy** rule for music videos that runs **On import**: Watch downloads the video, and that rule copies it. Without one, a channel can't be set to it, and videos a profile asks to replicate are kept on this server only, saying so.
+
 A scheduled run (or **Run now**) takes up to 10,000 files. When more match, the next batch starts as soon as the run finishes, so a large library is worked through in one go instead of 10,000 files per scheduled run.
 
 **Content types:**
