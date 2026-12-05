@@ -285,6 +285,8 @@ Variants never:
 - make a lossless file from a lossy one;
 - exist for a lossy file that's already at or below the profile's bitrate.
 
+**After a quality upgrade.** When [Sonara Quality](QUALITY.md#streaming-variants-after-an-upgrade) replaces a recording's preferred file (an upgrade or a rollback), its variants are made again from the new file, for the profiles the old file had (and every enabled one while **Make them for new music** is on). Until a new variant is ready, the previous one keeps streaming; old variants are deleted after a grace period (at least an hour, longer when signed links last longer). No variant is ever made of a replaced file, and replication copies only current variants.
+
 A variant is **out of date** when its source file changes (by checksum) or its profile's encoding changes, including an FFmpeg upgrade, and it's then made again. Sonara checks every ten minutes, or now with **Check for outdated variants**, and deletes variant files nothing uses; removing a profile deletes its variants' files. Cleanup only ever deletes variant files, and the variant folder is safe to delete: everything in it is made again. Variants stored on a location can be replicated like other copies (see [Migrations, replication and tiering](#migrations-replication-and-tiering)).
 
 **Media keys.** Every stream has a stable key made of the audio file, its content version and the encoding (the original, or a transcode's codec, bitrate, sample rate, channels and FFmpeg version). Every copy of a file has the same key, and it's never a URL, so players cache audio by the key, not by a temporary link. A changed file or another encoding gets a new key. The key is also the stream's `ETag`: a player that already has the file asks with `If-None-Match` and gets `304 Not Modified`, which costs no download and no storage request. The web player's streaming cache and offline downloads use these keys (see [LISTENING.md](LISTENING.md#the-streaming-cache-on-this-device)).
@@ -364,6 +366,7 @@ A scheduled run (or **Run now**) takes up to 10,000 files. When more match, the 
 | Music videos | Any location |
 | Album and artist artwork | Any location; served through the cache |
 | Backups | Any location |
+| Backups of replaced audio (Sonara Quality) | General-purpose read-write locations, never a library; *Place* rules only (see [Backups of replaced audio](#backups-of-replaced-audio)) |
 | Temporary acquisitions, transcode cache | Local locations only: they need fast local disk |
 | Lyrics | Not routable: lyrics files follow their audio |
 | Audio analysis, waveforms, module assets | Not routable: they're stored in the database |
@@ -395,7 +398,8 @@ A music video in the videos folder moves only with **Delete the source after mov
 
 What replication copies and skips:
 - **Music videos** are copied like audio files and verified before they're recorded.
-- **Streaming variants too** also copies the [stored streaming variants](#stored-streaming-variants) of the selected files, when Sonara has made any.
+- **Streaming variants too** also copies the [stored streaming variants](#stored-streaming-variants) of the selected files, when Sonara has made any: current ones only, never an outdated variant or one of a replaced file.
+- A file with a [backup of replaced audio](#backups-of-replaced-audio) on the destination is skipped: a backup is never reused, replaced or promoted by replication or a migration.
 - A copy already on the destination counts as already there, unless it **failed its integrity check**: then a new verified copy replaces it, and the old object is deleted afterwards.
 - Audio with **the same content** as a file already on the destination (a primary or a verified copy) isn't copied a second time; the estimate counts it as identical.
 
@@ -414,6 +418,19 @@ What replication copies and skips:
 - `storage.replication_completed` names the collection a replication was asked for (`collection_id`).
 
 Collection profiles can hold storage preferences (keep the local original, replicate, cloud variants), but they don't copy anything by themselves: copies come from storage rules or from replicating the collection.
+
+## Backups of replaced audio
+
+When [Sonara Quality](QUALITY.md) replaces a file with a better one, it first keeps a verified backup of the old file on a storage location. Where those go is a Storage rule:
+
+- **Where.** A *Place* rule for **Backups of replaced audio** (Settings → Storage → Rules) chooses the location. It must be a general-purpose read-write location; a library location is refused. A local location on the same disk as the library works, and Quality's Backup manager warns that it won't help if that disk fails. Without such a rule, upgrades that would replace a file wait for one (or keep both files). Keep-a-copy and move rules don't apply to this content.
+- **Backup-only locations.** On a general-purpose location's page, turn off **Playback may read from here**. Streams, playback fallbacks and stored streaming variants then never read from it, so a cloud bucket used for backups isn't charged for listening; the location is marked *Backup-only*. Analysis, checks and restores still read it. A library location always allows playback.
+- **Protected copies.** A backup copy is protected until its retention ends (`retain_until`; none means indefinitely), when Quality's backup protection is on. Until then, deleting the copy from Storage is refused ("delete it from the Backup Manager"), and replication and migrations skip the file rather than replace or reuse the copy. Protection is enforced by Sonara, not by the provider: someone with access to the bucket can still delete the object, so turn on object versioning or object lock there for copies that must survive that. Deleting an unprotected backup copy from Storage means its backup can no longer restore.
+- **Replicas become backups.** When the backup location already holds a copy of the file (a replica), that copy becomes the backup once its checksum matches, instead of uploading again; it goes back to being a replica if the backup is deleted while the file is still in the library.
+- **Playback.** Backup copies, protected copies and replaced files never play and never make a track playable; only someone who manages Quality can play one on purpose (to compare versions).
+- **Optimization.** Quality's Storage optimization page estimates what obsolete or oversized streaming variants, duplicated encodings, redundant copies and files to archive cost, and removes variants after a preview (with `quality.manage` and `storage.manage`); see [QUALITY.md](QUALITY.md#storage-optimization). Original files are never deleted there.
+
+Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions.
 
 ## Background transfers
 
@@ -607,6 +624,8 @@ Sonara Flow can react to storage and act on it:
 Storage actions run in system workflows, need `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. Eleven official templates cover hybrid setups, from Hybrid Music Library to Monthly Cloud Budget Protection. See [FLOW.md](FLOW.md#storage-bandwidth-and-costs).
 
 For collections, the Collections actions *Request collection replication*, *Prefer a storage location for a collection* and *Generate streaming variants for a collection*, the condition *Replication allowed now* (no budget allowance reached, no pause, inside the replication window), and the templates Hybrid Cloud Collection and Collection Budget Protection. See [FLOW.md](FLOW.md#collections).
+
+For Sonara Quality, the condition *Room left for audio backups*, the actions *Back up audio file*, *Verify audio backup* and *Restore previous audio file*, the backup triggers (created, failed, expiring, expired, quota reached), and the templates Preserve Original Audio, Hybrid Quality Streaming and Quality Budget Protection. See [FLOW.md](FLOW.md#quality).
 
 ## Settings and environment
 

@@ -156,11 +156,16 @@ Sonara counts seven measures separately, each with its own percentage (or "Not a
 |---------|----------------|
 | Ownership | Requirements a recording in the library satisfies, each recording once however many files, copies or collections it has |
 | Playable | Owned recordings that can play now. A recording on a disk or storage location that's unreachable stays **owned**: only playable drops, and nothing is acquired again for it |
-| Quality | Owned recordings that meet the quality the profile asks for (lossless, a minimum bitrate, sample rate, bit depth or format). Quality is a preference: a recording below it stays owned and counts as an upgrade to look for, never as missing, unless the profile makes quality strict |
+| Quality | Owned recordings that meet the quality wanted: judged by a [quality profile](QUALITY.md#quality-in-collections) (assigned to the collection, or chosen in its collection profile), else by the collection profile's own quality wishes (lossless, a minimum bitrate, sample rate, bit depth or format). Quality is a preference: a recording below it stays owned, is shown as below the quality wanted and can be upgraded, never counted as missing |
 | Originals | The originals the collection wants (a versions collection's missing originals, say) |
 | Alternatives | The other versions it wants |
 | Videos | The music videos it wants: a measure of its own, except in a Music videos collection |
 | Replication | Owned recordings with a verified copy on another storage location |
+
+With a quality profile, a collection's **Quality** panel counts its owned recordings as preferred, acceptable, temporary
+fallback, below the quality wanted or not assessable, and **Ask for better versions** puts the temporary fallbacks and
+the ones below the quality wanted on Sonara Quality's watchlist. A collection with a quality profile also chooses which source to acquire from by the quality each
+claims. See [QUALITY.md](QUALITY.md#quality-in-collections).
 
 ## Album completeness and editions
 
@@ -307,7 +312,10 @@ toggles, acquisition mode, notifications, refresh interval), its quality wishes 
 bonus-track and language choices and exclusion rules, its storage budget and its automatic acquisitions per week. Its other settings (preferred edition,
 deluxe editions, excluded release types, versions and missing originals, versions per song, minimum match confidence,
 storage preferences and its own event choices) are kept with the profile and travel in its file,
-but don't change what Sonara does yet. Checking that lossless files are genuine waits for Sonara Quality, a later phase.
+but don't change what Sonara does yet. Its **Quality profile** chooses a [Sonara Quality](QUALITY.md) profile that judges
+the quality measure and drives upgrade requests, and **Prefer verified lossless recordings** counts only files Sonara
+Quality verified as lossless; the official collection profiles name a quality profile (Audiophile: Flexible Audiophile,
+Minimal storage: Storage Efficient, Cloud streaming: Hybrid Cloud).
 
 **Export and import.** **Export** saves a profile as a file with none of your server's ids (storage locations, artists,
 releases) and never any credentials. Importing a file, or using a `collection_profile` template from the registry,
@@ -475,7 +483,8 @@ Each cell has a symbol and words for its state, never colour alone:
 | ? | Requires review |
 | – | Excluded (or ignored) |
 | ! | Temporarily unavailable (owned, can't play now) |
-| ↑ | Quality upgrade available (owned, below the quality wanted) |
+| ▽ | Below the quality wanted (owned) |
+| ↑ | Upgrade available (owned, and Sonara Quality found a better file) |
 | · | Not available to you (owned, but hidden by your content restrictions) |
 
 Filter by release type and by complete or incomplete releases. Click a cell, or press Enter on it, for its details; move
@@ -637,7 +646,6 @@ There are no environment variables for Collections.
 
 - Collection kinds from modules.
 - Monitoring an artist the moment you like it (the daily automatic monitoring pass does it, or a workflow).
-- Checking that lossless files are genuine: it waits for Sonara Quality, a later phase.
 - An activity feed on the overview: each collection's Activity tab has its history.
 - "Newly Completed Collections" and "Available Offline" smart playlist templates: there are no rule fields for them,
   and offline copies live on each device, not on the server.

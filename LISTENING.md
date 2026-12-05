@@ -1,11 +1,15 @@
 # Listening
 
-How to choose the quality you stream at, keep music on your device and what the player does when a stream is
-refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video
+How to choose the quality you stream at, what the player's quality label means, keep music on your device and what the
+player does when a stream is refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video
 without stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
 player's files). The last section covers splitting a downloaded album or mix into its songs.
 
 - [Streaming quality](#streaming-quality)
+- [Playback quality mode](#playback-quality-mode)
+- [The player's quality label](#the-players-quality-label)
+- [Playing another version](#playing-another-version)
+- [Comparing versions](#comparing-versions)
 - [Buffering the next track](#buffering-the-next-track)
 - [The streaming cache on this device](#the-streaming-cache-on-this-device)
 - [Offline listening](#offline-listening)
@@ -21,7 +25,8 @@ player's files). The last section covers splitting a downloaded album or mix int
 ## Streaming quality
 
 Settings → Playback → **Streaming quality** is your default on every device you sign in on; a device can have its own
-in Settings → Devices. Changes apply from the next track, and the player's quality badge shows what's streamed.
+in Settings → Devices. Changes apply from the next track, and the player's quality badge shows what's streamed. Your
+own streaming qualities apply while your [playback quality mode](#playback-quality-mode) is *Custom*, the default.
 
 | Quality | What you get |
 |---------|--------------|
@@ -41,6 +46,53 @@ its own remote quality too (Settings → Devices → *On remote connections*). Y
 count as local and can set a default for remote connections. On a remote connection the first of these that's set
 wins: the device's remote quality, your remote quality, the device's quality, the server's remote default, then your
 default. See [STORAGE.md](STORAGE.md#network-aware-routing).
+
+## Playback quality mode
+
+Settings → Playback → **Playback quality mode** decides how the server picks the quality of each track for you, on every
+device you sign in on. A device's own quality in Settings → Devices still applies to that device.
+
+| Mode | What you get |
+|------|--------------|
+| Original quality only | Lossless stays lossless on every connection (sent as FLAC when your player can't play the file's format); lossy files play as they are. Never reduced, and never another version of a track. |
+| Highest compatible quality | The original file whenever your player can play it; otherwise the best transcode it can play. |
+| Balanced | High quality on your local network, Standard on remote connections. |
+| Data saver | The lowest bitrate everywhere. |
+| Automatic | The original on your local network, Standard on remote connections, and Data saver when your device reports a metered connection (mobile data or Data Saver on). |
+| Custom (the default) | The qualities you choose under [Streaming quality](#streaming-quality). |
+
+Quality changes between tracks, never in the middle of one. Adaptive streaming that measures your connection's speed
+while a track plays isn't built: modes go by the network the server sees and what your device reports. A stream the
+server limits (an allowance running low, see [When a stream is refused](#when-a-stream-is-refused)) can still be lower.
+
+## The player's quality label
+
+The player's quality badge shows what's actually delivered, such as "FLAC 24/96", "MP3 320 kbps" or "Opus 160 kbps ·
+transcoded", and says more in words:
+
+- **lossless** or **Hi-Res lossless** (lossless above 16 bits or 48 kHz), or **lossy** / **lossy (transcoded for
+  streaming)**. A lossy stream is never called lossless, even when the original file is;
+- with [Sonara Quality](QUALITY.md), **source verified lossless** when the file was verified as genuinely lossless, or
+  **the source may come from lossy audio** when its analysis found signs of a lossy origin (such a file is never called
+  Hi-Res);
+- **another version: the preferred one can't be reached right now**, **the previous version's stream while the new
+  one's is prepared** (after a quality upgrade), or **another version of this recording**.
+
+## Playing another version
+
+When every copy of a track's preferred file can't be reached (a storage location is offline, say), Sonara can play
+another file of the same recording that can be read, and carry on from the same position; the quality label says so.
+Turn it off with **Play another version when the preferred one can't be reached** (Settings → Playback, on by default).
+Your administrator can turn it off for everyone. It never happens in *Original quality only* mode, and never because a
+stream was refused by a quota or an allowance. Backups Sonara Quality keeps of replaced files are never played.
+
+## Comparing versions
+
+With Sonara Quality, a track's **Quality** section has **Compare assets**: its files side by side, with each value
+measured, claimed or estimated. Play them while you compare: switching continues at the same moment, **Match loudness**
+turns every file down to the quietest one's loudness so the louder one doesn't simply sound better, and **Blind test**
+plays two files as X and Y for you to choose before you see which is which. The main player pauses meanwhile. See
+[QUALITY.md](QUALITY.md#comparing-versions).
 
 ## Buffering the next track
 

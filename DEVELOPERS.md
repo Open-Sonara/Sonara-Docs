@@ -25,7 +25,7 @@ privacy or server settings.
 |-------|--------|
 | `playback:read` | `/me/now-playing`, `/me/recently-played`, `/me/playback`, devices and queue (read) |
 | `playback:write` | Controlling devices and the queue |
-| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring); writes need `library:write` and the matching permission |
+| `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring), and [Sonara Quality](QUALITY.md) (`/quality`, `/audio-files`, and the track and collection routes such as `/tracks/{id}/quality`, `/tracks/{id}/audio-files`, `/tracks/{id}/preferred-audio-file` and `/collections/{id}/quality/upgrade-requests`); writes need `library:write` and the matching permission (Quality's: `quality.use` or `quality.manage`) |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
 | `statistics:read` | Statistics, Rewind and listening history |
 | `downloads:read` / `downloads:write` | Acquisition jobs |
@@ -101,6 +101,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `download` | `download.progress` (every few seconds while downloading), `.completed`, `.failed` | `acquisition.request` (keys: `downloads:read`) |
 | `workspace` | `workspace.updated` (`{ what }`: your library sidebar, layout or panels changed on another device) | `library.view` (keys: `library:read`) |
 | `collection` | `collection.progress` (a scan, preview or completion moving along, at most one every 2 seconds per job), `.updated` (completeness changed, once per run), `.review_changed`, `.monitoring_changed`, for collections you own or that are shared with you by name (collections for everyone and role shares: fetch again) | `collections.use` (keys: `library:read`) |
+| `quality` | `quality.progress` (a quality job moving along, at most one every 2 seconds per job), `.job_updated` (`job_id`, `kind`, `state`, `step`, `waiting_for`, `progress`, `track_id`, `candidate_id`; for jobs you started, or every job with `quality.manage`), `.status_changed` and `.candidates_changed` (`track_ids`, `count`), `.review_changed` (`count`), `.backup_updated` (`backup_id`, `state`, `track_id`): fetch again for the details | `quality.use` (keys: `library:read`) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
 (code 1008). Close codes: 4401 not signed in, 4403 not allowed, 4429 too many connections.
@@ -240,6 +241,30 @@ Two [registry](MODULES.md#the-sonara-registry) template kinds carry these files:
 |------|---------|---------|-------|
 | `collection` | a collection file | a paused collection with monitoring and acquisition off, marked for review | `collections.use` |
 | `collection_profile` | a profile file | a personal profile marked for review, imported as above | `collections.use` |
+
+## Sonara Quality
+
+Every [Sonara Quality](QUALITY.md) route is listed in API.md, "Sonara Quality". API keys reach them with `library:read` (reads) and `library:write` (everything else), on top of your account's `quality.use` or `quality.manage`; Quality's settings (`/settings/quality`) are server settings, which keys never reach.
+
+### Quality profile files
+
+`GET /api/v1/quality/profiles/{id}/export` gives a profile's portable form (the web app saves it as `<name>.sonara-quality.json`):
+
+```json
+{ "format": "sonara.quality_profile", "version": 1, "name": "…", "description": "…", "settings": { "tiers": [ … ], "fallback": { … }, "monitoring": { … }, "improvement": { … }, "mastering": { … }, "integrity_min": "…", "authenticity_min": "…", "replacement": "…", "retention": { … } } }
+```
+
+`settings` hold no ids. `POST /api/v1/quality/profiles/import { content, name? }` (at most 64 KB) makes a personal profile marked for review, which isn't used until `POST /api/v1/quality/profiles/{id}/review`: upgrade monitoring is turned off, "replace without a backup" becomes "replace with a backup", and settings this server doesn't know are ignored. The answer's `review` lists what was turned off and ignored. A file of a newer format version is refused. You can have up to 100 profiles of your own; a profile has 1 to 12 tiers of up to 8 rules each.
+
+The [registry](MODULES.md#the-sonara-registry) template kind `quality_profile` carries such a file and creates the same personal profile marked for review (it needs `quality.use`).
+
+### Quality history exports
+
+`GET /api/v1/quality/history/export?format=csv` (or `json`) streams the history you may see as `sonara-quality-history-YYYYMMDD.csv` (or `.json`), with the same filters as `GET /quality/history`: `track_id`, `action` (repeatable), `actor_id` (only yourself without `quality.manage`), `outcome`, `verified`, `since`, `until`. CSV columns: `created_at`, `action`, `outcome`, `verified`, `count`, `track_id`, `track_title`, `artist_name`, `audio_file_id`, `actor`, `origin`, `before_codec`, `before_bitrate_kbps`, `before_sample_rate_hz`, `before_bit_depth`, `before_lossless`, `before_tier`, the same six `after_…` columns, and `details`. Cells starting with `=`, `+`, `-`, `@`, a tab or a carriage return are escaped so spreadsheets don't run them. Without `quality.manage`, people are "you", "someone" or "Sonara" and other people's profile changes are left out. Entries never hold paths or signed links.
+
+### Stream information
+
+`GET /api/v1/tracks/{id}/stream-info` also says which file plays and why: `audio_file_id`, `bit_depth` (of what's delivered; null for a lossy delivery), `verified_lossless`, `authenticity`, `fallback` and `fallback_reason` (`preferred_unreachable`: another file of the recording because the preferred one can't be reached; `previous_variant`: the previous streaming variant while the new one is made) and `mode` (the person's playback quality mode). Pass `metered=true` on `/stream` and `/stream-info` when the device is on a metered connection or saving data: the *Automatic* mode then streams Data saver. `GET /api/v1/audio-files/{id}/stream` plays one particular file of a recording (`quality.use` and `library.stream`; a replaced file or a backup copy needs `quality.manage`).
 
 ## Modules and event webhooks
 

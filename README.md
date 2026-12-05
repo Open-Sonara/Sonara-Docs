@@ -9,7 +9,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
 | [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings |
 | [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
-| [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming modes, network-aware routing, stored streaming variants, remote libraries, caching, routing, migrations, replication, tiering, background transfers, integrity, Cloud Usage (prices, billing periods, budgets and alerts), allowances and usage protection, the cloud gateway, and outages |
+| [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming modes, network-aware routing, stored streaming variants, remote libraries, caching, routing, migrations, replication, tiering, background transfers, integrity, Cloud Usage (prices, billing periods, budgets and alerts), allowances and usage protection, the cloud gateway, outages, and backups of replaced audio (backup-only locations, protected copies) |
 | [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
 | [TROUBLESHOOTING.md](TROUBLESHOOTING.md) | Common problems and fixes |
 
@@ -18,15 +18,16 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | Guide | Contents |
 |-------|----------|
 | [VERSIONS.md](VERSIONS.md) | Versions, covers and originals: version types, credits, how recordings are linked, the review queue, missing originals, finding other versions, duplicates and what merges keep |
-| [LISTENING.md](LISTENING.md) | Listening: streaming quality (lossless only, remote connections), buffering the next track, the streaming cache and offline listening in the browser and the browser's storage limits, refused streams; choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, music videos that take over from the song, and splitting a downloaded album or mix into tracks (and putting them in a playlist's place) |
+| [LISTENING.md](LISTENING.md) | Listening: streaming quality (lossless only, remote connections), playback quality modes, the player's quality label, playing another version, comparing versions, buffering the next track, the streaming cache and offline listening in the browser and the browser's storage limits, refused streams; choosing and previewing a song's lyrics, the sync editor, the equalizer (parametric bands, presets, Equalizer APO import), a song's own EQ, music videos that take over from the song, and splitting a downloaded album or mix into tracks (and putting them in a playlist's place) |
 | [COLLECTIONS.md](COLLECTIONS.md) | Sonara Collections: kinds of collection, album completeness and editions, the Discography tab, requirements and the seven measures, monitoring artists and releases, exclusion rules and profiles, missing recordings and getting what's missing (acquisition modes, previews, automatic acquisition, priority), listening modes, the matrix, sharing, history, import and export, missing videos, cleanup, Storage replication, Rewind, smart playlists, notifications and digests, and the administrator's settings |
-| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, collections, approvals, testing, limits, sharing, templates and module nodes) |
+| [QUALITY.md](QUALITY.md) | Sonara Quality: analysis, integrity checks, suspected transcodes and verified lossless, spectrograms, quality profiles (tiers, the official profiles, assignments, your own view), compliance and temporary fallbacks, finding upgrades (claims, verification, masterings, the review queue), monitoring and the search budget, automatic upgrades, replacing files safely, backups of replaced audio (retention, protection, cleanup), rollbacks, playback and streaming variants, Storage optimization, history and exports, comparing versions, Collections, notifications, Rewind and the administrator's settings |
+| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, collections, quality, approvals, testing, limits, sharing, templates and module nodes) |
 
 ## Building on Sonara
 
 | Guide | Contents |
 |-------|----------|
-| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files |
+| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files, quality profile files, quality history exports and stream information |
 | [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers (catalogs for collections included), workflow triggers and actions, storage adapters, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; themes that need modules; publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |

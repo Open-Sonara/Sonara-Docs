@@ -111,6 +111,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `subscriptions` | `default_schedule` (`daily` by default; `hourly`, `every_6_hours`, `every_12_hours`, `weekly`, `manual`, or `custom` with `default_cron`): what new subscriptions start with. Settings → Subscriptions can also apply it to every existing subscription. Editable with `system.manage`. |
 | `discovery` | External discovery: `enabled`, `refresh_hours` (24), `hidden_gem_fans` (50,000), `new_release_days` (30), `originals_enabled`, `originals_per_run` (100), `auto_acquire_quota_gb` (25: the total size of files automatic discovery acquisitions may keep; 0 turns them off), `default_original_mode` and `default_original_overrides` (what people who never chose get), `min_confidence_floor` (0.7: nothing below it is acted on automatically), `max_auto_per_day` (10) and `max_auto_per_week` (40) (caps on each person's automatic requests). Last.fm suggestions use `SONARA_LASTFM_API_KEY`. Editable with `acquisition.manage`. |
 | `collections` | Sonara Collections: on by default, with monitoring, automatic acquisition and automatic monitoring off; catalog request budgets, limits per server and per person, priority weights, preview thresholds, digests, history and monitoring defaults. See [below](#sonara-collections-collections). Editable with `acquisition.manage` (in Collections → Settings). |
+| `quality` | Sonara Quality: scheduled analysis and verification, monitoring for upgrades, automatic upgrades, backup maintenance, automatic cleanup and digests all off; how deep each kind of check goes, the window and limits of background work, the search budget, the default replacement strategy, backup retention, protection and quota, playing another version, notifications and history. Editable with `system.manage`. See [below](#sonara-quality-quality). |
 | `storage`, `storage_cache` | Sonara Storage and the cache of remote files: see [STORAGE.md](STORAGE.md#settings-and-environment) and [Caching](STORAGE.md#caching). Editable with `storage.manage`. |
 | `storage_streaming` | Settings → Storage → Streaming. `local_networks` (CIDRs whose clients count as local, everyone else as remote, at most 64; default `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`, `169.254.0.0/16`, `fe80::/10`; it decides only which copy and quality a listener gets), `variants_enabled` (stored streaming variants, default off), `variant_profiles` (up to 10: `key`, `label`, `codec` `opus`/`aac`/`mp3`, `bitrate_kbps` 32–512, `sample_rate_hz` `44100`/`48000`/`null` for the source's, `channels` 1 or 2, `quality` served (`high`, `standard`, `data_saver` or none; one enabled profile per quality), `location_id` (a general-purpose location, or `null` for `<SONARA_DATA_DIR>/variants`), `enabled`; two ship as examples, "Remote Opus 128" for Standard and "Data saver Opus 64" for Data saver), `variants_on_import` (off), `variants_on_request` (off: keep a variant after an on-demand transcode), `variant_daily_limit` (500). Editable with `storage.manage`. See [STORAGE.md](STORAGE.md#network-aware-routing). |
 | `storage_budget` | Settings → Storage → Cloud Usage → Budget and alerts. Everything is off until set: `billing_cycle_day` (1; 29–31 mean the last day of shorter months; a provider's prices can set their own), `currency` (null), `monthly_allowance` (null) and `provider_allowances` (`{provider id: amount}`, empty): estimated cost allowances per billing period, never a spending cap; `warning_percents` (`[50, 75, 90, 100]`), `emergency_suspend_percent` (null; 50–1,000: suspend cloud playback at that share of an allowance), `max_replication_storage_gb` (null), `max_background_requests` (null, per billing period), `transfer_alerts` and `request_alerts` (empty lists of report-only alerts: `scope` installation/provider/location/user, `scope_id`, `period` day/week/month/billing, `limit_gb` or `limit`, `count_estimated` false), `cache_hit_rate_floor` (null, percent), `cache_hit_rate_days` (7), `cache_hit_rate_min_lookups` (100). Editable with `storage.manage`. See [STORAGE.md](STORAGE.md#budgets-and-alerts). |
@@ -156,6 +157,57 @@ engine's and Sonara Storage's own, never instead of them. See [COLLECTIONS.md](C
 `custom`), `release_types` `["album", "ep"]`, `existing` true, `future` true, `alternatives` false, `videos` false,
 `acquisition_mode` `disabled` (also `suggest`, `wishlist`, `ask`, `auto`), `notify` true. `existing`, `future`,
 `alternatives` and `videos` count only when `mode` is `custom`; the other modes preset them.
+
+### Sonara Quality (`quality`)
+
+Edited in Quality → Settings (people with `system.manage`) or with `PUT /api/v1/settings/quality`. There are no
+environment variables for Quality. Everything that acts on its own is off by default: a server that never uses Quality
+only reads the headers of newly imported files. Turning on `monitoring_enabled`, `auto_upgrade_enabled`,
+`replace_without_backup_allowed`, `backup_maintenance_enabled` or `automatic_cleanup` asks for a confirmation in the
+settings page. See [QUALITY.md](QUALITY.md).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `probe_on_import` | on | Read the technical headers (codec profile, bitrate mode, encoder, a FLAC file's audio checksum) of each imported file. Never a decode. |
+| `analysis_scan_enabled` | off | Analyse the library in the background (every 15 minutes, inside the window). Off: files are analysed only when someone asks, and during upgrades. |
+| `verification_scan_enabled` | off | Verify the library in the background at `verification.library_scan`. |
+| `analyze_non_primary` | on | Scheduled analysis also covers a recording's other files, after the primary ones. |
+| `window_start`, `window_end` | `01:00`, `06:00` | When scheduled analysis and verification may run (HH:MM; the end may be after midnight). Both or neither; `null` for both: any time. Upgrade monitoring isn't limited to the window. |
+| `timezone` | `UTC` | The window's time zone (an IANA name; one Sonara doesn't know counts as UTC). |
+| `max_concurrency` | 1 | Files scheduled scans work on at once (1 to 8). |
+| `max_minutes_per_run`, `max_files_per_run` | 60, 500 | How long, and how many files, one scheduled run may take. |
+| `max_temp_gb` | 5 | Temporary space scheduled scans may use for copies of remote files. |
+| `low_priority` | on | Run the analysis's decoders at a low CPU priority, below playback. |
+| `verification` | see below | How deep each kind of verification goes. |
+| `spectrogram_cache_mb` | 512 | The space for drawn spectrograms (16 MB and up); the least recently used go first. |
+| `monitoring_enabled` | off | Search for upgrades of the recordings on the quality watchlist in the background (hourly, while something is on it), and let shared profiles that look for upgrades add their recordings. |
+| `searches_per_run`, `searches_per_day` | 20, 200 | The upgrade search budget, per pass and per UTC day. Searches people and workflows start count too; 0 a day stops searching. |
+| `search_backoff_hours`, `max_backoff_days` | 24, 30 | After an empty search, how long before the next one; it doubles each time, up to the maximum. |
+| `max_search_attempts` | 10 | How many times a recording is searched before Sonara gives up, unless its profile sets **Searches per recording**. |
+| `auto_upgrade_enabled` | off | Let recordings a manager allowed to upgrade automatically be upgraded without asking, within the shared automatic acquisition limits (`collections.max_auto_acquisitions_*`, `max_concurrent_acquisitions`). |
+| `inbox_candidates_to_review` | off | A file the Inbox quarantines as another quality of a recording you own goes to Quality review (the Inbox item says it's held there). Off: it stays quarantined and is still offered as an upgrade candidate. |
+| `replacement_default` | `replace_with_backup` | What happens to the old file when a profile doesn't choose: `keep_both`, `replace_with_backup`, `replace_after_retention`, `manual_cleanup`, `never_replace`, or `replace_without_backup` (only while allowed). |
+| `replace_without_backup_allowed` | off | Allow profiles to delete the old file without a backup. Off: a backup is kept anyway. |
+| `backup_maintenance_enabled` | off | The daily backup pass: checks backups, announces and marks expiring ones, and runs automatic cleanup. |
+| `backup_retention` | `90d` | How long backups are kept unless a shared profile says otherwise: `7d`, `30d`, `90d`, `1y`, `custom` (`backup_retention_days`), `indefinite`, `keep_latest`, `keep_versions` (`backup_keep_versions`), `preserve_originals` (the first backup of a recording for good, later ones `backup_retention_days`). |
+| `backup_retention_days` | 90 | For `custom` and `preserve_originals` (1 to 36,500). |
+| `backup_keep_versions` | 1 | For `keep_versions` (1 to 100). |
+| `backup_protection` | `protected` | Protected backups can't be deleted before their retention ends except by an administrator, and Storage's deletion, migration and replication skip them. Enforced by Sonara, not by a provider's object lock. `standard`: managers can delete them at any time. |
+| `backup_quota_gb` | 0 | The most space backups may use (0: no separate quota). When it's full, upgrades that need a backup wait. |
+| `backup_verify_interval_days` | 30 | How often the daily pass checks each backup again. |
+| `backup_expiring_notice_days` | 7 | How far ahead managers are told about backups that expire (0 to 365). |
+| `automatic_cleanup` | off | The daily pass deletes expired backups without a preview, at most `cleanup_confirm_over` in a run (needs `backup_maintenance_enabled`). |
+| `cleanup_confirm_over` | 20 | A cleanup of more backups than this needs an administrator, and is the most automatic cleanup deletes in a run. |
+| `alternate_asset_fallback` | on | When every copy of a track's preferred file is unreachable, another file of the recording may play (each person can turn it off for themselves; never in *Original quality only* mode). |
+| `digest_frequency` | `off` | Quality digests: `daily` or `weekly` as the default for people who didn't choose. `off`: no digests for anyone. |
+| `notification_min_severity` | `info` | The default threshold for Quality notifications (`info`, `warning`, `error`). |
+| `history_days` | 0 | How long Quality history is kept: 0 for good, otherwise at least 30 days. |
+
+`verification`: `acquisition` `container` (every download is checked at this level before it's catalogued; a damaged one
+fails), `upgrade_candidate` `full_decode` (a staged upgrade before it may replace anything), `library_scan`
+`partial_decode` (scheduled verification), `restore` `full_decode` (recorded after a rollback, never a reason to refuse
+the original bytes back). Levels: `metadata`, `container`, `partial_decode`, `full_decode`, `checksum`,
+`comprehensive`.
 
 ### The cloud gateway's settings
 
