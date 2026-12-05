@@ -242,10 +242,20 @@ too, so the level stays the same. Watching a video of the same recording counts 
 - A video stored in a bucket that streams directly needs the bucket's CORS set (Settings → Storage → the location →
   Streaming → Bucket CORS); otherwise it plays through Sonara.
 
+## Downloading a video into a playlist
+
+To put one video into one playlist without subscribing to anything, open the playlist and choose **Add from link**
+(next to Share, and on an empty playlist). Paste a YouTube or YouTube Music video link: the playlist is already chosen,
+and the song joins it once the download is in your library. The button is on your own playlists (not smart or synced
+ones) when you may request downloads. It's the same dialog as Downloads → **Add a download**, so the video's source
+has to be authorized unless you're an administrator, and a whole YouTube playlist goes through Imports instead. If
+the video is a whole album or mix, split it as the next section describes.
+
 ## Splitting a download into tracks
 
 When a video you download is a whole album or a DJ mix, Sonara can cut it into its songs. In Downloads → **Add a
-download**, switch on **It's a whole album or mix: split it into tracks**. Two more switches appear:
+download** (or a playlist's **Add from link**), switch on **It's a whole album or mix: split it into tracks**. Two
+more switches appear:
 
 - **The tracks take its place in the playlist** (on by default, shown when you picked a playlist under *Add to
   playlist*): the songs go into that playlist in order, where the recording would be, and no extra playlist is made.
