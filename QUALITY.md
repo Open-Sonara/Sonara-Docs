@@ -782,7 +782,7 @@ templates (automatic quality upgrades, a weekly quality report, safe replacement
 that search spend the same daily search budget; downloads still go through the acquisition engine, and a workflow's
 approval of a download is an automatic download (authorized sources only, within the shared limits). See
 [FLOW.md](FLOW.md#quality). Modules (`library:read`) and the event webhooks of people with `quality.use` receive the
-twenty `quality.*` events ([MODULES.md](MODULES.md#events-hooks)).
+twenty `quality.*` events ([MODULES.md](MODULES.md#hooks)).
 
 ## For administrators
 
