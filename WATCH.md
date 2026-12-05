@@ -194,11 +194,12 @@ run would do before you turn it on.
 reference however many people watch it, and it's checked once. What you see from a check is filtered by your own
 settings and content restrictions.
 
-**The monitoring pass** runs every 10 minutes while monitoring is on. It takes the references that are due, most
-important first (artists batched detection found something for, then explicit monitoring), and checks each on its own:
-one that fails never stops the others, and work a stopped worker left is picked up again after 30 minutes. One check
-stores at most 50 new release groups (the rest on the next one). Monitoring targets are checked by their own pass,
-also every 10 minutes.
+**The monitoring pass** runs every 10 minutes while monitoring is on. It takes up to 25 artists that are due (those
+batched detection found something for first, then the longest due) and checks each on its own: one that fails never
+stops the others, and work a stopped worker left is picked up again after 30 minutes. Within a pass, artists whose
+monitoring profile has a higher **refresh priority** go first (the highest among the people monitoring the artist), so
+when the request budget runs out they've been checked. One check stores at most 50 new release groups (the rest on the
+next one). Monitoring targets are checked by their own pass, also every 10 minutes, ordered by their own priority.
 
 **When an artist or release is due again** depends on what's happening:
 
@@ -257,7 +258,8 @@ Each date also says how sure it is:
   official announcement.
 - **Unconfirmed**: only a feed or a module announced it.
 - **Conflicting**: sources give dates that can't both be true. Both stay in the date history.
-- **Official** is kept for a date set by hand, which Sonara has no way to do yet.
+- **Official** is reserved in the API for a date set by hand, which Sonara has no way to do yet. Flow's conditions
+  don't offer it.
 
 "Confirmed" in filters means a day date from a catalog. Release days start at midnight UTC unless a source states the
 release's time zone; "today" and "this week" are in your own time zone (your preferences; UTC when unset).
@@ -279,8 +281,8 @@ it is worked out for you and never stored on the shared release.
 | Available | Out, and a catalog lists its whole tracklist (a month or year date counts as out once its period began) |
 | Cancelled, Withdrawn | Every edition was cancelled or withdrawn |
 
-The states *unavailable* and *archived* exist in the API for releases that leave the catalogs, but nothing sets them
-yet. A more precise date inside the old period (May, then 15 May) is a refinement, not a delay. A date passing makes a
+The states *unavailable* and *archived* are reserved in the API for releases that leave the catalogs, but nothing sets
+them yet, and Flow's conditions don't offer them. A more precise date inside the old period (May, then 15 May) is a refinement, not a delay. A date passing makes a
 release *released*, which isn't the same as available to download: getting it still means searching the authorized
 sources. Cancelled and withdrawn releases keep their history and never touch music you have.
 
@@ -298,9 +300,10 @@ library · 4 released so far", and its tracklist marks each track owned, out, st
 
 **Availability by region** on a release's page lists the regions catalogs gave release events for (ISO country codes,
 plus worldwide and Europe), as available, pre-order, scheduled or unavailable, with the date and the editions. Your
-regions (Watch → Settings → Your preferences, most important first) come first. A region no catalog mentioned isn't
-listed: unknown is never shown as unavailable. A catalog listing in a region never makes something downloadable.
-Your regions don't change which date a release shows.
+regions come first: those of the monitoring profile that applies to the release (your monitor of it, else your follow
+of its artist, else your default profile), then those in Watch → Settings → Your preferences, most important first. A
+region no catalog mentioned isn't listed: unknown is never shown as unavailable. A catalog listing in a region never
+makes something downloadable. Regions only order this list: they don't change which date a release shows.
 
 ### History and sources
 
@@ -318,7 +321,7 @@ the same thing shares one check of it, and each person gets what their own filte
 |------|-------|-----------------|---------|
 | Composition | Monitored compositions | New covers, remixes, nightcore, daycore, acoustic, instrumental, live, slowed, sped-up, alternate mix, remaster and re-recording versions of a song, on every recording service set up. Each result is checked like reverse discovery: the same song, says it's that version, names the original artist, and a length that fits a speed change. A version already in the library is never offered | Weekly |
 | Label | Labels, credits and feeds | A record label's new releases on MusicBrainz, by release type and from a date (a new target looks 90 days back) | Daily |
-| Credit role | Labels, credits and feeds | An artist's appearances on other artists' releases in the roles you choose (featured, remixer, producer, composer, lyricist, writer, performer, vocalist, instrumentalist, arranger, conductor, mixer, engineer: at least one, roles are opt-in). Collaborators are proposed in the Inbox, never followed for you; compilations are kept apart. The first check offers only what's dated within 60 days | Weekly |
+| Credit role | Labels, credits and feeds | An artist's appearances on other artists' releases in the roles you choose (featured, remixer, producer, composer, lyricist, writer, performer, vocalist, instrumentalist, arranger, conductor, mixer, engineer: at least one, roles are opt-in). A profile with collaboration roles narrows which of them are proposed. Collaborators are proposed in the Inbox, never followed for you; compilations are kept apart. The first check offers only what's dated within 60 days | Weekly |
 | Discovery search | Discovery searches | A saved search on MusicBrainz or Deezer by genre, tag, label or version type (with release type, dates and country on MusicBrainz). It offers at most 25 results it hasn't offered before (the first run only recent ones) and never the whole catalog. Searching by composer isn't possible: watch a composition instead | At most daily |
 | Feed | Labels, credits and feeds | A label's or artist's RSS or Atom feed, optionally only posts with one of up to 10 words. Posts become unconfirmed announcements; the first fetch offers only the last 14 days | Every 6 hours |
 | Channel | Music videos | A YouTube channel's new uploads (see [Music videos and channels](#music-videos-and-channels)) | Every 6 hours |
@@ -460,8 +463,14 @@ The administrator's limits apply last. Profiles that need review, and profiles y
   [Music videos and channels](#music-videos-and-channels)).
 - **What to do with external playlists** you subscribe to (see [External playlists](#external-playlists)).
 - **Which Watch notifications** to send for what it applies to.
-- Collaboration roles, regions and a refresh priority, which are kept with the profile and shown in the settings that
-  apply, but don't change what Sonara does yet (a target's own priority does order checks).
+- **Collaborations to propose:** credit targets that use the profile propose only these roles (in the Discovery Inbox,
+  notifications and workflows); none chosen keeps every role the target watches. The target's **Matches** list still
+  shows everything its own roles found.
+- **Refresh priority** (−100 to 100): among the artists a monitoring pass takes, those whose profile ranks higher are
+  checked first (see [How checking works](#how-checking-works)). Labels, searches and other targets use their own
+  priority.
+- **Regions:** listed first in a release's availability by region, before the regions in your preferences (see
+  [Regions](#regions)).
 
 Watch's names for existing settings are accepted too (`version_types` for versions, `version_confidence` for the
 minimum confidence, `max_versions` for versions per song).
@@ -477,7 +486,7 @@ else's storage location or a quality profile you can't use).
 | Discography Collector | New and newly found older albums, EPs and singles; acquisitions wait for your approval |
 | Nightcore Enthusiast | Covers and nightcore versions of the songs you choose and their missing originals, at most two versions a song; only suggested |
 | Music Video Collector | Official music videos of the artists you follow, acquired from authorized sources where the server and your permissions allow (otherwise wishlisted); the audio is only suggested |
-| Independent Music Explorer | New releases of the artists you apply it to, shown to you, nothing acquired automatically. It names featured and remixer appearances, which don't change anything yet: watch an artist's credits with a credit target |
+| Independent Music Explorer | New releases of the artists you apply it to, shown to you, nothing acquired automatically. Credit targets that use it propose only featured and remixer appearances: add a credit target for an artist to watch the records they're featured on or remix |
 | Minimal Storage Listener | Studio albums only, notified, never acquired automatically; within 5 GB, efficient formats (Sonara Quality's Storage Efficient), no extra editions, remasters or duplicate copies |
 | Hybrid Cloud Listener | Eligible releases go to your wishlist; originals stay local and Sonara Storage's replication makes cloud copies and streaming variants (Sonara Quality's Hybrid Cloud) |
 | Album Collector, Completionist | The two Collections profiles, unchanged |
@@ -754,6 +763,7 @@ can be added until there's room.
 - **Monitoring producers and songwriters at scale.** Credit targets work one artist at a time, at most 10 per person.
 - **Release dates for music videos.** Videos are dated by when Sonara found them.
 - **Popularity ranking.** Relevance never uses it.
-- **Languages** in Watch → Settings → Your preferences are kept, but nothing uses them yet. Nor do a monitoring
-  profile's collaboration roles, regions and refresh priority.
-- **Dates set by hand.** The *official* confidence exists for them, but there's no way to set a release's date yet.
+- **Languages.** Nothing used them, so the field was removed from Watch → Settings → Your preferences; languages saved
+  before stay readable through the API.
+- **Dates set by hand.** The *official* confidence is reserved for them, but there's no way to set a release's date
+  yet.

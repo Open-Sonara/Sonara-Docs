@@ -326,18 +326,19 @@ versions and missing originals, the preferred edition and language, bonus tracks
 the acquisition mode, storage preferences, budgets, the refresh interval, notifications and exclusion rules. Its values
 can't go beyond the server's limits. Today Sonara acts on its monitoring settings (mode, release types, the four
 toggles, acquisition mode, notifications, refresh interval), its quality wishes (for the quality measure), its
-bonus-track and language choices and exclusion rules, its storage budget and its automatic acquisitions per week. Its other settings (preferred edition,
-deluxe editions, excluded release types, versions and missing originals, versions per song, minimum match confidence,
-storage preferences and its own event choices) are kept with the profile and travel in its file,
-but don't change what Sonara does yet. Its **Quality profile** chooses a [Sonara Quality](QUALITY.md) profile that judges
+bonus-track and language choices and exclusion rules, its storage budget and its automatic acquisitions per week. Its
+event choices apply to Watch's notifications only (see [Notifications and digests](#notifications-and-digests)). Its
+other settings (preferred edition, deluxe editions, excluded release types, versions and missing originals, versions
+per song, minimum match confidence and storage preferences) are kept with the profile and travel in its file, but
+don't change what Sonara does yet. Its **Quality profile** chooses a [Sonara Quality](QUALITY.md) profile that judges
 the quality measure and drives upgrade requests, and **Prefer verified lossless recordings** counts only files Sonara
 Quality verified as lossless; the official collection profiles name a quality profile (Flexible Audiophile: Flexible
 Audiophile, Minimal Storage Listener: Storage Efficient, Hybrid Cloud Listener: Hybrid Cloud).
 
 A profile can also hold Watch's settings: what to do with each kind of discovery (acquire automatically, ask for
 approval, add to the wishlist, notify only or ignore), reminders and their days, a music video policy and the kinds of
-video wanted, what to do with external playlists, and which Watch notifications to send. They're described in
-[WATCH.md](WATCH.md#monitoring-profiles).
+video wanted, what to do with external playlists, which Watch notifications to send, the collaborations its credit
+targets propose, a refresh priority and regions. They're described in [WATCH.md](WATCH.md#monitoring-profiles).
 
 **Export and import.** **Export** saves a profile as a file with none of your server's ids (storage locations, artists,
 releases) and never any credentials. Importing a file, or using a `collection_profile` template from the registry,
@@ -636,19 +637,22 @@ Collections notifications have their own category. In Collections â†’ Settings â
   found, recordings acquired, acquisitions that failed, albums and collections completed, cloud replications), opens
   the Collections center, and isn't sent when nothing happened. Only the notifications a digest counts wait for it;
   every other Collections notification arrives right away.
-- **What to be told about:** new releases of artists you monitor, upcoming releases announced, missing recordings found,
-  acquisitions waiting for approval, recordings acquired, acquisitions that failed, albums completed, collections
-  completed, collections that need your review, storage or acquisition limits reached, cloud replication completed,
-  artists monitored automatically, monitoring paused, and catalog services unavailable.
+- **What to be told about:** new editions of releases you monitor, missing recordings found, acquisitions waiting for
+  approval, recordings acquired, acquisitions that failed, albums completed, collections completed, collections that
+  need your review, storage or acquisition limits reached, cloud replication completed, artists monitored
+  automatically, monitoring paused, and catalog services unavailable. A line below them links to Watch's notification
+  settings for news about new and upcoming releases.
 
 **Release news is in Watch.** Since Sonara Watch, a new or announced release of an artist you monitor is a Watch
 notification, in Watch's own category, with Watch's choices and Watch's digest ("Watch today", "Watch this week"); see
 [WATCH.md](WATCH.md#notifications-and-the-watch-digest). The Collections digest no longer counts new and upcoming
 releases, artists monitored automatically, paused monitoring or unavailable catalog services: the Collections
-notifications about the last three arrive right away. Here, "New releases of artists you monitor" still covers new
-editions of a release, and "Upcoming releases announced" no longer changes anything for you (in a profile, either one
-turned off still silences Watch's release announcements for what the profile applies to). When Watch arrived, your Collections frequency was copied to Watch, a muted Collections
-category muted Watch too, and notification webhooks that passed on Collections notifications pass on Watch's too.
+notifications about the last three arrive right away. "Upcoming releases announced" left your own choices here (a
+choice saved before is kept and ignored). A collection profile keeps all fourteen choices, including "New releases of
+artists you monitor" and "Upcoming releases announced": turning either off there still silences Watch's release
+announcements for what the profile applies to. When Watch arrived, your Collections frequency was copied to Watch, a
+muted Collections category muted Watch too, and notification webhooks that passed on Collections notifications pass on
+Watch's too.
 
 Some notifications always arrive right away, whatever the frequency: a collection shared with you, a milestone, an
 automatic acquisition limit reached, and a workflow's collection report. When the administrator turns digests off for

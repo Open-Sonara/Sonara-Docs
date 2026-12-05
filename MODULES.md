@@ -686,7 +686,7 @@ Up to 10 kinds per module. A kind is offered while the module is enabled and an 
 A WatchItem is `{ id, kind, title, artist?, release_title?, release_date?, published_at?, musicbrainz_artist_id?, musicbrainz_release_group_id?, isrc?, url?, confidence? }`:
 - `kind` is `release`, `recording`, `video`, `announcement` or `event`; `id` (up to 200 characters) and `title` are required. The same `id` is never recorded twice for a target reference.
 - `release_date` is `YYYY`, `YYYY-MM` or `YYYY-MM-DD`; `published_at` an ISO 8601 date or time; MusicBrainz ids must be UUIDs and `isrc` a valid ISRC; `confidence` is 0–1. Malformed values are dropped, items without a kind, id or title are skipped, and at most 25 items are kept per check.
-- Text is kept as plain text: markup is removed, lengths are capped, and anything that looks like an address is removed from titles and names. `url` (`https` only) is never fetched, followed or kept. Nothing in an item is run.
+- Text is kept as plain text: markup is removed, lengths are capped, and anything that looks like an address is removed from titles and names. `url`, when given, must be `https`; Sonara checks it, then neither keeps nor shows it, and never fetches or follows it. Nothing in an item is run.
 
 **What Sonara makes of it.** Everything a module says is recorded as *unconfirmed*:
 - a `release` names a release in the catalog only when `musicbrainz_release_group_id` is one the catalog already has (a search match in the Inbox);
