@@ -284,7 +284,7 @@ synchronization:
 | Last.fm Historical Merge | Last.fm or ListenBrainz | Reference only | History, favorites | Held back |
 | Lidarr Collection Migration | Lidarr | Zero-copy | Library, metadata (fill in what's missing), monitoring, collections, quality preferences, audio files | Offered for approval afterwards |
 | Hybrid Cloud Migration | Folder, playlist files, Plex, Subsonic, Jellyfin, Emby | Zero-copy | Storage, library, metadata, artwork, playlists, favorites, audio files; cloud replication is a follow-up you approve | Held back |
-| Portable Sonara Export | Sonara bundle | Reference only | Playlists, smart playlists, favorites, ratings, follows, play counts, history, wishlist, collections, monitoring, preferences | Held back |
+| Portable Sonara Export | Sonara bundle | Reference only | Playlists, smart playlists, favorites, ratings, follows, play counts, history, collections, monitoring, preferences | Held back |
 
 A template is a `.sonara-migration-plan.json` file; Sonara refuses one that holds secrets, addresses, paths or ids, or
 an automation policy other than holding back.
