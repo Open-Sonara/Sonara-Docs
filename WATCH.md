@@ -174,6 +174,12 @@ removing anything; **Resume** starts them again. When an administrator lowers a 
 newest artists, releases or targets beyond it are paused and resume by themselves when there's room. A pause you chose
 never ends by itself.
 
+**Follows and monitoring from another app.** Followed artists imported with [Sonara Migration](MIGRATION.md) keep the
+date you followed them and never turn monitoring on. Imported monitoring (from Lidarr or a Sonara bundle) arrives
+paused, with the reason *imported*, until you start it from the migration's **Imported monitoring** panel, which
+spreads the first checks within the catalog budget. Until a migration's follow-up automation is reviewed (on its page), the
+favorites and follows it imported don't enroll anything in Collections or download music videos.
+
 **Checking now.** **Check now** refreshes an artist, release or target within the catalog budget. Something checked
 minutes ago isn't asked again.
 

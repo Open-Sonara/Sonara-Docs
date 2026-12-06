@@ -7,7 +7,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | Guide | Contents |
 |-------|----------|
 | [INSTALLATION.md](INSTALLATION.md) | Docker, NAS platforms, reverse proxies, updates |
-| [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings (Collections, Watch and Quality included) |
+| [CONFIGURATION.md](CONFIGURATION.md) | Environment variables and server settings (Collections, Watch, Quality and Migration included) |
 | [BACKUPS.md](BACKUPS.md) | Backups, restores and what they contain |
 | [STORAGE.md](STORAGE.md) | Sonara Storage: local disks, SMB and NFS shares, S3-compatible services (AWS, R2, B2, Wasabi, MinIO, Garage, Google Cloud Storage) and module adapters; credentials, streaming modes, network-aware routing, stored streaming variants, remote libraries, caching, routing, migrations, replication, tiering, background transfers, integrity, Cloud Usage (prices, billing periods, budgets and alerts), allowances and usage protection, the cloud gateway, outages, and backups of replaced audio (backup-only locations, protected copies) |
 | [DEMO.md](DEMO.md) | Running a public demo: temporary guest accounts and what they can't do |
@@ -22,14 +22,15 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [COLLECTIONS.md](COLLECTIONS.md) | Sonara Collections: kinds of collection, album completeness and editions, the Discography tab, requirements and the seven measures, monitoring artists and releases (and what moved to Watch), exclusion rules and profiles, missing recordings and getting what's missing (acquisition modes, previews, automatic acquisition, priority), listening modes, the matrix, sharing, history, import and export, missing videos, cleanup, Storage replication, Rewind, smart playlists, notifications and digests, and the administrator's settings |
 | [WATCH.md](WATCH.md) | Sonara Watch: following and monitoring artists, any release and other targets (labels, songs' new versions, credits, feeds, YouTube channels, discovery searches, module kinds), how checking works (the adaptive schedule, batched detection, budgets, failures, provider status), release dates with their precision and confidence, lifecycles, release day and progressive completion, upcoming releases and the release calendar, reminders, Watch notifications and digests, calendar feeds, monitoring profiles and the official ones, Release Radar, generated playlists, the Discovery Inbox, music videos and channels, external playlists, activity, your data, Rewind and the administrator's settings |
 | [QUALITY.md](QUALITY.md) | Sonara Quality: analysis, integrity checks, suspected transcodes and verified lossless, spectrograms, quality profiles (tiers, the official profiles, assignments, your own view), compliance and temporary fallbacks, finding upgrades (claims, verification, masterings, the review queue), monitoring and the search budget, automatic upgrades, replacing files safely, backups of replaced audio (retention, protection, cleanup), rollbacks, playback and streaming variants, Storage optimization, history and exports, comparing versions, Collections, notifications, Rewind and the administrator's settings |
-| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, collections, quality, watch, approvals, testing, limits, sharing, templates and module nodes) |
+| [MIGRATION.md](MIGRATION.md) | Sonara Migration: bringing playlists, likes, ratings, follows, listening history and whole servers into Sonara from exports, streaming accounts, ListenBrainz and Last.fm, Subsonic and Navidrome, Plex, Jellyfin, Emby, Lidarr, folders, storage buckets and Sonara bundles (and the platforms Sonara can't read); connecting sources, the Migration center and the wizard, plan templates, categories, matching, metadata, automations while importing, previews and approval, jobs, the review queue, imported listening history, accounts and claim invitations, path mappings and what happens to files, synchronization and cutover, rollback, reports, exports and bundles, credentials and the administrator's settings |
+| [FLOW.md](FLOW.md) | Sonara Flow: automating Sonara with workflows (triggers, conditions, actions, storage, bandwidth and costs, collections, quality, watch, migration, approvals, testing, limits, sharing, templates and module nodes) |
 
 ## Building on Sonara
 
 | Guide | Contents |
 |-------|----------|
-| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files, quality profile files, quality history exports and stream information, Sonara Watch's routes, calendar feeds (ICS) and data export |
-| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers (catalogs for collections and Sonara Watch's monitoring targets included), workflow triggers and actions, storage adapters, the registry |
+| [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files, quality profile files, quality history exports and stream information, Sonara Watch's routes, calendar feeds (ICS) and data export, Sonara Migration's routes, export files, bundles and migration plan files |
+| [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers (catalogs for collections and Sonara Watch's monitoring targets included), workflow triggers and actions, storage adapters, migration adapters, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; themes that need modules; publishing a community theme |
 | [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, and the versioning and deprecation policy |
 
@@ -46,7 +47,7 @@ These change in the same commits as the code, so they stay in the Sonara reposit
 - [Sonara-SDK](https://github.com/Open-Sonara/Sonara-SDK): the Python and TypeScript SDKs.
 - [Sonara-Modules](https://github.com/Open-Sonara/Sonara-Modules): the official modules.
 - [Sonara-Registry](https://github.com/Open-Sonara/Sonara-Registry): the registry of modules, themes and templates.
-- [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates): the official workflow templates.
+- [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates): the official workflow and migration plan templates.
 
 ## Contributing
 

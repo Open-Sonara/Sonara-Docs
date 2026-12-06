@@ -5,6 +5,10 @@ player does when a stream is refused; then how to choose and fix a song's lyrics
 without stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
 player's files). The last section covers splitting a downloaded album or mix into its songs.
 
+Listening history brought in from other services (Spotify, Apple Music, YouTube Music, Last.fm, ListenBrainz, Plex and
+others) is kept apart from your plays in Sonara: see [Imported listening history](MIGRATION.md#imported-listening-history)
+for what it counts toward and Settings → Privacy → **Imported listening history** for choosing.
+
 - [Streaming quality](#streaming-quality)
 - [Playback quality mode](#playback-quality-mode)
 - [The player's quality label](#the-players-quality-label)

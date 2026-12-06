@@ -20,6 +20,7 @@ Sonara has two kinds of configuration:
 | `TZ` | `Etc/UTC` | Time zone (used for schedules such as the maintenance hour). |
 | `SONARA_GATEWAY_TRUSTED_PROXIES` | `private_ranges` | Proxies the gateway trusts for `X-Forwarded-*` (Caddy syntax: CIDRs or `private_ranges`). |
 | `SONARA_MAX_UPLOAD_SIZE` | `200MB` | Maximum request body size through the gateway. Raise it (e.g. `2GB`) to upload larger music videos; the `videos.max_upload_mb` setting applies too. |
+| `SONARA_MIGRATION_MAX_UPLOAD_SIZE` | `2GB` | Largest export file the gateway lets through to [Sonara Migration](MIGRATION.md)'s upload (`/api/v1/migration/uploads` only; every other request keeps `SONARA_MAX_UPLOAD_SIZE`). Sonara's own cap is the `migration.max_upload_mb` setting (2048 MB by default): keep this at least as large. |
 | `SONARA_CSP_MEDIA_ORIGINS` | — | Optional extra origins (space-separated) the browser may load audio and video from, added to the pages' Content Security Policy by the web and gateway containers. Not needed for direct streaming from storage locations: the web server adds the addresses of locations set to direct or automatic streaming by itself (it asks the API at `SONARA_API_URL`, `http://api:8000` in `docker-compose.yml`). Use it when the web container can't reach the API that way, or for a reverse proxy of your own in front of a bucket. Cloud gateways set up on enabled locations are added the same way. See [STORAGE.md](STORAGE.md#streaming-modes). |
 
 ### Server (`SONARA_*`, read by api / worker / scheduler)
@@ -113,6 +114,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `collections` | Sonara Collections: on by default, with monitoring, automatic acquisition and automatic monitoring off; catalog request budgets, limits per server and per person, priority weights, preview thresholds, digests, history and monitoring defaults. See [below](#sonara-collections-collections). Editable with `acquisition.manage` (in Collections → Settings). |
 | `watch` | Sonara Watch: batched detection (on, but it asks only while someone monitors an artist), the adaptive refresh schedule, daily request limits per catalog service, retries after a release, limits per person, YouTube channel feeds and calendar feeds (both allowed), reminder days, Release Radar defaults, the Watch digest (daily) and retention. Monitoring itself and the catalog request budget stay in `collections`. Editable with `acquisition.manage` (in Watch → Settings). See [below](#sonara-watch-watch). |
 | `quality` | Sonara Quality: scheduled analysis and verification, monitoring for upgrades, automatic upgrades, backup maintenance, automatic cleanup and digests all off; how deep each kind of check goes, the window and limits of background work, the search budget, the default replacement strategy, backup retention, protection and quota, playing another version, notifications and history. Editable with `system.manage`. See [below](#sonara-quality-quality). |
+| `migration` | Sonara Migration: server sources may reach the local network but not this machine, the largest upload (2048 MB) and how long uploads (72 hours) and temporary files (24 hours) are kept, two migrations at once, the default automation policy (hold back), the duplicate tolerance for imported plays (60 seconds), the batch size (1,000), and whether server credentials are kept for later synchronizations (off). Editable with `migration.manage` (in Migration → Settings). See [below](#sonara-migration-migration). |
 | `storage`, `storage_cache` | Sonara Storage and the cache of remote files: see [STORAGE.md](STORAGE.md#settings-and-environment) and [Caching](STORAGE.md#caching). Editable with `storage.manage`. |
 | `storage_streaming` | Settings → Storage → Streaming. `local_networks` (CIDRs whose clients count as local, everyone else as remote, at most 64; default `127.0.0.0/8`, `::1/128`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `fc00::/7`, `169.254.0.0/16`, `fe80::/10`; it decides only which copy and quality a listener gets), `variants_enabled` (stored streaming variants, default off), `variant_profiles` (up to 10: `key`, `label`, `codec` `opus`/`aac`/`mp3`, `bitrate_kbps` 32–512, `sample_rate_hz` `44100`/`48000`/`null` for the source's, `channels` 1 or 2, `quality` served (`high`, `standard`, `data_saver` or none; one enabled profile per quality), `location_id` (a general-purpose location, or `null` for `<SONARA_DATA_DIR>/variants`), `enabled`; two ship as examples, "Remote Opus 128" for Standard and "Data saver Opus 64" for Data saver), `variants_on_import` (off), `variants_on_request` (off: keep a variant after an on-demand transcode), `variant_daily_limit` (500). Editable with `storage.manage`. See [STORAGE.md](STORAGE.md#network-aware-routing). |
 | `storage_budget` | Settings → Storage → Cloud Usage → Budget and alerts. Everything is off until set: `billing_cycle_day` (1; 29–31 mean the last day of shorter months; a provider's prices can set their own), `currency` (null), `monthly_allowance` (null) and `provider_allowances` (`{provider id: amount}`, empty): estimated cost allowances per billing period, never a spending cap; `warning_percents` (`[50, 75, 90, 100]`), `emergency_suspend_percent` (null; 50–1,000: suspend cloud playback at that share of an allowance), `max_replication_storage_gb` (null), `max_background_requests` (null, per billing period), `transfer_alerts` and `request_alerts` (empty lists of report-only alerts: `scope` installation/provider/location/user, `scope_id`, `period` day/week/month/billing, `limit_gb` or `limit`, `count_estimated` false), `cache_hit_rate_floor` (null, percent), `cache_hit_rate_days` (7), `cache_hit_rate_min_lookups` (100). Editable with `storage.manage`. See [STORAGE.md](STORAGE.md#budgets-and-alerts). |
@@ -261,6 +263,26 @@ fails), `upgrade_candidate` `full_decode` (a staged upgrade before it may replac
 `partial_decode` (scheduled verification), `restore` `full_decode` (recorded after a rollback, never a reason to refuse
 the original bytes back). Levels: `metadata`, `container`, `partial_decode`, `full_decode`, `checksum`,
 `comprehensive`.
+
+### Sonara Migration (`migration`)
+
+Edited in Migration → Settings (people with `migration.manage`) or with `PUT /api/v1/settings/migration`. Apart from
+the gateway's `SONARA_MIGRATION_MAX_UPLOAD_SIZE` there are no environment variables for Migration; bandwidth, transfer
+windows and budgets for copies are Sonara Storage's (`storage_background`, `storage_budget`). See
+[MIGRATION.md](MIGRATION.md).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `allow_private_networks` | on | Server sources (administrators only) may reach private network addresses, such as a Navidrome, Plex or Jellyfin on your network. Personal sources only ever reach public addresses. |
+| `allow_loopback` | off | Server sources may reach this machine itself (`localhost`). |
+| `max_upload_mb` | 2048 | The largest export file one upload may be, in MB (1 to 65,536). The gateway's `SONARA_MIGRATION_MAX_UPLOAD_SIZE` must let it through. |
+| `upload_retention_hours` | 72 | Hours an upload is kept, unless a job in progress still reads it (1 to 2,160). |
+| `max_concurrent_jobs` | 2 | Migration jobs that run at once; others wait for resources (1 to 16). |
+| `default_automation_policy` | `suppress` | What a new plan starts with: `suppress` (nothing reacts to imported data) or `defer` (events workflows would react to are kept for a follow-up review). |
+| `history_dedupe_seconds` | 60 | Imported plays of the same recording from different sources (or played in Sonara) within this many seconds are the same play (0 to 3,600). A plan can set its own. |
+| `batch_size` | 1000 | Records handled per batch, each its own transaction and checkpoint (50 to 1,000). |
+| `keep_credentials_default` | off | Keep a server source's password for later synchronizations when the person connecting it doesn't choose. Off: passwords are deleted when the migration that used them finishes. API keys and tokens are kept either way unless the person chooses otherwise. |
+| `temp_retention_hours` | 24 | Hours temporary files under `<data>/migration/tmp` are kept (1 to 720). |
 
 ### The cloud gateway's settings
 

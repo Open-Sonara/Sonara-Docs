@@ -96,6 +96,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `automation` | Workflow triggers and actions for Sonara Flow (see [Automation](#automation-sonara-flow)). |
 | `storage` | Storage adapters: places Sonara can keep media in (see [Storage adapters](#storage-adapters)). |
 | `watch_targets` | Kinds of monitoring targets for Sonara Watch that the module checks (see [Sonara Watch](#sonara-watch)). |
+| `migration_adapters` | Sources Sonara Migration can read through the module (see [Migration adapters](#migration-adapters)). |
 
 ### Capabilities
 
@@ -112,6 +113,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `notification_integration` | Events: `notification.created` (`notifications:read`) |
 | `ui_extension`, `theme` | Declarative interface extensions and theme colors |
 | `storage_integration` | Storage adapters (`storage` section, `storage:adapter`): Sonara lists, reads, writes, copies and deletes media through the module, and streams it through Sonara (see [Storage adapters](#storage-adapters)) |
+| `migration_integration` | Migration adapters (`migration_adapters` section, `migration:adapter`): Sonara Migration reads a source's records through the module's signed migration calls, one way into Sonara (see [Migration adapters](#migration-adapters)) |
 | `authentication_integration` | Not available: modules can't sign people in |
 
 ### Permissions
@@ -138,6 +140,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `automation:triggers` | Start workflows with its own events (the triggers in its manifest); events about a person only reach that person's workflows, and only when they share their activity with modules | none; `automation:events` (only modules' keys have this scope) |
 | `automation:actions` | Be called by workflows as a step, with the step's settings; Sonara only calls an action for workflows whose owner holds the permission it declares | none |
 | `storage:adapter` | Act as a storage adapter: Sonara keeps media on the module's storage service and sends the storage location's settings, credentials included, with each storage call | none |
+| `migration:adapter` | Act as a migration adapter (the manifest's `migration_adapters`): Sonara Migration sends a migration source's settings, credentials included, with each migration call and imports the records it returns, one way into Sonara, after a person approved a preview | none |
 | `watch:targets` | Add its own kinds of monitoring targets to Sonara Watch (the manifest's `watch_targets`): Sonara sends a target's settings, never who watches it, to the module's `watch_check` operation within Watch's request budget, and keeps what comes back as plain text | none |
 
 **The service account:**
@@ -197,6 +200,7 @@ if not hmac.compare_digest(expected, request.headers["X-Sonara-Signature"]) or a
 | `POST /sonara/v1/recognition/identify` | Recognition | See [Recognition](#recognition) |
 | `POST /sonara/v1/automation/actions/<id>` | A workflow reaches one of the module's actions | `{ outputs, would? }` or `{ error: { code, message, retry } }`; see [Automation](#automation-sonara-flow) |
 | `POST /sonara/v1/storage/<key>/<operation>`, `PUT /sonara/v1/storage/<key>/objects` | Sonara uses a storage location on one of the module's adapters | See [Storage adapters](#storage-adapters) |
+| `POST /sonara/v1/migration/<key>/<operation>` | Sonara Migration tests or reads a source of one of the module's migration adapters | See [Migration adapters](#migration-adapters) |
 
 **Connection details:**
 - If the module couldn't be reached (or refused the activation) when it was enabled, an administrator can copy the connection details from the module page into its environment (`GET /api/v1/modules/{id}/connection`). Viewing them is recorded in the audit log.
@@ -334,8 +338,24 @@ The hook body:
 | `watch.release_due` | person | `library:read` | `release_group_id`, `reminder_id`, `title`, `artist_id`, `release_date` (release day where the person is) |
 | `watch.discovery_matched` | person | `library:read` | `target_id`, `target_kind`, `item_key`, `release_group_id`, `external_recording_id`, `music_video_id`, `title`, `confidence` |
 | `watch.playlist_changed` | person | `library:read` | `subscription_id`, `playlist_id`, `sync_run_id`, `added`, `removed`, `reordered`, `newly_available`, `metadata_changed`, `replaced`, `available?` |
+| `migration.created` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `plan_id` |
+| `migration.preview_completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `records`, `matched`, `unmatched`, `conflicts`, `unsupported`, `destructive`, `expires_at` |
+| `migration.approved` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `approved_by_id`, `automation_policy` |
+| `migration.started` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind` |
+| `migration.stage_completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `category`, `stage`, `state`, `imported`, `matched`, `skipped`, `failed`, `review` |
+| `migration.records_imported` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `category`, `stage`, `count`, `imported`, `matched`, `skipped`, `failed` (one per batch) |
+| `migration.match_required` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `review_items` |
+| `migration.paused` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `reason` (`person`, or what the job now waits for, such as `storage`, `window`, `source` or `resources`; once per new wait) |
+| `migration.resumed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind` |
+| `migration.quota_reached` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `quota` (`quota` or `budget`) |
+| `migration.completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `imported`, `matched`, `skipped`, `duplicates_prevented` |
+| `migration.partially_completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `imported`, `matched`, `skipped`, `failed`, `review` |
+| `migration.failed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `step`, `error` |
+| `migration.rollback_started` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `rollback_of_id` |
+| `migration.rollback_completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `rollback_of_id`, `removed`, `restored`, `kept`, `review` |
+| `migration.sync_completed` | person | `library:read` | `migration_job_id`, `migration_source_id`, `adapter`, `kind`, `imported`, `updated`, `removed_at_source` |
 
-Person-scoped events carry `user_id`. The fifteen `watch.*` events came with [Sonara Watch](WATCH.md) (Sonara 1.9.0) and
+Person-scoped events carry `user_id`. The sixteen `migration.*` events came with [Sonara Migration](MIGRATION.md) (Sonara 1.10.0) and are workflow triggers too. They're about the person who owns the migration job: they reach that person's webhooks and workflows (and system workflows), and modules only for people who share their activity with modules. One is sent per job step, never per record (`migration.records_imported` once per batch); every payload starts with `migration_job_id`, `migration_source_id`, `adapter` and `kind` (`import`, `sync`, `rollback`), and never holds credentials, addresses, paths, tokens or listening details. Exports send none of them. Events a migration causes (a playlist created, a favorite added) carry `migration: { job_id, historical, bulk }` in `payload` and on the envelope, and reach modules and webhooks only when the person approving it allowed every automation (never for imported listening history); events replayed to workflows after a follow-up review carry `migration: { job_id, replayed: true, workflow_ids }`. The fifteen `watch.*` events came with [Sonara Watch](WATCH.md) (Sonara 1.9.0) and
 are workflow triggers too. The nine system ones are about the shared catalog and are sent once however many people
 watch the release; modules need `library:read`, and event webhooks receive them only for people with
 `collections.use`. The six person ones reach only that person's webhooks and workflows, and modules only for people who
@@ -720,7 +740,7 @@ Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` 
 | `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
 | `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
 
-The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks.
+The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks. The `migration` channel opens only for signed-in sessions, never for API keys, so modules follow Sonara Migration through the `migration.*` hooks.
 
 Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
 
@@ -941,6 +961,94 @@ MANIFEST["storage"] = module.storage_manifest()
 ```
 
 In TypeScript, `module.storageProvider(key, spec, provider)` takes the same functions. The test harnesses call adapters as Sonara does (`harness.storage("store")`), and `MemoryStorage` is an in-memory adapter to test against. See [SDK.md](SDK.md) and the SDK READMEs.
+
+## Migration adapters
+
+A module can add source types to [Sonara Migration](MIGRATION.md): an app, service or server Sonara doesn't read
+itself. Its sources appear in the Migration center's wizard like the built-in ones, with the connection form your
+manifest describes, and go through the same capability report, preview, approval, matching, review queue, rollback
+and synchronization. Sonara needs no change for a new adapter. Data only ever flows one way, into Sonara.
+
+```json
+{
+  "capabilities": ["migration_integration"],
+  "permissions": ["migration:adapter"],
+  "migration_adapters": [
+    { "key": "musicapp", "name": "Example Music App", "description": "Playlists and likes from Example Music App.",
+      "scope": "personal",
+      "config_schema": {
+        "username": { "type": "string", "title": "User name", "required": true },
+        "token": { "type": "string", "title": "Access token", "secret": true }
+      },
+      "categories": {
+        "playlists": { "support": "full" },
+        "favorites": { "support": "partial", "reason": "Albums only, no dates.", "incremental": true },
+        "history": { "support": "unsupported", "reason": "The app keeps no listening history." }
+      },
+      "supported_versions": "Example Music App 3 and later",
+      "limitations": ["Private playlists need the access token."] }
+  ]
+}
+```
+
+**The manifest** (the server checks it):
+- `migration_adapters`, the `migration:adapter` permission and the `migration_integration` capability go together;
+  static modules can't have them. Up to 10 adapters.
+- `key`: 2–32 lower-case letters, digits and `_`, starting with a letter, unique in the module. The source type is
+  `module:<module id>:<key>`, at most 160 characters. `name` up to 80 characters, `description` up to 300,
+  `supported_versions` up to 200.
+- `scope`: `personal` (people with `migration.use` connect it for themselves) or `server` (the default; only
+  administrators with `migration.manage`).
+- `config_schema`: the connection form, in the format of the module's own `config_schema` (string, integer, number,
+  boolean). Fields with `"secret": true` are kept encrypted with the source's credential and sent only in migration
+  calls; they're never logged, shown again or exported.
+- `categories`: at least one, keyed by Sonara Migration's categories (`users`, `media`, `storage`, `library`,
+  `metadata`, `artwork`, `tags`, `playlists`, `smart_playlists`, `favorites`, `ratings`, `follows`, `play_counts`,
+  `history`, `wishlist`, `collections`, `monitoring`, `quality_profiles`, `music_videos`), each
+  `{ support: full | partial | unsupported, reason, incremental }`. A partial or unsupported category needs a `reason`
+  people can read. `automation`, `lyrics`, `preferences` and `settings` come only from Sonara bundles: declare them
+  `unsupported`.
+- `limitations`: up to 20 sentences of at most 300 characters, shown in the wizard.
+
+A module's source types are offered while the module is enabled and an administrator granted `migration:adapter`.
+
+**The calls.** Sonara calls `POST /sonara/v1/migration/<key>/<operation>`, signed like every request (see [Requests
+from Sonara](#requests-from-sonara)). `config` holds the source's settings, the secret fields included, so one module
+serves any number of sources. Answers are JSON of at most 1 MB within 30 seconds.
+
+| Operation | Body | Answer |
+|-----------|------|--------|
+| `test` | `{ config }` | `{ ok, detail, version, installation_id, account_ref }`: a failed test answers `ok: false` with a `detail` for the person |
+| `capabilities` | `{ config }` | `{ version, categories: { <category>: { level, reason, incremental } }, areas, notes }`. `level` is `full`, `partial`, `unsupported`, `needs_permission`, `needs_export`, `needs_setup` or `unknown`; a category can't be reported above what the manifest declares. `areas` describe `libraries`, `users`, `media_files`, `playlists`, `favorites`, `history`, `ratings`, `collections`, `monitoring`, `incremental`, `export_limits` and `required_permissions` |
+| `users` | `{ config }` | `{ users: [{ id, name, display_name, is_admin }] }`: the source's accounts, for a server source's user mappings |
+| `records` | `{ config, category, cursor, source_user_id, limit }` | `{ records: [{ type, … }], cursor, total }`: at most `limit` (500) records of one category, for one source account when `source_user_id` is set; `cursor` comes back with the next call, and `null` ends the category |
+
+**Records.** Each record has a `type` and that type's fields (the full lists are in the module protocol,
+[`docs/module-protocol-v1.json`](https://github.com/Open-Sonara/Sonara/blob/main/docs/module-protocol-v1.json)):
+
+| Category | Record `type` |
+|----------|---------------|
+| `users` | `user` (`source_user_id`, `name`, `display_name`, `email`, `is_admin`, `created_at`) |
+| `media`, `storage`, `library`, `metadata`, `artwork`, `wishlist`, `music_videos` | `track` (`source_id`, `title`, `artists`, `album`, `album_artist`, track and disc number, `duration_ms`, `year`, `isrc`, MusicBrainz ids, `provider_ids`, `path`, `size_bytes`, `checksum`, `genres`, `explicit`, `added_at`, `extra`) |
+| `tags` | `tag` (`source_id`, `name`, `tracks`) |
+| `playlists` | `playlist` (`source_id`, `name`, `source_user_id`, `description`, `items`, `folder_path`, `visibility`, `collaborative`, `smart`, dates, `artwork_url`, `owner_name`, `extra`) |
+| `smart_playlists` | `smart_playlist` (`source_id`, `name`, `source_user_id`, `format`, `rules`, `rules_text`, `items`, `created_at`) |
+| `favorites` | `favorite` (`source_id`, `kind`, `source_user_id`, `track`, `name`, `artist`, `musicbrainz_id`, `created_at`) |
+| `ratings` | `rating` (`source_id`, `value`, `scale_max`, `scale_min`, `kind`, `source_user_id`, `track`, `name`, `created_at`) |
+| `follows` | `follow` (`source_id`, `name`, `source_user_id`, `musicbrainz_artist_id`, `provider_ids`, `followed_at`) |
+| `play_counts` | `aggregate` (`source_key`, `track`, `as_of`, `source_user_id`, `play_count`, `skip_count`, first and last played, `last_skipped_at`, `listened_ms`) |
+| `history` | `listen` (`source_event_id`, `started_at`, `track`, `source_user_id`, `time_precision`, `played_ms`, `duration_ms`, `skipped`, `counted`, `device_label`) |
+| `collections`, `monitoring` | `monitor` (`source_id`, `kind`, `name`, `source_user_id`, `musicbrainz_id`, `provider_ids`, `monitored`, `profile_source_id`, `options`) |
+| `quality_profiles` | `quality_profile` (`source_id`, `name`, `raw`, `upgrade_allowed`) |
+
+Libraries a source has are `library` records (`source_id`, `name`, `kind`, `paths`, `item_count`). Sonara validates
+every record: text is cleaned, unknown fields are dropped, and a record that doesn't fit is one item failure in the
+report, not a failed job. Give stable `source_id`s: they're how later runs and synchronizations recognize what was
+imported, and how decisions in the review queue stick. A listen without how long it played should leave `played_ms`
+out rather than guess.
+
+**Privacy.** Listening history and personal data are read only for the person who owns the source (or the people an
+administrator mapped on a server source), and nothing is written back to the source.
 
 ## Version types
 

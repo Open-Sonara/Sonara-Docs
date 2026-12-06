@@ -34,14 +34,14 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
 | **API request** | `POST /api/v1/flow/workflows/{id}/run` with an API key that has the `flow:run` scope (Settings → Developer). |
 | **Module events** | When a module fires one of its triggers (see [Module nodes](#module-nodes)). |
 
-**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about. System workflows receive everything.
+**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration). System workflows receive everything.
 
 **Filters.** Event triggers have an optional "Only when" condition, checked before anything is recorded. Events that don't match never start a run and leave no trace, which keeps the history clean (for example, "Track imported, only when the genre contains Rock").
 
@@ -60,6 +60,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Collections:** the trigger's collection (its name, kind, visibility, state, completeness, whether it's complete or monitored, its monitoring and acquisition modes, how many recordings it needs, misses or has to verify, its replication, its profile, whether its preferred edition is out, whether its limits permit acquisition and how many acquisitions they allow now), its requirement (missing, state, satisfied by, match confidence, meets the quality wanted, versions allowed), its missing recording (status, version wanted), the artist or album is monitored, the track belongs to a collection, and replication allowed now (see [Collections](#collections)).
 - **Quality:** the recording's quality tier, tier kind, profile compliance, quality profile, whether it's a temporary fallback, accepted permanently, has an upgrade available, its monitoring, whether it's on the watchlist, integrity, lossless authenticity, verified lossless, measured effective bit depth, whether it has a verified backup; Quality searches left today and room left for audio backups; the trigger's upgrade candidate (an improvement, needs approval, claims lossless, source) (see [Quality](#quality)).
 - **Watch:** the trigger's release (its type and types, lifecycle, date, date precision and confidence, days until it, whether it's confirmed, upcoming, out, in the library, followed or monitored, its genres and artist), whether the artist is followed, the trigger's monitoring target (kind, paused, priority) and a discovery's confidence (see [Watch](#watch)).
+- **Migration:** the trigger's migration (its source type, kind, state, step, plan mode, media mode and automation policy; whether it's approved, can be rolled back, has follow-up automation not reviewed yet, and whether storage space and quotas permit it; the records it found, imported, matched and that failed, the items waiting for review, and the share matched or imported without review) (see [Migration](#migration)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -82,6 +83,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Collections:** create, change, pause and resume a collection; add, remove, ignore and restore its requirements; scan it; refresh an artist's discography or a release; monitor an artist or a release, stop monitoring an artist, change a monitoring profile; find a collection's missing recordings, list its recordings, its recordings whose original is missing and those without a music video; request a missing recording or add it to the wishlist; preview and complete a collection; replicate it, prefer a storage location for it, make its streaming variants; and a collection report (see [Collections](#collections)).
 - **Quality:** analyze audio quality, verify audio integrity, search for or request a quality upgrade, turn quality monitoring on or off, a quality report; in system workflows, set a quality profile, accept a fallback, approve or reject an upgrade candidate, set the preferred audio file, back up an audio file, verify a backup and restore a previous file (see [Quality](#quality)).
 - **Watch:** follow an artist, monitor any release, monitor a song for new versions, create a discovery search, refresh monitoring, apply a monitoring profile, pause and resume monitoring, create a release reminder, add a discovery to the wishlist, and a monitoring report (see [Watch](#watch)).
+- **Migration:** generate a migration preview, start an approved migration, pause, resume, retry its failures, request a review, a migration report, request a sync, reconcile its collections, request quality analysis of migrated media, suggest monitoring, request replication of migrated media, and notify about a migration. No step approves a migration (see [Migration](#migration)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -321,6 +323,74 @@ Expressions reach `{{trigger.release.*}}` (as above, with `title`, `artist`, `mu
 
 The official Watch templates are listed under [Templates](#templates).
 
+## Migration
+
+These steps work with [Sonara Migration](MIGRATION.md) (Sonara 1.10.0 and later). They call the same services as the
+Migration center, with the same checks: a person controls their own migrations, and `migration.manage` every
+migration. Personal and shared workflows act for their owner; in system workflows every step acts *for a person*,
+chosen in **For whom**. Migration and source fields are pickers (a migration field starts as the trigger's,
+`{{trigger.migration_job_id}}`), removed when a workflow is exported. Test runs simulate every Migration action.
+
+**A workflow can never approve a migration.** There's no approve action: a workflow can make a preview, but a person
+reviews and approves it in the Migration center. Jobs a step creates keep the step's origin, so the `migration.*`
+events they cause later count as caused by the workflow and follow [Limits and loop
+protection](#limits-and-loop-protection). Imported data itself starts workflows only as the migration's [automation
+policy](MIGRATION.md#automations-while-importing) allows.
+
+**Triggers** (group Migration). One event per job step, never one per record. Each carries `migration_job_id`,
+`migration_source_id`, `adapter` (the source type, such as `subsonic`, `plex` or `spotify_export`) and `kind`
+(`import`, `sync` or `rollback`); they're about the person who owns the migration and reach only that person's
+workflows, and system workflows. They never carry credentials, addresses, paths, tokens or listening details.
+
+| Trigger | When | Data |
+|---------|------|------|
+| Migration created | A job was created from a plan | `plan_id` |
+| Migration preview ready | The dry run finished and waits for approval; nothing was written | `records`, `matched`, `unmatched`, `conflicts`, `unsupported`, `destructive` (operations that replace or remove something), `expires_at` |
+| Migration approved | A person approved the preview | `approved_by_id`, `automation_policy` (`suppress`, `defer`, `allow_selected`, `allow_all`) |
+| Migration started | An approved migration began writing to Sonara | |
+| Migration stage finished | One category finished a stage (fetch, match, apply, media or verify) | `category`, `stage`, `state` (`completed`, `completed_with_errors`, `failed`, `skipped`), `imported`, `matched`, `skipped`, `failed`, `review` |
+| Migration records imported | A batch of records was handled (one event per batch of up to 1,000) | `category`, `stage`, `count`, `imported`, `matched`, `skipped`, `failed` |
+| Migration needs review | Items wait for a person in the review queue | `review_items` |
+| Migration paused | A person paused it (`reason` `person`), or it started waiting for something (`storage`, `window`, `source`, `resources`…); it resumes from its last checkpoint | `reason` |
+| Migration resumed | A paused or waiting migration runs again | |
+| Migration quota reached | It stopped at a storage quota or a transfer budget; the rest waits | `quota` (`quota` or `budget`) |
+| Migration completed | Finished with nothing failed and nothing left to review | `imported`, `matched`, `skipped`, `duplicates_prevented` |
+| Migration partly completed | Finished, but some records failed or wait for review | `imported`, `matched`, `skipped`, `failed`, `review` |
+| Migration failed | Stopped with an error; what it imported stays | `step`, `error` |
+| Migration rollback started | Rolling back a migration began | `rollback_of_id` |
+| Migration rolled back | The rollback finished. Source files are never touched | `rollback_of_id`, `removed`, `restored`, `kept`, `review` |
+| Migration sync completed | An incremental sync finished; what disappeared at the source stays in Sonara | `imported`, `updated`, `removed_at_source` |
+
+Exports send none of these.
+
+**Conditions** (group Migration), over the trigger's migration: *Migration source type*, *Migration kind*, *Migration
+state*, *Migration step*, *Migration plan mode*, *Migration media mode*, *Migration automation policy*; *Migration is
+approved*, *Migration can be rolled back*, *Follow-up automation not reviewed yet*, *Storage space and quotas permit
+the migration*; *Records the migration found*, *Records imported*, *Records matched to Sonara's*, *Records that
+failed*, *Items waiting for review (unresolved)* and *Records matched or imported without review (%)*.
+
+**Actions** (13, group Migration). Each needs `migration.use`, and more where the table says:
+
+| Action | Needs | What it does |
+|--------|-------|--------------|
+| Generate a migration preview | | Makes the dry run of a migration waiting for approval again, or a new one from the plan of the chosen migration or source. Nothing is imported: a person approves it in the Migration center |
+| Start an approved migration | | Starts a migration a person approved to start later. One no person approved fails with `not_approved` |
+| Pause a migration | | Pauses a queued, waiting or running migration (a running one stops after its current batch) |
+| Resume a migration | | Queues a paused migration again, from its last checkpoint. One waiting for approval still needs a person |
+| Retry a migration's failures | | Runs the parts of a finished migration that failed again; nothing is imported twice |
+| Request a migration review | | Tells the migration's owner that items wait in the review queue (one notification per migration until read). Nothing is decided for them |
+| Generate a migration report | | The report of a finished migration (what was imported, matched, skipped, failed and left for review), for the next steps; `not_finished` before it ends. Never paths or credentials |
+| Request a migration sync | | An incremental sync of a plan (chosen through one of its migrations, or a source). Its preview waits for a person's approval, like a sync started by hand: a synchronization scheduled on the plan is the one that approves itself |
+| Reconcile a migration's collections | `collections.use` | Scans the collections a migration created, so completeness is counted against this library, never copied from the source. Monitoring and acquisition stay as they are |
+| Request quality analysis of migrated media | `quality.use` | Queues Sonara Quality's analysis of the files the migration brought in, in batches of 1 to 1,000 (500 by default); asking again continues where it stopped. Output `requested`. Nothing is replaced because of it |
+| Suggest monitoring from a migration | | Proposes artists the migration's data points to (followed, liked or most played at the source), up to 1 to 100 (25 by default), as Discovery Inbox items the person confirms one by one. Nothing is monitored or acquired |
+| Request replication of migrated media | `storage.manage`; system workflows only | A Storage replication job for the library folders the migration adopted, to the chosen location, as a read replica, backup only or secondary copy. Storage's limits, allowances and approvals apply. `nothing_to_replicate` when it adopted none |
+| Notify about a migration | | A notification (category Migration, opening the migration) to its owner, or to the owner and the migration managers |
+
+A step that needs a source type this server hasn't built fails with `not_supported` and says which.
+
+The official Migration templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -502,6 +572,16 @@ Using a template downloads it (its checksum and signature are checked), then imp
 | Release Radar | Release Radar | personal | Recordings that arrive in the library for a collection you monitor (an artist's releases, a monitored release) are added to a playlist you choose, without duplicates. Watch's own Release Radar page and its weekly playlist are separate (see [WATCH.md](WATCH.md#release-radar)). |
 | Upcoming Release Reminder | Upcoming Release Reminder | personal | When a release of an artist you follow is announced with a confirmed day, or its date becomes one, reminds you a week and a day before. Releases known only to the month or the year wait. |
 | Discover New Covers | Discover New Covers | personal | When you like a song that's linked to a composition, watches it for new covers, acoustic and instrumental versions (confidence 0.9 and up, at most five). What's found goes to your Discovery Inbox. |
+
+**Official templates for Migration.** Two personal workflows for [Sonara Migration](MIGRATION.md), for Sonara 1.10.0
+and later. Neither approves anything: previews and cutover stay yours. Migration also has eight plan templates
+(Plex to Sonara, Navidrome to Sonara and others), which set up a migration rather than a workflow; they're described in
+[MIGRATION.md](MIGRATION.md#the-wizard).
+
+| Template | Kind | What it does |
+|----------|------|--------------|
+| Post-Migration Quality Audit | personal | When a migration completes or partly completes, and it brought in audio (its media mode isn't metadata only or references only), asks Sonara Quality to analyze the imported files in batches of 500 and tells you how many were queued ("Quality audit started"). Format names from the old server never count as verified quality, and nothing is replaced. Needs `migration.use`, `quality.use` and FFmpeg. |
+| Parallel Migration | personal | Every night at 03:00 UTC, requests a sync of the migration source you choose (each sync's preview waits for your approval in the Migration center, and while one waits, the next night's request fails because a sync is already in progress); every Monday at 09:00 UTC, asks "Ready to cut over?". You mark the cutover yourself; switch the workflow off afterwards. Needs `migration.use`. |
 
 ## Module nodes
 

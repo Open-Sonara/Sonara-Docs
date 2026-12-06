@@ -394,6 +394,8 @@ Examples:
 
 Failed files are retried up to three times, and a failure never deletes the source. **Rollback** switches completed files back while their source copy still exists, music videos included. Migration history stays under Migrations.
 
+**Sonara Migration** uses these jobs too. When an administrator brings another server's audio files in with *Copy*, *Cloud copy* or *Move* ([MIGRATION.md](MIGRATION.md#what-happens-to-the-files)), each library's files go through a storage migration job, with the same verification, budgets, transfer windows and allowances, and the Sonara Migration waits for it. Those jobs don't send Storage's own *Migration finished* and *Migration rolled back* notifications (the Sonara Migration's notification covers them; their events still go out), and rolling the Sonara Migration back rolls them back through Storage. Replicating adopted files waits for an administrator's approval on the Sonara Migration's page.
+
 A music video in the videos folder moves only with **Delete the source after moving**: a copy left in the folder would be catalogued again by the next videos scan. Without it, the video is skipped with that reason.
 
 **Replication** copies without moving: the primary stays, and the copy is recorded as **secondary**, **backup** (used only when nothing else works) or **read replica**. Replicas never appear as extra songs. On a track's storage panel you can pick the **preferred streaming copy**; when a copy's location is down, playback fails over to the next working copy, the cache included.

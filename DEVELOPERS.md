@@ -103,6 +103,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `collection` | `collection.progress` (a scan, preview or completion moving along, at most one every 2 seconds per job), `.updated` (completeness changed, once per run), `.review_changed`, `.monitoring_changed`, for collections you own or that are shared with you by name (collections for everyone and role shares: fetch again) | `collections.use` (keys: `library:read`) |
 | `quality` | `quality.progress` (a quality job moving along, at most one every 2 seconds per job), `.job_updated` (`job_id`, `kind`, `state`, `step`, `waiting_for`, `progress`, `track_id`, `candidate_id`; for jobs you started, or every job with `quality.manage`), `.status_changed` and `.candidates_changed` (`track_ids`, `count`), `.review_changed` (`count`), `.backup_updated` (`backup_id`, `state`, `track_id`): fetch again for the details | `quality.use` (keys: `library:read`) |
 | `watch` | `watch.progress` (`job_id`, `kind`, `state`, `progress`; a Watch job moving along, throttled), `.release_changed` (`release_group_ids`, `count`, `change`; batched per pass), `.discoveries_changed` (`count`, `kinds`), `.reminder_due`, `.monitoring_changed`, `.radar_updated`: hints to fetch again, sent only to the people concerned. After a reconnect, fetch the state again | `library.stream` (keys: `library:read`) |
+| `migration` | `migration.progress` (a migration job moving along, at most one every 2 seconds per job), `.job_updated`, `.stage_updated`, `.review_changed`, `.upload_ready`, `.source_updated`: hints to fetch again, for the job's owner and the people with `migration.manage`. After a reconnect, fetch the state again | `migration.use`, signed-in sessions only (never API keys) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
 (code 1008). Close codes: 4401 not signed in, 4403 not allowed, 4429 too many connections.
@@ -308,6 +309,61 @@ deletes your monitoring history, sent or cancelled reminders, the notification r
 discoveries and Radar copies; `scope=all` also stops your monitoring (collections are archived, never their music) and
 deletes your follows, targets, reminders, calendar feeds and Watch preferences. Generated playlists stay as ordinary
 smart playlists. Music, playlists, likes, listening history and collections stay either way.
+
+## Sonara Migration
+
+Every [Sonara Migration](MIGRATION.md) route is listed in API.md, "Sonara Migration", under `/api/v1/migration`. **API
+keys never reach these routes, whatever their scopes**, and neither do widget tokens: use a session (the web app's
+cookie, or a session token from `POST /api/v1/auth/login` with `"issue_token": true`). The real-time `migration`
+channel is the same: signed-in sessions only. Migration's settings (`/settings/migration`) are server settings.
+
+`POST /api/v1/me/history/import` (Settings → Privacy → Import listening history) is now a thin wrapper around a
+ListenBrainz migration and needs `migration.use`; its job, report and rollback are Migration's.
+
+### Export files
+
+`POST /api/v1/migration/exports { scope, format, categories, options? }` writes an export in the background (at most
+three queued or running per person) and `GET /api/v1/migration/exports/{id}/download` returns it for 7 days. Only the
+person who made a personal export can download it.
+
+- **JSON**: one document, `{ "format": "sonara-export", "format_version": 1, "sonara_version", "instance_id",
+  "exported_at", "scope", "categories": { "<category>": [records] } }`.
+- **CSV**: playlists, favorites, ratings, follows, history, counts, tags, library and relationships; one file, or a ZIP
+  with one file per category. Cells starting with `=`, `+`, `-`, `@`, a tab or a carriage return begin with `'` so spreadsheets don't run them.
+- **M3U8** and **XSPF**: playlists only; one file, or a ZIP with one file per playlist. `options.paths` is `relative`
+  (to the library folder; the default), `mapped` (with `path_prefix`, the folder another app sees the library in) or
+  `absolute` (administrators only). An entry without a file is kept as `# Missing: <artist> - <title> (no audio file |
+  not in this library)` in M3U8; XSPF entries carry `urn:isrc:` identifiers and MusicBrainz recording URLs, and a
+  `location` only when there's a file.
+- **Bundle** (`POST /api/v1/migration/bundles`): a `*.sonara-migration.zip` with `manifest.json` (`"format":
+  "sonara-migration-bundle"`, `format_version` 1, `sonara_version`, `instance_id`, `exported_at`, `scope`,
+  `categories`, `counts`, `members` with each file's SHA-256, `member_info`, `media`, `exported_by`),
+  `data/<category>.jsonl` (server bundles: `data/<category>/<account id>.jsonl` and `users.jsonl`),
+  `data/relationships.jsonl` and `media/`. Every source id names the installation it started on
+  (`<instance id>:<id>`), so importing it back where it came from adds nothing. Bundles aren't encrypted.
+  `GET /api/v1/migration/instance` (`migration.manage`) gives this server's `instance_id` and the bundle format.
+
+Exports never hold credentials, and lyrics only when a person entered them or they came from LRCLIB. `GET
+/api/v1/me/export` still returns your data at once as one JSON document, and a playlist's `GET
+/api/v1/playlists/{id}/export?format=m3u8` keeps entries without a file as `# Missing:` lines.
+
+### Migration plan files
+
+A plan template travels as a `.sonara-migration-plan.json` file, or as the `content` of a `migration_plan`
+[registry](MODULES.md#the-sonara-registry) template (at most 64 KB):
+
+```json
+{ "format": "sonara-migration-plan", "format_version": 1, "name": "Plex to Sonara", "description": "…", "version": "1.0.0",
+  "author": "…", "min_sonara": "1.10.0",
+  "plan": { "adapters": ["plex"], "mode": "simple", "categories": { "playlists": { "enabled": true, "options": {} } },
+            "media_mode": "zero_copy", "matching": {}, "metadata_policy": { "mode": "preserve" },
+            "playlist_conflict": "separate", "automation_policy": { "mode": "suppress" }, "sync": { "mode": "manual" } } }
+```
+
+Sonara refuses a plan file that holds secret-looking keys, URLs or `www.` addresses, absolute paths, ids (UUIDs,
+`user_id` and similar keys), `enc:` values, JWTs or long token-like strings, and an automation policy other than
+`suppress` or `defer`. `POST /api/v1/migration/plans/{id}/template { content }` applies one to a draft; applying a
+`migration_plan` template from the templates page (`migration.use`) makes a draft plan without a source.
 
 ## Modules and event webhooks
 

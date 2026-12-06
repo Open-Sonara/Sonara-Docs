@@ -290,6 +290,11 @@ below what you monitor, the newest ones beyond it are paused, and they resume wh
   are told.
 - Discover's "New Releases From Artists You Follow" reads these stored releases for artists whose catalog is kept fresh,
   and still asks Deezer about the others.
+- **Monitoring from another app.** Monitored artists and releases, collections and monitoring defaults brought in with
+  [Sonara Migration](MIGRATION.md#collections-monitoring-and-quality-preferences) (from Lidarr or a Sonara bundle, for
+  example) arrive paused with acquisition off, and start only when you choose them under the migration's **Imported
+  monitoring**, spread out within the catalog budget. Lidarr's defaults become a suggested profile to review under
+  Profiles.
 
 ## Exclusion rules
 
