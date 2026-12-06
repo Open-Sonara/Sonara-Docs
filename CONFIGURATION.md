@@ -278,10 +278,10 @@ windows and budgets for copies are Sonara Storage's (`storage_background`, `stor
 | `max_upload_mb` | 2048 | The largest export file one upload may be, in MB (1 to 65,536). The gateway's `SONARA_MIGRATION_MAX_UPLOAD_SIZE` must let it through. |
 | `upload_retention_hours` | 72 | Hours an upload is kept, unless a job in progress still reads it (1 to 2,160). |
 | `max_concurrent_jobs` | 2 | Migration jobs that run at once; others wait for resources (1 to 16). |
-| `default_automation_policy` | `suppress` | What a new plan starts with: `suppress` (nothing reacts to imported data) or `defer` (events workflows would react to are kept for a follow-up review). |
+| `default_automation_policy` | `suppress` | What a new plan starts with: `suppress` (nothing reacts to imported data) or `defer` (events workflows would react to are kept for a follow-up review). Each plan can change it or let its owner's chosen workflows react; letting every automation react is chosen only when approving, by someone with `migration.manage`. |
 | `history_dedupe_seconds` | 60 | Imported plays of the same recording from different sources (or played in Sonara) within this many seconds are the same play (0 to 3,600). A plan can set its own. |
 | `batch_size` | 1000 | Records handled per batch, each its own transaction and checkpoint (50 to 1,000). |
-| `keep_credentials_default` | off | Keep a server source's password for later synchronizations when the person connecting it doesn't choose. Off: passwords are deleted when the migration that used them finishes. API keys and tokens are kept either way unless the person chooses otherwise. |
+| `keep_credentials_default` | off | **Keep passwords for later synchronizations**: used when whoever connects a source leaves **Keep the credential** at *As this server does by default*. Off: a password is deleted when the migration that used it finishes. On: passwords are kept too. API keys and tokens are kept either way, until the source is disconnected, unless the person connecting it chooses otherwise. |
 | `temp_retention_hours` | 24 | Hours temporary files under `<data>/migration/tmp` are kept (1 to 720). |
 
 ### The cloud gateway's settings

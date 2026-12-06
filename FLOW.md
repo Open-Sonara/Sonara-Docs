@@ -332,36 +332,39 @@ chosen in **For whom**. Migration and source fields are pickers (a migration fie
 `{{trigger.migration_job_id}}`), removed when a workflow is exported. Test runs simulate every Migration action.
 
 **A workflow can never approve a migration.** There's no approve action: a workflow can make a preview, but a person
-reviews and approves it in the Migration center. Jobs a step creates keep the step's origin, so the `migration.*`
-events they cause later count as caused by the workflow and follow [Limits and loop
-protection](#limits-and-loop-protection). Imported data itself starts workflows only as the migration's [automation
+reviews and approves it in the Migration center. The one standing approval is a sync your own workflow requests for
+your own plan (**Request a migration sync**): like a scheduled synchronization, it applies by itself only when its
+preview replaces or removes nothing. Jobs a step creates keep the step's origin, so the `migration.*` events they
+cause later count as caused by the workflow and follow [Limits and loop protection](#limits-and-loop-protection).
+Imported data itself starts workflows only as the migration's [automation
 policy](MIGRATION.md#automations-while-importing) allows.
 
 **Triggers** (group Migration). One event per job step, never one per record. Each carries `migration_job_id`,
 `migration_source_id`, `adapter` (the source type, such as `subsonic`, `plex` or `spotify_export`) and `kind`
-(`import`, `sync` or `rollback`); they're about the person who owns the migration and reach only that person's
+(`import`, `sync` or `rollback`; `export_bundle` for an export's); they're about the person who owns the migration and reach only that person's
 workflows, and system workflows. They never carry credentials, addresses, paths, tokens or listening details.
 
 | Trigger | When | Data |
 |---------|------|------|
-| Migration created | A job was created from a plan | `plan_id` |
+| Migration created | An import or sync job was created from a plan (a rollback sends Migration rollback started instead) | `plan_id` |
 | Migration preview ready | The dry run finished and waits for approval; nothing was written | `records`, `matched`, `unmatched`, `conflicts`, `unsupported`, `destructive` (operations that replace or remove something), `expires_at` |
-| Migration approved | A person approved the preview | `approved_by_id`, `automation_policy` (`suppress`, `defer`, `allow_selected`, `allow_all`) |
+| Migration approved | A person approved the preview, or a scheduled sync or a sync the owner's own workflow requested was approved as its owner under that standing approval | `approved_by_id`, `automation_policy` (`suppress`, `defer`, `allow_selected`, `allow_all`) |
 | Migration started | An approved migration began writing to Sonara | |
 | Migration stage finished | One category finished a stage (fetch, match, apply, media or verify) | `category`, `stage`, `state` (`completed`, `completed_with_errors`, `failed`, `skipped`), `imported`, `matched`, `skipped`, `failed`, `review` |
 | Migration records imported | A batch of records was handled (one event per batch of up to 1,000) | `category`, `stage`, `count`, `imported`, `matched`, `skipped`, `failed` |
-| Migration needs review | Items wait for a person in the review queue | `review_items` |
-| Migration paused | A person paused it (`reason` `person`), or it started waiting for something (`storage`, `window`, `source`, `resources`…); it resumes from its last checkpoint | `reason` |
+| Migration needs review | A migration finished and left items for a person in the review queue | `review_items` (how many), `categories` (their categories, such as `playlists` or `history`), `kinds` (what they are, such as `unmatched_recording`, `ambiguous_listen` or `playlist_conflict`) |
+| Migration paused | A person paused it, or it started waiting for something new; it resumes from its last checkpoint. Not sent again while it keeps waiting for the same reason | `reason`: `person` (someone paused it), `storage` (Sonara Storage is copying, or its job is paused), `window` (outside the transfer window), `source` (the source asked to wait, didn't answer, or another migration is reading it), `resources` (other migrations or a library scan are running) |
 | Migration resumed | A paused or waiting migration runs again | |
-| Migration quota reached | It stopped at a storage quota or a transfer budget; the rest waits | `quota` (`quota` or `budget`) |
+| Migration quota reached | Its file copies wait at a limit instead (sent in place of Migration paused); the rest goes on by itself once the limit allows | `quota`: `quota` (the storage destination is full) or `budget` (Sonara Storage's budget or a restriction on background work holds the copies back) |
 | Migration completed | Finished with nothing failed and nothing left to review | `imported`, `matched`, `skipped`, `duplicates_prevented` |
 | Migration partly completed | Finished, but some records failed or wait for review | `imported`, `matched`, `skipped`, `failed`, `review` |
 | Migration failed | Stopped with an error; what it imported stays | `step`, `error` |
 | Migration rollback started | Rolling back a migration began | `rollback_of_id` |
 | Migration rolled back | The rollback finished. Source files are never touched | `rollback_of_id`, `removed`, `restored`, `kept`, `review` |
-| Migration sync completed | An incremental sync finished; what disappeared at the source stays in Sonara | `imported`, `updated`, `removed_at_source` |
+| Migration sync completed | An incremental sync finished; what disappeared at the source stays in Sonara | `imported` (what's new), `updated` (what Sonara already had and took the source's changes), `removed_at_source` (what disappeared at the source) |
 
-Exports send none of these.
+Exports aren't imports: they send none of these, except Migration paused when an export waits for other migrations or
+someone pauses it, and Migration resumed when someone resumes it.
 
 **Conditions** (group Migration), over the trigger's migration: *Migration source type*, *Migration kind*, *Migration
 state*, *Migration step*, *Migration plan mode*, *Migration media mode*, *Migration automation policy*; *Migration is
@@ -380,14 +383,15 @@ failed*, *Items waiting for review (unresolved)* and *Records matched or importe
 | Retry a migration's failures | | Runs the parts of a finished migration that failed again; nothing is imported twice |
 | Request a migration review | | Tells the migration's owner that items wait in the review queue (one notification per migration until read). Nothing is decided for them |
 | Generate a migration report | | The report of a finished migration (what was imported, matched, skipped, failed and left for review), for the next steps; `not_finished` before it ends. Never paths or credentials |
-| Request a migration sync | | An incremental sync of a plan (chosen through one of its migrations, or a source). Its preview waits for a person's approval, like a sync started by hand: a synchronization scheduled on the plan is the one that approves itself |
+| Request a migration sync | | An incremental sync of a plan (chosen through one of its migrations, or a source). In your own workflow, for your own plan, it runs like a scheduled synchronization: it starts by itself when its preview replaces or removes nothing, and otherwise waits for your approval. In a system workflow, or for someone else's plan, its preview always waits for a person's approval. While a migration of the source is waiting or running, it starts nothing and returns that migration with `already_running` (outputs `migration_job_id`, `state`, `kind`, `already_running`) |
 | Reconcile a migration's collections | `collections.use` | Scans the collections a migration created, so completeness is counted against this library, never copied from the source. Monitoring and acquisition stay as they are |
 | Request quality analysis of migrated media | `quality.use` | Queues Sonara Quality's analysis of the files the migration brought in, in batches of 1 to 1,000 (500 by default); asking again continues where it stopped. Output `requested`. Nothing is replaced because of it |
 | Suggest monitoring from a migration | | Proposes artists the migration's data points to (followed, liked or most played at the source), up to 1 to 100 (25 by default), as Discovery Inbox items the person confirms one by one. Nothing is monitored or acquired |
 | Request replication of migrated media | `storage.manage`; system workflows only | A Storage replication job for the library folders the migration adopted, to the chosen location, as a read replica, backup only or secondary copy. Storage's limits, allowances and approvals apply. `nothing_to_replicate` when it adopted none |
 | Notify about a migration | | A notification (category Migration, opening the migration) to its owner, or to the owner and the migration managers |
 
-A step that needs a source type this server hasn't built fails with `not_supported` and says which.
+A step whose source type this server can't use (a module's source type, once the module is off or no longer offers it)
+fails with `not_supported` and says which.
 
 The official Migration templates are listed under [Templates](#templates).
 
@@ -574,14 +578,14 @@ Using a template downloads it (its checksum and signature are checked), then imp
 | Discover New Covers | Discover New Covers | personal | When you like a song that's linked to a composition, watches it for new covers, acoustic and instrumental versions (confidence 0.9 and up, at most five). What's found goes to your Discovery Inbox. |
 
 **Official templates for Migration.** Two personal workflows for [Sonara Migration](MIGRATION.md), for Sonara 1.10.0
-and later. Neither approves anything: previews and cutover stay yours. Migration also has eight plan templates
-(Plex to Sonara, Navidrome to Sonara and others), which set up a migration rather than a workflow; they're described in
-[MIGRATION.md](MIGRATION.md#the-wizard).
+and later. Cutover stays yours, and a sync that replaces or removes something always waits for your approval.
+Migration also has eight plan templates (Plex to Sonara, Navidrome to Sonara and others), which set up a migration
+rather than a workflow; they're described in [MIGRATION.md](MIGRATION.md#the-wizard).
 
 | Template | Kind | What it does |
 |----------|------|--------------|
 | Post-Migration Quality Audit | personal | When a migration completes or partly completes, and it brought in audio (its media mode isn't metadata only or references only), asks Sonara Quality to analyze the imported files in batches of 500 and tells you how many were queued ("Quality audit started"). Format names from the old server never count as verified quality, and nothing is replaced. Needs `migration.use`, `quality.use` and FFmpeg. |
-| Parallel Migration | personal | Every night at 03:00 UTC, requests a sync of the migration source you choose (each sync's preview waits for your approval in the Migration center, and while one waits, the next night's request fails because a sync is already in progress); every Monday at 09:00 UTC, asks "Ready to cut over?". You mark the cutover yourself; switch the workflow off afterwards. Needs `migration.use`. |
+| Parallel Migration | personal | Every night at 03:00 UTC, requests a sync of the migration source you choose (for your own plan it applies by itself when its preview replaces or removes nothing, otherwise it waits for your approval in the Migration center; while a migration of that source is waiting or running, that night's request starts nothing and reports `already_running`); every Monday at 09:00 UTC, asks "Ready to cut over?". You mark the cutover yourself; switch the workflow off afterwards. Needs `migration.use`. |
 
 ## Module nodes
 

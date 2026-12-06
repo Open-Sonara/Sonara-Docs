@@ -7,7 +7,8 @@ folders, storage buckets and Sonara's own bundles, and it exports your data agai
 
 **Nothing changes before you approve.** Connecting a source and choosing what to import writes nothing. Sonara reads
 the source, shows a preview of every change, warning and destructive step, and imports only after a person approves
-that exact preview. Flow can prepare a preview but can never approve one.
+that exact preview. Flow can prepare a preview but can never approve one. Only synchronizations you set up to run on
+their own (on a schedule, or from your own workflow) apply without you, and only when they replace or remove nothing.
 
 **Sonara reads; it never writes back.** Migration is one way, from the source into Sonara: nothing is ever written to
 the app or server you're leaving, and disconnecting a source never contacts it. The only files a migration ever deletes
@@ -53,7 +54,7 @@ you allow it, and what was held back can be offered for your approval afterwards
 | Permission | Who has it by default | What it allows |
 |------------|-----------------------|----------------|
 | `migration.use` | Standard users, library managers, administrators | The Migration center; connecting **personal** sources (exports, streaming accounts, listening services, playlist files, personal Sonara bundles) and importing into your own account: playlists, smart playlists, favorites, ratings, followed artists, play counts, listening history, wishlist, collections, monitoring (it arrives paused) and preferences; your review items; rolling back your own migrations; exporting your data |
-| `migration.manage` | Administrators | Everything above, plus **server** sources (media servers, Lidarr, beets, folders, storage buckets, server bundles); user mappings (other people's data); the library-wide categories (accounts, audio files, storage, recordings, metadata, artwork, custom tags, quality preferences, automations, lyrics, music videos, settings); every way of handling files; destructive steps; everyone's jobs, review items, reports and rollbacks; server exports; the Migration settings |
+| `migration.manage` | Administrators | Everything above, plus **server** sources (media servers, Lidarr, beets, folders, storage buckets, server bundles); user mappings (other people's data); the library-wide categories (accounts, audio files, storage, recordings, metadata, artwork, custom tags, quality preferences, automations, lyrics, music videos, settings); every way of handling files; choosing and approving destructive steps, such as replacing playlists; letting every automation react to imported data; everyone's jobs, review items, reports and rollbacks; server exports; the Migration settings |
 
 Other permissions still apply on top:
 
@@ -157,6 +158,7 @@ See [Sonara bundles](#sonara-bundles).
 
 Modules can add source types of their own (`module:<module id>:<key>`), personal or server, with their own connection
 fields. They appear in the wizard like the built-in types and are covered in [MODULES.md](MODULES.md#migration-adapters).
+When the module is turned off or no longer offers the type, its sources say it isn't available on this server.
 
 ### Platforms Sonara can't read
 
@@ -195,8 +197,9 @@ instead.
 
 - An API key, an access token, or a user name and password, as the type allows.
 - **Keep the credential**: *As this server does by default*, *Keep it for later synchronizations*, or *Delete it when
-  this migration finishes*. By default a password is deleted when the migration finishes (unless the server keeps them)
-  and keys and tokens are kept.
+  this migration finishes*. *As this server does by default* deletes a password when the migration finishes, unless
+  the server keeps passwords (**Keep passwords for later synchronizations** in the Migration settings); keys and tokens
+  are kept until you disconnect the source.
 - **Your own certificate authority**: a CA certificate for a server with a private certificate.
 - **Don't check the server's HTTPS certificate**: for a server you trust on your own network; the form warns you.
 
@@ -259,7 +262,7 @@ configurations**. Changing an earlier step sends the plan back to draft, and the
 | **Matching and conflicts** | Matching scores and methods, metadata policy, same-named playlists, automations | Advanced mode |
 | **Preview** | Every change Sonara would make | Always |
 | **Warnings and unsupported data** | What can't be imported and why; tick "I've read the warnings and what can't be imported." | Always |
-| **Confirm** | **Approve and start** | Always |
+| **Confirm** | Choose what automations may do with the imported data, then **Approve and start** | Always |
 | **Progress** | The running job; you can leave the page | Always |
 | **Results** | What was imported, matched, skipped and failed | Always |
 | **Outstanding matches** | Review items from this migration | Always |
@@ -271,7 +274,8 @@ are matched, the metadata policy, what happens to playlists you already have and
 **Templates.** Migration plan templates set up a typical migration: categories, how files are handled, matching,
 playlist conflicts and the automation policy, never a source, address, credential or path. Apply one from the
 templates page (a draft without a source; you connect one at the connection step) or with **Start from a template** on
-a draft. Categories you may not import and file handling you may not choose (without `migration.manage`) are dropped.
+a draft. Categories you may not import and file handling you may not choose (without `migration.manage`) are dropped,
+and without `migration.manage` a template's **Replace** for same-named playlists becomes **Keep both**.
 The official templates (Sonara 1.10.0 and later), all simple, with "Keep both" for same-named playlists and manual
 synchronization:
 
@@ -332,7 +336,7 @@ Writing many rows at once doesn't run per-row hooks or notifications: each perso
 | Keep both (default) | The imported playlist is created beside yours |
 | Merge | Only the tracks yours doesn't have are added (count-aware, so intended duplicates stay) |
 | Add to the end | The source's tracks are added after yours; a later run adds only what it didn't add before |
-| Replace | Your playlist's tracks are replaced by the source's. It's a destructive step: the preview lists every playlist it changes, the approver confirms it and needs `migration.manage`, and the old tracks are kept for rollback. Since only you can approve your personal source, it works there only if you're an administrator |
+| Replace | Your playlist's tracks are replaced by the source's. It's a destructive step: the preview lists every playlist it changes, the approver confirms it, and the old tracks are kept for rollback. Approving it needs `migration.manage`, and only you can approve a migration from your own accounts, so Replace is offered only to people with `migration.manage`. Sonara refuses it from anyone else |
 | Skip it | Yours stays as it is and the source's isn't imported |
 | Ask me | The playlist waits in the review queue |
 
@@ -433,10 +437,16 @@ downloads. The **automation policy** decides:
 
 | Policy | What happens | Where you choose it |
 |--------|--------------|---------------------|
-| Hold them back: nothing reacts to imported data (`suppress`, default) | What the import causes (a playlist created, a track liked) reaches no workflow, module or webhook; the job counts what was held back | Matching step, Settings |
-| Hold them back and offer them for approval afterwards (`defer`) | As above, but events workflows would react to are kept (up to 50,000 per job, then only counted) for a follow-up review | Matching step, Settings |
-| Only the chosen workflows react (`allow_selected`) | Up to 50 workflows you own (administrators: any) react; modules and webhooks still don't | API only |
-| Every automation reacts (`allow_all`) | Workflows, modules and webhooks react. Counts only when the person approving chooses it at approval; a plan or a template can't | API only, at approval |
+| Hold them back: nothing reacts to imported data (`suppress`, default) | What the import causes (a playlist created, a track liked) reaches no workflow, module or webhook; the job counts what was held back | Matching step, approval, Settings |
+| Hold them back and offer them for approval afterwards (`defer`) | As above, but events workflows would react to are kept (up to 50,000 per job, then only counted) for a follow-up review | Matching step, approval, Settings |
+| Let only the workflows I choose react (`allow_selected`) | The workflows you tick, listed by name: up to 50 of your own (administrators: any). Modules and webhooks still don't react | Matching step, approval |
+| Let every automation react: workflows, modules and webhooks (`allow_all`) | Workflows, modules and webhooks react. Only someone with `migration.manage` can choose it, and only when approving: a plan or a template can't | Approval, with `migration.manage` |
+
+The wizard's matching step (advanced mode) and the approval both offer the choice; approving starts from the plan's
+choice, and in simple mode the plan starts with the server's default (**Automations while importing** in the
+settings). *Let only the workflows I choose react* is offered when you have workflows to choose and needs at least one
+ticked. Letting every automation react reaches other people's and the server's workflows, modules and webhooks, so
+Sonara refuses it from anyone without `migration.manage`.
 
 Imported listening history never reaches automation under any policy. The migration's own events (*Migration
 completed* and the others) always go out. Events a migration causes carry a migration marker, so modules and workflows
@@ -475,9 +485,13 @@ quotas and that the source can still be reached.
 
 **Destructive steps** (replacing a playlist's tracks, the source's metadata replacing Sonara's, deleting originals after
 a move, replacing settings from a bundle) are listed in the preview and need an administrator and the tick "I
-understand the operations listed above replace or remove something."
+understand the operations listed above replace or remove something." They're offered only to people with
+`migration.manage`, who can approve them.
 
-**Who approves.** A personal source's migration: its owner. Everything else: an administrator. Flow never approves.
+**Who approves.** A personal source's migration: its owner. Everything else: an administrator. Approving also sets what
+automations may do with the imported data (see [Automations while importing](#automations-while-importing)). Flow
+never approves; a sync your own workflow requests for your own plan applies by itself like a scheduled one (see
+[Synchronization and cutover](#synchronization-and-cutover)).
 
 ## Jobs, progress and failures
 
@@ -649,9 +663,14 @@ the source*, counted and listed. Nothing is deleted from Sonara.
 
 **Manual or scheduled.** In the wizard's Synchronization step or on the Incremental synchronization page, choose
 manual or every 1 to 720 hours (24 by default). A scheduled sync approves itself when its preview holds nothing
-destructive (never every automation); one with destructive steps waits for a person ("preview ready" notification). A
-sync you start by hand, or that a workflow requests, always waits for a person's approval. Sources made from uploads
-can't be scheduled; sync them by hand with new files.
+destructive (with the plan's automation policy, never every automation); one with destructive steps waits for a person
+("preview ready" notification). Sources made from uploads can't be scheduled; sync them by hand with new files.
+
+**Syncs from Flow.** A sync your own workflow requests for your own plan (**Request a migration sync**, as in the
+Parallel Migration template) is the same standing instruction as a schedule: it applies by itself when its preview
+replaces or removes nothing, and otherwise waits for you. A sync a system workflow requests, or one requested for
+someone else's plan, waits for a person's approval, as does a sync you start by hand. While a migration of that source
+is waiting or running, the workflow's request starts nothing and returns that migration instead.
 
 **A source without its credential** (a password deleted when the migration finished, for example) can't sync until you
 **Replace the credential** on the source's page; scheduled runs are skipped meanwhile and the page says so. A
@@ -745,7 +764,9 @@ Administrators see this server's id on the Exports page; restoring a backup keep
 - Credentials are encrypted, stored apart from the source, and never shown again, logged, exported or put in an event.
   A source's page shows only the kind, the last characters of a key and when it was deleted.
 - By default a password is deleted when the migration that used it finishes; keys and tokens are kept for later
-  synchronizations. Change it per source with **Keep the credential**, or for the server in the settings.
+  synchronizations, until the source is disconnected. Change it per source with **Keep the credential**. **Keep
+  passwords for later synchronizations** in the settings decides for credentials left at *As this server does by
+  default*: off, their passwords are deleted when the migration finishes; keys and tokens are kept either way.
   **Replace the credential** sends a new one once, tests it and reconnects a disconnected source.
 - Uploads and exports are deleted with their files; deleting your account deletes them too.
 - Spotify exports lose IP addresses, user agents, countries and user names; Sonara keeps only what it imports.
@@ -775,7 +796,9 @@ imported, needs review, paused, resumed, quota reached, completed, partly comple
 back, sync completed), condition fields over migrations, thirteen actions (generate a preview, start an approved
 migration, pause, resume, retry failures, request a review, generate a report, request a sync, reconcile collections,
 request quality analysis, suggest monitoring, request replication, notify) and two official templates, Post-Migration
-Quality Audit and Parallel Migration. Flow can never approve a migration. See [FLOW.md](FLOW.md#migration).
+Quality Audit and Parallel Migration. Flow can never approve a migration; a sync your own workflow requests for your
+own plan applies by itself only when its preview replaces or removes nothing, like a scheduled one. See
+[FLOW.md](FLOW.md#migration).
 
 **Modules and event webhooks** receive the same sixteen events, and modules can add source types. See
 [MODULES.md](MODULES.md#migration-adapters).
@@ -799,7 +822,7 @@ and range is in [CONFIGURATION.md](CONFIGURATION.md#sonara-migration-migration).
 | Same play within | 60 seconds |
 | Batch size | 1,000 |
 | Automations while importing | Hold them back |
-| Keep server credentials for later synchronizations | Off |
+| Keep passwords for later synchronizations | Off |
 
 The gateway lets uploads to Migration through up to `SONARA_MIGRATION_MAX_UPLOAD_SIZE` (2 GB by default); keep it at
 least as large as the largest upload. Bandwidth, transfer windows and budgets are [Sonara Storage](STORAGE.md)'s.
@@ -825,4 +848,3 @@ under `<data>/migration/` (`uploads`, `exports`, `tmp`).
 - **Smart playlist rules from sources that don't expose them.** They arrive as snapshots.
 - **Last.fm history without a Pro key owner.** Import into ListenBrainz first.
 - **Album and artist ratings.** Sonara rates tracks.
-- **Choosing "only the chosen workflows" or "every automation" in the wizard.** They're available through the API.
