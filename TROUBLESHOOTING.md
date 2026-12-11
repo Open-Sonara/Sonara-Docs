@@ -31,6 +31,7 @@ Start with `docker compose ps` and `docker compose logs -f api worker scheduler 
 | Logged out immediately / cookies not kept | Behind HTTPS, make sure your proxy sends `X-Forwarded-Proto` and is within `SONARA_TRUSTED_PROXIES`/`SONARA_GATEWAY_TRUSTED_PROXIES`. On plain HTTP with `SONARA_COOKIE_SECURE=true`, browsers drop the cookie — use `auto`. |
 | "Missing or invalid CSRF token" | Reload the page. If it persists, clear cookies for the site. |
 | All users' IP addresses show the proxy's IP | Add your proxy to `SONARA_GATEWAY_TRUSTED_PROXIES`. |
+| A Subsonic app says "Wrong username or password" | Subsonic apps sign in with an app password from Settings → Subsonic apps, never your Sonara password. More in [SUBSONIC.md](SUBSONIC.md#when-an-app-cant-connect). |
 
 ## System status shows a service as down
 
