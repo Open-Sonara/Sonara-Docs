@@ -107,7 +107,7 @@ parts:
 | Technical quality | Each file of the recording (the primary file first): format, bitrate, sample rate, bit depth, channels, encoder, whether it's lossless and how Sonara knows, integrity, authenticity, loudness (integrated, range, true and sample peak), diagnostics and signals, and its spectrogram. **Analyze** and **Verify** (with **How deep**) start a job; managers can **set a verdict** |
 | Quality profile | The profile that applies and where it comes from, the compliance, the current and desired tier, why (one line per dimension), and the actions a manager has: this recording's own profile, **Accept permanently**, approving a temporary fallback. Your own profile's view is shown beside the shared one |
 | Upgrades | Whether the recording is monitored and why, its next search, the pinned mastering, its candidates. **Search for upgrade**, **Enable monitoring** or **Disable monitoring** (your own request; once automatic upgrades are allowed, or for someone else's request, only managers); managers also have **Allow automatic upgrades** and **Pin current mastering** |
-| Assets and backups | Every file of the recording (preferred, other, replaced), its copies and backups (where they're stored only for people who manage Quality or Storage); managers can make a file preferred, check or restore a backup and roll back |
+| Assets and backups | Every file of the recording (preferred, other, replaced, or in the recycle bin), its copies and backups (where they're stored only for people who manage Quality or Storage; a backup Sonara Vault holds says *held by Sonara Vault*); managers can make a file preferred, check or restore a backup and roll back. People with `library.manage` and `vault.use` can **Move to recycle bin** a file: it leaves the recording until it's restored from the [recycle bin](BACKUPS.md#the-recycle-bin) |
 | Storage and playback | Where the recording's copies and streaming variants are (location names for people who manage Quality or Storage) and which one plays where |
 | History | What Quality did to this recording |
 
@@ -552,8 +552,28 @@ won't help if that disk fails. Turn off **Playback may read from here** on a loc
 playback fallbacks and streaming variants never read from it, so a cloud bucket used for backups isn't charged for
 listening. When the backup location already holds a copy of the file (a replica), that copy becomes the backup once its
 checksum matches. Copies to a backup location are background transfers: they take the backups bandwidth limit and wait
-(never fail) while background backups are paused, or while a cloud location's budget, cost restriction or transfer
-allowance stops background work.
+(never fail) outside the backups transfer window, while background backups are paused or someone streams from outside
+the home network (when the backups kind is set to pause then), or while a cloud location's budget, cost restriction or
+transfer allowance stops background work.
+
+**Backups held by Sonara Vault.** When [Sonara Vault](BACKUPS.md) already holds the file, verified, on a destination
+that survives losing this server (or on a destination on the same disk, where Quality itself would keep a backup on the
+same disk), Quality doesn't copy it again. The backup is recorded as *held by Sonara Vault on* that destination, with
+the same checksums, retention and quality information as a copied one:
+
+- **Check now** reads the stored bytes and compares them with the checksum Vault recorded. A mismatch marks Vault's copy
+  damaged and the backup failed.
+- **Restore** and rolling back decrypt Vault's copy, check it against the original file's checksum and put it in place
+  without overwriting anything. When Vault's copy is damaged or can't be reached, they refuse and the current file
+  stays.
+- It holds no bytes of its own, so it doesn't count against `backup_quota_gb`, and deleting it never deletes Vault's
+  copy: Vault's retention decides that.
+- Retiring a file still needs a verified backup, held by Vault or copied.
+
+Replacing a file is also a [protected operation](BACKUPS.md#protected-operations) (*required* by default): the
+replaced file must be protected before it goes, and Quality's verified backup counts. Originals Quality replaced that
+are still on disk and not covered by a verified Quality backup can go into Vault's points (the category *Replaced
+originals*).
 
 **Quota.** `backup_quota_gb` (0: none) caps the space backups use. When it's full, upgrades that need a backup wait and
 managers are told (once a day).

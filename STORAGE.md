@@ -36,6 +36,8 @@ Everything in this guide needs the `storage.manage` permission, which only admin
 
 A location can be read-only: Sonara then never writes, moves or deletes anything there, and its write tests are skipped.
 
+**Locations in use stay put.** A location that still stores something (a library, copies, cached files, videos, artwork, backups, archives, or a [Sonara Vault](BACKUPS.md#destinations) destination and its backups) can't be deleted, and its bucket, prefix or folder can't change. A location that stores anything but a library can't become a library. To free a location Vault uses, forget the destination in Vault (that deletes nothing at the location) and then delete the location.
+
 ## Local disks, SMB and NFS
 
 The built-in "This server" provider covers the container's own filesystem. A local location's folder must be inside a library base (`SONARA_LIBRARY_BASES`), inside `/data`, or inside a folder listed in **`SONARA_STORAGE_LOCAL_BASES`** (comma-separated container paths). Sonara writes atomically (a temporary file, then a rename) and never deletes from a read-only location.
@@ -367,7 +369,7 @@ A scheduled run (or **Run now**) takes up to 10,000 files. When more match, the 
 | Audio, lossless audio (checked before audio), archived recordings (duplicate backups, compilation originals) | Any location |
 | Music videos | Any location |
 | Album and artist artwork | Any location; served through the cache |
-| Backups | Any location |
+| Backups | Any location. Since Sonara 1.12.0, backups go to [Sonara Vault](BACKUPS.md#destinations) destinations instead; a *Place* rule for backups is read only once, to create Essential Protection |
 | Backups of replaced audio (Sonara Quality) | General-purpose read-write locations, never a library; *Place* rules only (see [Backups of replaced audio](#backups-of-replaced-audio)) |
 | Temporary acquisitions, transcode cache | Local locations only: they need fast local disk |
 | Lyrics | Not routable: lyrics files follow their audio |
@@ -390,7 +392,7 @@ Examples:
 2. Sonara estimates the size, checks the destination's free space and quota, and shows problems and a sample of what goes where. When the destination has prices, the estimate also shows the **estimated cost**: uploading, write requests (multipart parts included), checks, downloads from priced sources in the same currency, and what keeping the copies costs per month. With a bandwidth limit for the job's kind (see [Background transfers](#background-transfers)) it shows how long the transfer takes at that limit. Both are estimates, never a quote or the provider's bill.
 3. Start it, schedule it for a set time, or choose **Next billing period** under *When it starts*: it starts by itself when the next billing period begins. Pause, resume or cancel at any time; a paused job finishes the file it's on.
 4. For each file: copy (on the provider when possible), **verify**, switch the file's location in one database transaction, confirm it plays from the new place, and keep the old copy as a secondary copy.
-5. The source is deleted only if you chose **Delete the source after moving** (off by default), never on a read-only location, and always after the copy was verified. Every deletion is audited.
+5. The source is deleted only if you chose **Delete the source after moving** (off by default), never on a read-only location, and always after the copy was verified and [Sonara Vault](BACKUPS.md#protected-operations) protected the original (this protection is required by default). When Vault can't protect it, the file is moved but the original is kept, with the note "Moved, but the original was kept: Sonara Vault couldn't protect it first (…)". Every deletion is audited.
 
 Failed files are retried up to three times, and a failure never deletes the source. **Rollback** switches completed files back while their source copy still exists, music videos included. Migration history stays under Migrations.
 
@@ -407,7 +409,7 @@ What replication copies and skips:
 - A copy already on the destination counts as already there, unless it **failed its integrity check**: then a new verified copy replaces it, and the old object is deleted afterwards.
 - Audio with **the same content** as a file already on the destination (a primary or a verified copy) isn't copied a second time; the estimate counts it as identical.
 
-**Replication isn't a backup.** A deletion or a corrupted file can be replicated too. Keep Sonara's own database backups ([BACKUPS.md](BACKUPS.md)), and turn on object versioning or object lock at the provider for copies you want protected.
+**Replication isn't a backup.** A deletion or a corrupted file can be replicated too. Back up with [Sonara Vault](BACKUPS.md), whose recovery points keep earlier states, and turn on object versioning or object lock at the provider for copies you want protected.
 
 **Tiering** is a *Move* rule on a schedule: by listening frequency, last played date, file size, age and free space. Moving between tiers never changes a track's identity. Copies in archive classes that need a restore are marked **archived**, separate from files that play immediately; *Restore* (on the copy, the track, or the `action.storage.restore` workflow action) asks the provider for a temporary readable copy.
 
@@ -434,11 +436,11 @@ When [Sonara Quality](QUALITY.md) replaces a file with a better one, it first ke
 - **Playback.** Backup copies, protected copies and replaced files never play and never make a track playable; only someone who manages Quality can play one on purpose (to compare versions).
 - **Optimization.** Quality's Storage optimization page estimates what obsolete or oversized streaming variants, duplicated encodings, redundant copies and files to archive cost, and removes variants after a preview (with `quality.manage` and `storage.manage`); see [QUALITY.md](QUALITY.md#storage-optimization). Original files are never deleted there.
 
-Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions. Copies to a backup location count as *Backups*: they take that kind's bandwidth limit and wait (never fail) while backups are paused, or while a cloud location's budget, cost restriction or transfer allowance stops background work. Checking a backup again reads it back without waiting for those.
+Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions. Copies to a backup location count as *Backups*: they take that kind's bandwidth limit and transfer window and wait (never fail) while backups are paused or wait for remote streams, or while a cloud location's budget, cost restriction or transfer allowance stops background work. Checking a backup again reads it back without waiting for those.
 
 ## Background transfers
 
-Replication, migrations, scans, analysis and backups move data to and from remote storage in the background. **Settings → Storage → Background transfers** limits how fast and when, so they don't get in the way of playback or run up costs. Playback is never limited or paused. It's off by default: **Limit background transfers** turns the limits on (pauses work either way).
+Replication, migrations, scans, analysis, backups and restores move data to and from remote storage in the background. **Settings → Storage → Background transfers** limits how fast and when, so they don't get in the way of playback or run up costs. Playback is never limited or paused. It's off by default: **Limit background transfers** turns the limits on (pauses work either way).
 
 | Kind | What it covers | Limits that apply |
 |------|----------------|-------------------|
@@ -448,11 +450,13 @@ Replication, migrations, scans, analysis and backups move data to and from remot
 | Metadata extraction | Tags read while scanning | Bandwidth |
 | Fingerprinting and recognition | Downloads for fingerprints and recognition | Bandwidth, transfer window, waiting during remote streams |
 | Audio analysis and waveforms | Downloads for analysis | Bandwidth, transfer window, waiting during remote streams |
-| Backups | Database backups uploaded to a location, and Sonara Quality's backups of replaced audio | Bandwidth (Quality's backups also wait while backups are paused) |
+| Backups | [Sonara Vault](BACKUPS.md)'s backups, and Sonara Quality's backups of replaced audio | Bandwidth, jobs at once (Vault's backup jobs), transfer window, waiting during remote streams |
+| Restores from backups | Sonara Vault's downloads for restores, verification and restore tests | Bandwidth |
 | Cache warming (prefetching) | The cache's prefetching and cache-on-play downloads | Bandwidth, transfer window, waiting during remote streams |
 
 - **Bandwidth** (Mbps) is shared by every worker. **All background work together** caps the kinds' total. A whole-file upload waits for its size before it starts, so the average stays at the limit. A copy between two remote providers streamed through Sonara counts in both directions.
-- **Jobs at once** (replication and migration): the next waiting job starts when one finishes.
+- **Jobs at once** (replication, migration and Vault's backup jobs): the next waiting job starts when one finishes.
+- **Sonara Vault's transfers** are paced on local folders and SMB or NFS shares too, so a backup to a NAS doesn't fill the network. A Vault job waiting for the window or a slot says so in Vault → Active jobs ("Waiting for the transfer window").
 - **Transfer window** (*Runs from* … *Until*, such as 22:00–06:00): in the time zone you choose; it may run past midnight. Outside it the kind doesn't start new work, and running jobs pause after the file in progress.
 - **Wait while someone streams from outside the home network**: the kind waits while anyone streams remotely (see [Network-aware routing](#network-aware-routing)). Sonara keeps track of the streams playing now only while something is set up under [Allowances or Usage protection](#allowances-and-usage-protection); without that, this switch has no effect.
 - **Pauses**: pause one kind or all of them until you resume them, for some hours, or until the next billing period. Pauses work whether the limits are on or not.
@@ -618,7 +622,7 @@ When a provider can't be reached, Sonara keeps working:
 
 ## Backups on remote locations
 
-Sonara's backups can go to any location, with a *Place* rule for backups. Backups sent to a remote location leave out the secret key unless `storage.remote_backups_include_secret_key` is on: keep the key separately (in your password manager, or from `SONARA_SECRET_KEY`), so a leaked bucket can't decrypt the credentials in a backup.
+[Sonara Vault](BACKUPS.md) stores backups on any read-write location that isn't a library, as a destination with a prefix (see [Destinations](BACKUPS.md#destinations)). A *Place* rule for backups no longer decides where backups go: it's read only once, when Vault creates Essential Protection. An unencrypted Vault destination off this server leaves out the secret key unless `storage.remote_backups_include_secret_key` is on: keep the key separately (in your password manager, or from `SONARA_SECRET_KEY`), so a leaked bucket can't decrypt the credentials in a backup. Encrypted destinations can hold it.
 
 ## Workflows
 

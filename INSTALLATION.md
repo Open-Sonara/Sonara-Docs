@@ -188,7 +188,7 @@ docker compose pull
 docker compose up -d
 ```
 
-Database migrations run automatically when the `api` container starts. Make a backup first (`docker compose exec api sonara backup`, or Settings → Backups); see [BACKUPS.md](BACKUPS.md) for restoring.
+Database migrations run automatically when the `api` container starts. Before it updates the database, Sonara writes a recovery point of it to the backup folder (the pre-upgrade backup) and doesn't start if that fails. For a backup with your files too, run **Back up now** in Sonara Vault first; see [BACKUPS.md](BACKUPS.md#upgrading-from-sonara-111) and, for restoring, [Recovering a whole server](BACKUPS.md#recovering-a-whole-server).
 
 ## 7. Building images locally (development)
 

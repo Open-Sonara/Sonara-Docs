@@ -516,7 +516,15 @@ a migration can be approved without starting; it then waits, paused, until it's 
 
 After a job finishes, **What to do next** lists open reviews, held-back automation and imported monitoring waiting
 for you. The job's page also has its report, the audio files part, follow-up automation, imported monitoring, smart
-playlist rules and **Roll back**.
+playlist rules, **Compare with backups** and **Roll back**.
+
+**Compare with backups** (people with `vault.use`, Sonara 1.12.0 and later) shows what the import changed, from
+[Sonara Vault](BACKUPS.md)'s recovery points: the point Vault made for the import before anything was imported (or,
+when none was made, the newest one before it started) and the newest point made since it finished. **Compare in the
+Explorer** lists what was added, removed and changed between the two; **Browse the point from before** opens the
+earlier one. While the migration runs, or until a backup makes a point after it, the part says so. Importing is a
+[protected operation](BACKUPS.md#protected-operations): Vault makes that recovery point of the database first, best
+effort (a failure is recorded and the import goes on).
 
 **Notifications** (category Migration, sent at once, not in digests): preview ready, completed, partly completed,
 failed, review needed, waiting for a limit, rolled back, and for exports "Your export is ready" or "Export failed".
@@ -638,7 +646,7 @@ review items (showing only the last three folders of the path).
 | Zero-copy | Used where they are, but the library is writable (a duplicate merge or a quality upgrade can replace a file) |
 | Copy | Copied to a storage location through a Storage migration job, each copy verified (checksum or size); the original stays |
 | Cloud copy | Copied to a cloud location through Storage; the preview estimates the cost |
-| Move | Copied, verified, then the original deleted. Needs an administrator's authorization and confirmation; files in read-only folders are only copied. Never the default |
+| Move | Copied, verified, then the original deleted once Sonara Vault has protected it (the Storage move's protection is required: an original that can't be protected is kept). Needs an administrator's authorization and confirmation; files in read-only folders are only copied. Never the default |
 | Metadata only | What the source knows, without adopting any file; files already in a library are linked |
 | Reference only | Recordings kept as references, never shown as owned or playable |
 
@@ -697,7 +705,9 @@ writes nothing.
 - Imported plays and play counts are removed and statistics rebuilt; a play merged with another source's stays with
   that source.
 - Copies are put back through Storage; libraries the migration created are removed only when nothing refers to them.
-  Moved originals can't come back.
+  Since Sonara 1.12.0, rolling back a move brings the deleted originals back from Sonara Vault first: each is written
+  to its source location under its old name, without overwriting anything, so Storage can put the files back. The
+  rollback's notes say how many came back and how many couldn't (those stay listed as changed).
 - Source files and the source itself are never touched.
 - Conflicts become *changed since the migration* review items. A rollback can be resumed, and the job shows as rolled
   back only when nothing was kept.

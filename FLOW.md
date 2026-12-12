@@ -34,7 +34,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
@@ -60,6 +60,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Collections:** the trigger's collection (its name, kind, visibility, state, completeness, whether it's complete or monitored, its monitoring and acquisition modes, how many recordings it needs, misses or has to verify, its replication, its profile, whether its preferred edition is out, whether its limits permit acquisition and how many acquisitions they allow now), its requirement (missing, state, satisfied by, match confidence, meets the quality wanted, versions allowed), its missing recording (status, version wanted), the artist or album is monitored, the track belongs to a collection, and replication allowed now (see [Collections](#collections)).
 - **Quality:** the recording's quality tier, tier kind, profile compliance, quality profile, whether it's a temporary fallback, accepted permanently, has an upgrade available, its monitoring, whether it's on the watchlist, integrity, lossless authenticity, verified lossless, measured effective bit depth, whether it has a verified backup; Quality searches left today and room left for audio backups; the trigger's upgrade candidate (an improvement, needs approval, claims lossless, source) (see [Quality](#quality)).
 - **Watch:** the trigger's release (its type and types, lifecycle, date, date precision and confidence, days until it, whether it's confirmed, upcoming, out, in the library, followed or monitored, its genres and artist), whether the artist is followed, the trigger's monitoring target (kind, paused, priority) and a discovery's confidence (see [Watch](#watch)).
+- **Vault:** a verified backup exists, the newest backup is older than a threshold, a backup destination is available, its limits permit a transfer, a recovery point is protected, a backup chain is valid, a restore test is overdue, a track's file has a backup off this server, a policy meets its recovery objectives, an operation requires a recovery point (see [Vault](#vault)).
 - **Migration:** the trigger's migration (its source type, kind, state, step, plan mode, media mode and automation policy; whether it's approved, can be rolled back, has follow-up automation not reviewed yet, and whether storage space and quotas permit it; the records it found, imported, matched and that failed, the items waiting for review, and the share matched or imported without review) (see [Migration](#migration)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
@@ -78,11 +79,12 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Playlists:** create, add or remove tracks, refresh a smart playlist, duplicate, export, create a folder, change the artwork.
 - **Playback** (on your own devices only): start, pause, resume, add to the queue, play next, volume, shuffle, repeat, move playback to another device.
 - **Notifications:** in-app notifications, a Discord or generic webhook (one you set up in Settings → Notifications, picked by name), an alert to administrators, a request for manual review.
-- **System:** a library report, an integrity check, a backup, refreshing an integration, "less like this" feedback for recommendations, and running another workflow.
+- **System:** a library report, an integrity check, a backup (*Trigger backup*: a run of Essential Protection, or a one-off backup of the database and configuration to this server's folder), refreshing an integration, "less like this" feedback for recommendations, and running another workflow.
 - **Storage** (system workflows only): move, copy or replicate media to a storage location, cache, pin or evict media, verify integrity, restore archived media, pause acquisitions, a storage report; for bandwidth and costs, generate an optimized audio variant, change someone's streaming quality, change a location's playback routing, switch storage provider, pause and resume background transfers, disable prefetching, suspend and resume cloud playback, and apply user bandwidth restrictions (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 - **Collections:** create, change, pause and resume a collection; add, remove, ignore and restore its requirements; scan it; refresh an artist's discography or a release; monitor an artist or a release, stop monitoring an artist, change a monitoring profile; find a collection's missing recordings, list its recordings, its recordings whose original is missing and those without a music video; request a missing recording or add it to the wishlist; preview and complete a collection; replicate it, prefer a storage location for it, make its streaming variants; and a collection report (see [Collections](#collections)).
 - **Quality:** analyze audio quality, verify audio integrity, search for or request a quality upgrade, turn quality monitoring on or off, a quality report; in system workflows, set a quality profile, accept a fallback, approve or reject an upgrade candidate, set the preferred audio file, back up an audio file, verify a backup and restore a previous file (see [Quality](#quality)).
 - **Watch:** follow an artist, monitor any release, monitor a song for new versions, create a discovery search, refresh monitoring, apply a monitoring profile, pause and resume monitoring, create a release reminder, add a discovery to the wishlist, and a monitoring report (see [Watch](#watch)).
+- **Vault:** create a backup, create an operation recovery point, verify a backup, schedule an isolated restore test, pin a recovery point, a backup report, pause and resume a backup job, request a restoration preview and an authorized restoration, review expired backups, notify the administrators. No step overrides protection or restores without a person's approval (see [Vault](#vault)).
 - **Migration:** generate a migration preview, start an approved migration, pause, resume, retry its failures, request a review, a migration report, request a sync, reconcile its collections, request quality analysis of migrated media, suggest monitoring, request replication of migrated media, and notify about a migration. No step approves a migration (see [Migration](#migration)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
@@ -395,6 +397,96 @@ fails with `not_supported` and says which.
 
 The official Migration templates are listed under [Templates](#templates).
 
+## Vault
+
+These steps work with [Sonara Vault](BACKUPS.md) (Sonara 1.12.0 and later). They call the same services as the Vault
+center. Every Vault step needs `vault.manage`, except the two restoration steps, which need `vault.restore`; the
+permission is checked against the workflow's owner (or the person a system workflow's step names) when the step runs.
+Test runs evaluate the conditions and simulate the actions.
+
+**What a workflow can't do.**
+
+- **Override protection.** Purging recordings, removing a library folder, replacing a file and the other [protected
+  operations](BACKUPS.md#protected-operations) are protected inside Sonara whatever starts them. When the protection
+  a step's operation requires can't be made, the step fails with `protection_blocked`; only a person can override it,
+  in Vault.
+- **Restore without a person.** *Request authorized restoration* runs only after *Request restoration preview* made a
+  preview that is still valid, with **Confirm the restoration** on, and after an **Approval** step earlier in the
+  workflow, whose *Approved* port leads to it, was approved in this run by someone who may restore (`vault.restore`).
+  Otherwise it fails with `confirmation_required` or `approval_required`. Importing a workflow turns **Confirm the
+  restoration** off.
+- **Delete recovery points.** *Review expired backups* only reports what retention would remove.
+
+**Pickers.** Policy, destination and recovery point fields are pickers (at most 200 choices; recovery points: complete
+ones, newest first). Their values are removed when a workflow is exported and listed as settings to fill in, unless
+they're expressions. Most default to the trigger's (`{{trigger.policy_id}}`, `{{trigger.point_id}}`).
+
+**Triggers** (group Vault). About the server, so personal and shared workflows receive them only when their owner has
+`system.manage`. Payloads hold ids, names, kinds, states, counts and sizes, never paths, addresses, object names or
+keys.
+
+| Trigger | When | Data |
+|---------|------|------|
+| Backup started | A backup job started writing a recovery point | `job_id`, `policy_id`, `policy_name`, `kind`, `categories`, `destination_ids`, `origin` |
+| Backup completed | A backup finished, complete or partial | also `point_id`, `status`, `assets`, `bytes_total`, `bytes_new`, `duration_s` |
+| Backup failed | A backup job failed; `will_retry` says whether it tries again | `job_id`, `policy_id`, `policy_name`, `kind`, `error`, `attempts`, `will_retry`, `origin` |
+| Backup overdue | A policy has had no successful backup within its expected interval (once, when it becomes overdue) | `policy_id`, `policy_name`, `last_success_at`, `overdue_minutes`, `expected_every_minutes` |
+| Backup verified | A recovery point passed a verification | `job_id`, `point_id`, `policy_id`, `policy_name`, `destination_id`, `level`, `checked` |
+| Backup verification failed | Missing, damaged or undecryptable objects, or a broken chain | also `failed`, `error` |
+| Restore test passed | A restore test's checks passed | `test_id`, `job_id`, `point_id`, `policy_id`, `policy_name`, `scope`, `duration_s`, `checks_passed`, `checks_failed`, `media_sampled`, `media_ok` |
+| Restore test failed | A restore test failed or a check didn't pass | the same without the media counts, with `error` |
+| Recovery point created | A point was written: scheduled, by hand, before an operation or before an update | `point_id`, `policy_id`, `policy_name`, `kind`, `status`, `categories`, `instance_complete`, `destination_ids`, `operation_id`, `created_at` |
+| Recovery point expiring | Retention removes a verified point within 7 days (pin it to keep it) | `point_id`, `policy_id`, `policy_name`, `kind`, `expires_at`, `pinned` |
+| Retention threshold reached | A policy reached 80 % of a limit (once a month) | `policy_id`, `policy_name`, `destination_id`, `points`, `removable`, `reason` |
+| Backup limit reached | A storage, transfer or cost limit stopped a backup (once a month) | `policy_id`, `policy_name`, `destination_id`, `reason` (`quota_reached`, `transfer_limit`, `cost_limit`), `limit`, `used` |
+| Recovery objective missed | A policy's recovery point or recovery time objective isn't met | `policy_id`, `policy_name`, `objective` (`rpo`, `rto`), `target_minutes`, `actual_minutes` |
+| Restore completed | A restore finished, complete or partial; also when an administrator approves a whole-server restore | `restore_id`, `job_id`, `point_id`, `kind`, `source`, `status`, `restored`, `skipped`, `failed`, `duration_s`, `requested_by_id` |
+| Restore failed | A restore stopped with an error | `restore_id`, `job_id`, `point_id`, `kind`, `source`, `error`, `requested_by_id` |
+| Operation blocked by protection | An operation that requires protection didn't run because it couldn't be made | `operation_id`, `kind`, `requirement`, `reason`, `origin`, `actor_id`, `summary` |
+
+**Conditions** (group Vault; ports *true* and *false*):
+
+| Condition | True when |
+|-----------|-----------|
+| Verified backup exists | A complete recovery point that passed a verification exists (of the policy, holding the category you choose, no older than the age you choose). Gives `point_id` and `verified_at` |
+| Backup age exceeds threshold | The newest complete point (of the policy) is older than the threshold, or there is none |
+| Backup destination is available | The destination is turned on and reachable |
+| Backup quota permits operation | Moving the given amount to (or from) the destination now stays within its storage, transfer and cost limits; otherwise it says why |
+| Recovery point is protected | The point is pinned, or protected from removal until a later date |
+| Recovery chain is valid | The point and every point it builds on are complete and undamaged |
+| Restore test is overdue | The policy's last passing restore test is older than its interval, or there is none |
+| Media asset has independent backup | The track's preferred file is stored on a destination that survives losing this server |
+| Recovery objective is satisfied | The policy meets its recovery objectives now (`status`: `met`, `at_risk`, `missed`, `unknown`, with the reasons) |
+| Operation requires protected recovery point | The kind of operation must be protected before it runs (with *Count best effort*, also when it's best effort) |
+
+**Actions** (group Vault):
+
+| Action | Needs | What it does |
+|--------|-------|--------------|
+| Create backup | `vault.manage` | Queues a backup of the policy, as **Back up now** does (its type, or full, incremental or differential). A policy that needs review fails with `needs_review` |
+| Create operation recovery point | `vault.manage` | A recovery point of the database and configuration on the protected operations' destination, recorded as the workflow's own operation. Fails with `destination_unavailable` when it can't be made |
+| Verify backup | `vault.manage` | Queues a verification of the point at the level you choose (*Checksums match* by default) |
+| Schedule isolated restore test | `vault.manage` | Queues a restore test of the point into a temporary database (database and settings, a sample of media, or everything) |
+| Pin recovery point | `vault.manage` | Keeps the point from retention: until someone unpins it, or for the time you choose |
+| Generate backup report | `vault.manage` | Makes a backup summary, protection, restore test or usage report for the period, and optionally tells the administrators |
+| Pause backup job, Resume backup job | `vault.manage` | Pauses or resumes a backup, verification or restore test (other jobs fail with `not_allowed`) |
+| Request restoration preview | `vault.restore` | Works out what restoring a selection (JSON) from the point would change, with the conflict policy you choose ("Let me decide for each" isn't offered), for the owner or the person in **For whom**. Nothing is restored; the preview expires after an hour |
+| Request authorized restoration | `vault.restore` | Starts a previewed restoration, only as described above. Outputs `restore_id`, `job_id` and `approved_by` |
+| Review expired backups | `vault.manage` | Works out which points retention would remove now and why the others are kept, and tells the administrators when something would go. Removes nothing |
+| Notify administrator | `vault.manage` | A Backups and recovery notification to everyone who manages Vault, with the severity you choose. Critical ones arrive at once, even for people who get Vault notifications as a digest |
+
+- **Wait until it finishes.** *Create backup*, *Create operation recovery point*, *Verify backup* and *Schedule
+  isolated restore test* return the Vault job at once, or with **Wait until it finishes** wait for it (checked every
+  minute, up to **Give up waiting after**, 1 minute to 24 hours) and return its result, such as the backup's
+  `point_id`. A job that fails or is cancelled fails the step (`job_failed`); running out of time fails it with
+  `timeout`.
+- **Trigger backup** (group System, `system.manage`) is still there. **Keep** chooses *Run Essential Protection*
+  (its points are kept by its retention) or *One-off backup of the database and configuration* (to this server's
+  folder; retention never removes it, and Vault has no way to delete it by hand). Without Essential Protection, or with
+  it turned off, a one-off backup runs. A run already going is answered instead (`already_running`).
+
+The official Vault templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -586,6 +678,31 @@ rather than a workflow; they're described in [MIGRATION.md](MIGRATION.md#the-wiz
 |----------|------|--------------|
 | Post-Migration Quality Audit | personal | When a migration completes or partly completes, and it brought in audio (its media mode isn't metadata only or references only), asks Sonara Quality to analyze the imported files in batches of 500 and tells you how many were queued ("Quality audit started"). Format names from the old server never count as verified quality, and nothing is replaced. Needs `migration.use`, `quality.use` and FFmpeg. |
 | Parallel Migration | personal | Every night at 03:00 UTC, requests a sync of the migration source you choose (for your own plan it applies by itself when its preview replaces or removes nothing, otherwise it waits for your approval in the Migration center; while a migration of that source is waiting or running, that night's request starts nothing and reports `already_running`); every Monday at 09:00 UTC, asks "Ready to cut over?". You mark the cutover yourself; switch the workflow off afterwards. Needs `migration.use`. |
+
+**Official templates for Vault.** Sixteen system workflows for [Sonara Vault](BACKUPS.md), for Sonara 1.12.0 and
+later. They never restore, delete or override anything: backups, verifications and restore tests run with the
+policies and destinations you choose when you use them, restore tests restore into a temporary database and folder,
+and the protection of destructive operations happens inside Sonara whatever starts it. Destinations, credentials,
+keys, webhooks and policies are never part of a template.
+
+| Template | What it does |
+|----------|--------------|
+| Daily Database Protection | Every night: backs up the database with the policy you choose and checks that it restores; in the morning, a critical notice when no verified database point is less than a day old. |
+| Weekly Full Library Backup | Every Sunday: a full backup of the policy you choose, checked object by object, and the week's backup summary for the administrators. |
+| Incremental NAS Backup | Every six hours: an incremental backup to your NAS when it's reachable; otherwise the administrators are told it was skipped. |
+| Encrypted Off-site Backup | Every night: an encrypted backup to your off-site destination when it's reachable and within its limits, checked to decrypt; otherwise the administrators are told why it waits. |
+| 3-2-1 Protection | Every night: a backup to an on-site and an off-site destination when both are reachable, checked, with a critical notice when the recovery objectives still aren't met. |
+| Pre-update Recovery Point | Run it before an update: a full recovery point, checked that its database restores and kept for 30 days, then a notice that you can update. |
+| Pre-migration Protection | When a migration is approved, a recovery point of the database first; when one fails, what to roll back or restore. |
+| Safe Quality Upgrade | Before a quality upgrade is approved: makes sure the current file has a backup off this server (backs it up if not), then tells the library managers it can be approved safely. |
+| Bulk Deletion Protection | Every morning: checks that purging tracks, deleting files and removing library folders still require a recovery point, and that the destination protecting them is reachable. |
+| Monthly Disaster Recovery Drill | On the first of every month: a restore test of the newest verified point (database and a sample of media), then the restore test report. |
+| Backup Integrity Monitoring | Every completed backup is verified against its checksums; a failed verification is reported, and a broken backup chain starts a full backup at once. |
+| Backup Failure Notifications | Sends a webhook message when a backup fails for good, is overdue, or fails verification. |
+| Recycle Bin Retention | Recovery points made before deletions are kept 30 days longer, once, so the recycle bin can still restore from them; every Monday, what retention will remove next. |
+| Cloud Backup Budget Protection | Every night: a cloud backup only when the destination's storage, transfer and cost limits allow it; a usage report and a notice when a limit stops one. |
+| Recovery Objective Monitoring | A missed recovery point objective starts a backup at once; a missed recovery time objective is explained; every morning, an early warning when a policy's objectives are at risk. |
+| Restore Test Reporting | Every Monday: a restore test when the policy is due for one, then the week's restore test report. |
 
 ## Module nodes
 

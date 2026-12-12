@@ -141,6 +141,11 @@ Playlists in apps follow Sonara's sharing rules:
 - "Public" in an app means visible to everyone signed in to this Sonara. Making a playlist private from an app keeps it
   shared if you shared it with chosen people.
 - Songs you can't see are never shown or changed: an app's changes leave them where they are.
+- When an app replaces a playlist's songs (many apps save a whole playlist at once), Sonara keeps the earlier version
+  as a revision first: open the playlist's **History** tab on the website to put it back (see [Revision
+  history](BACKUPS.md#revision-history)).
+- A playlist an app deletes goes to the [recycle bin](BACKUPS.md#the-recycle-bin), where you can restore it.
+- Recordings someone moved to the recycle bin disappear from apps until they're restored.
 
 ## The play queue
 
@@ -188,7 +193,7 @@ to the website. See [CONFIGURATION.md](CONFIGURATION.md).
 
 | What the app says | What to do |
 |---|---|
-| Wrong username or password | Use an **app password** from Settings → Subsonic apps, not your Sonara password. Check that it wasn't revoked and that the username is yours. |
+| Wrong username or password | Use an **app password** from Settings → Subsonic apps, not your Sonara password. Check that it wasn't revoked and that the username is yours. After a whole-server restore from a backup, app passwords and API keys are revoked (unless the administrator kept them): create new ones. |
 | This API key isn't valid | The key was revoked or mistyped, or it's a Sonara API key (`snr_…`). Create a Subsonic API key in Settings → Subsonic apps. |
 | Token sign-in is turned off on this server | Switch on the app's "plain password" or "legacy authentication" option, use an API key, or ask an administrator to accept token sign-in. |
 | Subsonic apps are turned off on this server | An administrator turns them on in Settings → Server settings → Subsonic apps. |
