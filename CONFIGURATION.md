@@ -300,7 +300,7 @@ settings: they're in the Vault center. Bandwidth and transfer windows for backup
 | `timezone` | `UTC` | **Time zone**: the time zone schedules, retention periods and reports use when a policy doesn't choose its own. Any IANA time zone, such as `Europe/Berlin`. |
 | `max_concurrent_jobs` | 1 | **Vault jobs at once** (1 to 4). Others wait their turn. |
 | `operation_destination_id` | none | **Where operations keep files**: the destination protected operations store files and database points on. None: this server's backup folder. Must be an existing destination. |
-| `operation_points_days` | 30 | **Keep operation recovery points (days)**: how long retention keeps points made before an operation and before Sonara updates its database (1 to 3,650). |
+| `operation_points_days` | 30 | **Keep operation recovery points (days)**: how long retention keeps points made before an operation and before Sonara updates its database, and one-off backups made without a policy (1 to 3,650). Pinned points stay. |
 | `operation_point_max_age_min` | 60 | **Reuse a database point up to (minutes old)**: a protected operation that needs a database point reuses one this recent instead of making a new one (1 to 1,440). |
 | `protection` | `{}` | **Protection for risky operations**: an operation kind → `required`, `best_effort` or `off`. Kinds left out keep their default (see [Protected operations](BACKUPS.md#protected-operations)). Unknown kinds are refused, and `flow.checkpoint` always stays `off`. Edited in Vault → Settings → Protection for risky operations. |
 | `recycle_bin_days` | 30 | **Keep recycle bin entries (days)** (1 to 3,650). |

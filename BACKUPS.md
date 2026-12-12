@@ -139,8 +139,9 @@ The first time Vault starts and finds no policy, it creates **Essential Protecti
 This happens once. Changing the `backups` settings afterwards changes nothing, and deleting every policy doesn't bring
 Essential Protection back. In Vault → Policies, the official Essential Protection profile lists it as in use.
 
-Unlike the official profile, the converted policy has no scheduled verification, no restore tests and no recovery
-point objective, because 1.11 had none. Open it and add them (see [Policies](#policies)).
+Like the official profile, the converted policy checks every stored object weekly, runs a database restore test every
+month, and expects its newest point to be at most 2 days old (8 days for weekly backups). Open it to change any of
+this (see [Policies](#policies)).
 
 ### Your earlier backups
 
@@ -362,7 +363,7 @@ next run and 3-2-1 assessment. The editor (`vault.manage`) has these sections:
   and *… days*.
 - **How long to keep points.** See [Retention](#retention-and-garbage-collection).
 - **Verification and restore tests.** *Verify every … days* with the share of *Files sampled at each check (%)*, and
-  *Read everything back every … days*; *Test a restore every … days* and *What a restore test restores*.
+  *Check the newest point in depth every … days*; *Test a restore every … days* and *What a restore test restores*.
 - **Budgets.** *Most storage to use*, *Most data to send each month* and *Most to spend each month* (see [Budgets and
   costs](#budgets-and-costs)).
 - **Failures, notifications and objectives.** The priority (essential, normal or low: which jobs go first), the
@@ -370,13 +371,26 @@ next run and 3-2-1 assessment. The editor (`vault.manage`) has these sections:
   3-2-1-1-0, checked live as you choose destinations).
 - **Assignments.** See below.
 
-Some fields are saved but **not applied in this release**:
+**Compression and failures:**
 
-- *Compression*: the database archive and file lists are always compressed with gzip, and media are stored as they
-  are.
-- *Tries after a failure*, *Tell me after … failed runs in a row*, *Block protected operations while backups fail* and
-  *Notify from*. A failed job is tried again after 1, 2, 4 and 8 minutes, at most five times, and administrators are
-  notified when a backup fails for good (see [Notifications](#notifications)).
+- *Compression*. **Automatic** (the default) compresses the database archive, the configuration snapshot and the file
+  lists, and stores media as they are (audio is already compressed). **Gzip, media too** also compresses audio,
+  artwork, videos, other files and the secret key, stored as `….gz` objects. **None** compresses nothing: every file is
+  stored exactly as it is. A file already on the destination is reused however it was stored; restores, checks, the
+  Explorer, restore tests and the command line read both, and each point's manifest records its compression.
+- *Tries after a failure* (3 by default, up to 10): a policy's backup that fails is tried again that many times, after
+  1, 2, 4… minutes. A worker that stopped in the middle counts as a try; waiting and pausing don't. With no tries left,
+  the run has failed. One-off backups are tried up to five times.
+- *Tell me after … failed runs in a row* (1 by default): the alert opens at the first failed run, and the notification
+  is sent once that many runs in a row failed or couldn't start. A successful backup starts the count again.
+- *Notify from* (warning by default): the policy's own notifications below this level aren't sent ("Backup failed" is
+  a warning the first time and critical from the second failure in a row; "Backup partly stored" is a warning).
+  Critical ones are always sent, and alerts are recorded either way. From *Information*, every completed backup is
+  announced too. Each person's own choice in Vault → Settings still applies (see [Notifications](#notifications)).
+- *Block protected operations while backups fail*: while the policy's latest backup has failed, the operations it
+  protects are refused, with the policy named: the operation kinds its assignments name, or, when it has no operation
+  assignments, every operation whose protection isn't off. A successful backup lifts the block, and an administrator's
+  override still lets an operation through (see [Protected operations](#protected-operations)).
 
 **Assignments** attach a policy to everything, a library folder, a collection or an operation kind. An operation
 assignment marked *required* makes that operation's protection required whatever the protection settings say (see
@@ -458,7 +472,8 @@ point.
 - points an open restore, restore test or check is using;
 - the points an incremental point still builds on;
 - points made before an operation or an update, for `operation_points_days` (30 days by default);
-- points no policy governs: one-off backups and earlier 1.11 backups are never removed automatically;
+- one-off backups (made without a policy), for the same `operation_points_days`; pin one to keep it;
+- earlier 1.11 backups, which retention never removes (delete them on their point page);
 - points under a provider lock, until it passes.
 
 Nothing is removed in recovery mode.
@@ -560,8 +575,9 @@ It exits with 2 when the point is only partial. `--output` writes a plain archiv
 and artwork unless left out) that you can restore with `sonara restore` (see [Restoring only the
 database](#restoring-only-the-database)).
 
-**One-off points belong to no policy, so retention never removes them**, and points can't be deleted by hand. Make
-them when you need them, not on a schedule.
+**One-off points belong to no policy.** Retention keeps them as long as operation points (*Keep operation recovery
+points (days)* in Vault's settings, 30 days by default), then removes them, unless they're pinned or are the newest
+verified point holding the database. Pin one to keep it for good.
 
 A backup runs in the background: you can leave the page. If it's interrupted (a restart, a lost connection), it
 continues where it stopped. Running several Vault jobs at once is limited by the setting *Vault jobs at once* (1 by
@@ -607,8 +623,9 @@ Verification checks that a point can be read. Each level includes the ones befor
 - every *Verify every … days*, a share of each destination's objects (*Files sampled at each check*, the least
   recently checked first, at most 5,000) is decrypted and checked, and the newest point's objects are checked to be
   there with their sizes;
-- every *Read everything back every … days*, the newest point is read back instead: every object decrypted and
-  checked, and 5 files restored into a drill folder.
+- every *Check the newest point in depth every … days*, the newest point is read back instead: every object it stored
+  (for an incremental point, what it added) decrypted and checked, the database archive checked, and up to 5 files
+  restored into a drill folder, checked and removed.
 
 A policy whose newest point hasn't been verified within its interval opens a "verification overdue" alert.
 
@@ -840,6 +857,8 @@ chosen in *Where operations keep files* (this server's folder by default). A dat
 - When the protection a required operation needs can't be made (the destination is missing, turned off, unreachable
   or paused, a file is missing or unreadable, storing failed…), the operation is **blocked**: nothing is deleted, and
   the reason is shown.
+- A policy with *Block protected operations while backups fail* blocks the operations it protects while its latest
+  backup has failed (see [Policies](#policies)).
 
 **Override.** An administrator (`vault.manage`) can let a blocked operation run without its protection: give a reason,
 then send the operation again within 30 minutes. Rows are still captured. Overrides are recorded in the audit log and
@@ -1032,7 +1051,8 @@ restored as records only: mount your music at the same container paths as before
 Vault notifications have their own category, **Backups and recovery** (`vault`).
 
 - **Administrators** (`vault.manage`) get the ones about backups, verifications, restore tests and alerts. A failed
-  backup is a warning, and critical from the second failure in a row.
+  backup is a warning, and critical from the second failure in a row. A policy's *Tell me after … failed runs in a
+  row* and *Notify from* decide which of its own backup notifications are sent (see [Policies](#policies)).
 - **Everyone** gets their own: restores they asked for, recycle bin entries about to expire.
 
 In Vault → Settings, each person chooses **which ones** (from info, warning or critical) and whether routine ones
@@ -1080,5 +1100,4 @@ The server settings for Vault are listed in [CONFIGURATION.md](CONFIGURATION.md#
 - Managing Cloudflare R2 bucket locks (detected only; they aren't available through the S3 API).
 - restic and kopia repositories as destinations.
 - Recording which template a policy or workflow was made from.
-- Applying a policy's compression, failure handling and per-policy notification settings (see [Policies](#policies)).
 - Deleting a recovery point by hand (except earlier 1.11 backups).

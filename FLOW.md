@@ -482,7 +482,7 @@ keys.
   `timeout`.
 - **Trigger backup** (group System, `system.manage`) is still there. **Keep** chooses *Run Essential Protection*
   (its points are kept by its retention) or *One-off backup of the database and configuration* (to this server's
-  folder; retention never removes it, and Vault has no way to delete it by hand). Without Essential Protection, or with
+  folder; kept as long as operation points, 30 days by default, unless pinned). Without Essential Protection, or with
   it turned off, a one-off backup runs. A run already going is answered instead (`already_running`).
 
 The official Vault templates are listed under [Templates](#templates).
