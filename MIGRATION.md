@@ -397,7 +397,10 @@ Sonara matches what the source names to the recordings in this library, in this 
    remix with its original's ISRC) never matches; it becomes a *possibly the wrong version* review item.
 4. **Scored**: title, artists, album and duration, as imports score them. At or above **Automatic match at** (95 by
    default) it matches; between that and **Suggest for review at** (80) the candidates wait for you; two automatic
-   candidates within two points of each other are asked about too.
+   candidates within two points of each other are asked about too. A match nothing confirms (no length to compare,
+   and no album position) is asked about as well. Listening history isn't asked about per recording: a Spotify
+   history names no lengths, so a play whose only close candidate is the same version (and no other recording is as
+   close) is linked to that recording when the import finishes; other plays are kept as references.
 5. **Not in the library**: the recording is kept as a reference (title, artists, identifiers, version) that matches by
    itself when the music arrives. Nothing is downloaded.
 
