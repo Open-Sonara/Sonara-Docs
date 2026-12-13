@@ -155,7 +155,8 @@ in the library satisfies: "13 of 15 recordings · 86.67 %".
 - **From your listening history.** Time Machine → **Missing recordings** → **Add to a collection…** adds a recording
   you played that can't play now as a requirement of a collection you can edit (not a dynamic or archived one;
   `collections.use`), so getting it back follows the collection's own settings. It's offered for a library track
-  whose file is missing and for a recording Sonara knows from outside your library. See
+  that still exists (in the recycle bin or without its file too) and for a recording Sonara knows from outside your
+  library. See
   [Missing recordings](TIME-MACHINE.md#missing-recordings).
 
 Sonara counts seven measures separately, each with its own percentage (or "Not applicable"):

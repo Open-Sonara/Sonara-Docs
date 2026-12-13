@@ -378,7 +378,8 @@ are marked; they may be time you didn't play them, or history Sonara doesn't hav
 
 A journey makes soundtracks in five modes: **My history with this artist**, **The songs that introduced me**, **My
 favorite era of this artist**, **Forgotten recordings**, and **Then and now** (what you played then, with their later
-recordings next to it as suggestions). They're kept under Soundtracks. A journey can be [shared](#sharing).
+recordings next to it as suggestions; without periods you choose, "then" is your first year with the artist and "now"
+the last 90 days). They're kept under Soundtracks. A journey can be [shared](#sharing).
 
 An artist's page in the library shows **Your history** with that artist when you have known plays of them, with a link
 to the journey.
@@ -408,7 +409,7 @@ Each recording lists the actions you may take. Each one leads to the page that d
 | **Add to wishlist** | Adds it to your wishlist, by its outside recording when Sonara knows one | |
 | **Find a source** | Your wishlist's search for an authorized source | On your wishlist; not for demo guests |
 | **Request it from your wishlist** | Opens the wishlist to request it | `acquisition.request`, acquisition on |
-| **Add to a collection…** | Adds it as a requirement of a [collection](COLLECTIONS.md#requirements-and-completion) | `collections.use`, Collections on; offered for a library track whose file is missing or a recording Sonara knows from outside |
+| **Add to a collection…** | Adds it as a requirement of a [collection](COLLECTIONS.md#requirements-and-completion) | `collections.use`, Collections on; offered for a library track that still exists (in the recycle bin or without its file too) and for a recording Sonara knows from outside your library |
 | **Ignore** | Takes it off this list only; its plays still count everywhere | |
 
 The whole-history list is computed in the background, daily and after your history is counted again; a period is read
