@@ -27,7 +27,7 @@ privacy or server settings.
 | `playback:write` | Controlling devices and the queue |
 | `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring), and [Sonara Quality](QUALITY.md) (`/quality`, `/audio-files`, and the track and collection routes such as `/tracks/{id}/quality`, `/tracks/{id}/audio-files`, `/tracks/{id}/preferred-audio-file` and `/collections/{id}/quality/upgrade-requests`), and [Sonara Watch](WATCH.md) (`/watch`, and the personal discovery routes `/discover/external`, `/me/wishlist`, `/me/following` and `/me/discovery-preferences`); writes need `library:write` and the matching permission (Quality's: `quality.use` or `quality.manage`) |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
-| `statistics:read` | Statistics, Rewind and listening history |
+| `statistics:read` | Statistics, Rewind and listening history, and reading [Sonara Time Machine](TIME-MACHINE.md) (`GET /timemachine…`; its images, shares, Shared with me, historical playlists and recovery points never answer a key) |
 | `downloads:read` / `downloads:write` | Acquisition jobs, and acquiring a wishlist item (`POST /me/wishlist/{id}/acquire`) |
 | `imports:write` | Playlist imports and subscriptions |
 | `library:scan` | Starting library scans and reading their progress |

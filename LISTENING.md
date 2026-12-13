@@ -7,7 +7,8 @@ player's files). The last section covers splitting a downloaded album or mix int
 
 Listening history brought in from other services (Spotify, Apple Music, YouTube Music, Last.fm, ListenBrainz, Plex and
 others) is kept apart from your plays in Sonara: see [Imported listening history](MIGRATION.md#imported-listening-history)
-for what it counts toward and Settings → Privacy → **Imported listening history** for choosing.
+for what it counts toward and Settings → Privacy → **Imported listening history** for choosing. To look back further
+than Rewind's years, months and weeks, see [Time Machine](TIME-MACHINE.md).
 
 - [Streaming quality](#streaming-quality)
 - [Playback quality mode](#playback-quality-mode)
@@ -25,6 +26,7 @@ for what it counts toward and Settings → Privacy → **Imported listening hist
 - [A song's own EQ](#a-songs-own-eq)
 - [Watching a song's video](#watching-a-songs-video)
 - [Splitting a download into tracks](#splitting-a-download-into-tracks)
+- [Rewind and Time Machine](#rewind-and-time-machine)
 
 ## Streaming quality
 
@@ -366,3 +368,15 @@ A download goes only into one of your own playlists that you add tracks to yours
 playlist. Smart playlists and playlists kept in sync with a source choose their own tracks, so **Add a download**
 doesn't offer them, and neither does a weekly copy of [Release Radar](WATCH.md#release-radar), which keeps that week
 as it was.
+
+## Rewind and Time Machine
+
+Rewind covers a year, a month or a week. [Sonara Time Machine](TIME-MACHINE.md) makes the same report for any
+period of up to ten years (a season, a decade, years ago, a listening era, a life chapter or a range of dates), and
+Rewind's pages link to it with **Rewind any period in Time Machine**. See
+[Historical Rewind](TIME-MACHINE.md#historical-rewind).
+
+While Time Machine is on for you, Rewind's own reports also have a **Milestones** card: the milestones of your
+listening history inside the period (your first known play, your 100th or 1,000th play, your busiest day, your longest
+session and the like), with first known listens of artists and genres counted rather than listed. It appears once
+Time Machine has found your milestones, and it's based only on the listening history Sonara knows about.

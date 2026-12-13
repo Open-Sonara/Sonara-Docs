@@ -361,7 +361,9 @@ as text). Smart playlists are never merged into another playlist.
 ### Favorites, ratings and follows
 
 - **Favorites** keep the date you liked them. **Add liked tracks you don't have to your wishlist** is off by default;
-  either way they're kept with the migration and become favorites once the tracks are in your library.
+  either way they're kept with the migration and become favorites once the tracks are in your library. A favorite
+  whose source gives no date is marked as undated: [Time Machine](TIME-MACHINE.md) never shows the import day as
+  the day you liked it.
 - **Ratings** become 1 to 5 stars from the source's scale, halves rounded up (an iTunes 50 is 3 stars, a Plex 10 is 5);
   0 means unrated. A rating you already gave stays yours. Album and artist ratings aren't imported. **Also add
   favorites from ratings** (off unless you choose 5, 4 or 3 stars and up).
@@ -592,16 +594,27 @@ two sources count the same track the larger total is used, never both. They show
 the statistics of a period.
 
 **Where imported plays count.** Settings → Privacy → **Imported listening history**: **Count in Statistics**, **Count in
-Rewind** and **Count for recommendations** (Discovery, radio, Watch and Flow listening facts), for every source or one
-by one. Plays in Sonara always count, and each track's play count always includes imported plays. Your public recently
-played list, milestones and live counters use plays in Sonara only. Statistics and Rewind reach back to 1970. After an
-import, statistics are rebuilt, a Rewind you already have for an affected period offers **Update with imported
-history**, and smart playlists refresh. Your history lists imported plays with their source.
+Rewind**, **Count for recommendations** (Discovery, radio, Watch and Flow listening facts) and **Show in Time Machine**
+(all on by default), for every source or one by one. Plays in Sonara always count, and each track's play count always
+includes imported plays. Your public recently played list, milestones and live counters use plays in Sonara only.
+Statistics and Rewind reach back to 1970. After an import, statistics are rebuilt, a Rewind you already have for an
+affected period offers **Update with imported history**, and smart playlists refresh. Your history lists imported plays
+with their source.
 
 **Settings → Privacy → Import listening history** now starts a ListenBrainz migration of only your listening history
 (`migration.use`), which previews and approves itself, without the old 20,000-play limit; asking again imports only
 newer listens. Its job, report, rollback and notifications are Migration's. Deleting all your listening history also
 deletes imported play counts.
+
+**Time Machine.** Imported history is what lets [Time Machine](TIME-MACHINE.md) reach back before you used Sonara:
+its coverage lists each source with its span, plays known only to the day keep their date, and play counts without
+dates are shown as totals, never spread over periods. When an import or sync that changed your listening history
+finishes, Time Machine counts your history again and sends one **Listening history imported** event for your
+workflows. Nothing else is announced: imported plays never set off Time Machine notifications, milestones,
+rediscovered favorites or new-era notices, and its daily run waits while one of your imports, syncs or rollbacks
+runs. A first known listen or milestone that an older import moves earlier keeps its identity with the new date, and
+a Historical Rewind you saved for those days is marked out of date. Migration's server bundles don't carry Time
+Machine data; your personal export does.
 
 ## Server migrations
 

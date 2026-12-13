@@ -59,14 +59,14 @@ A policy chooses what goes into its points:
 
 | Category | What it holds |
 |----------|---------------|
-| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
+| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, Time Machine (memories, life chapters, eras, soundtracks, shares), accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
 | Configuration | Settings, profiles, storage rules and locations, module configurations, workflows, themes and Vault policies, as a file that can be read without the database. Credentials and secrets are left out. Always comes with the database. |
 | Secret key | The instance secret that decrypts stored credentials (storage access keys, webhooks, integrations, two-factor secrets). Off unless a policy includes it. |
 | Artwork | Original cover and artist images. Thumbnails are made again. |
 | Audio | The audio files in the library folders you choose, alternate masterings and kept versions included. Read-only folders are read, never written. |
 | Replaced originals | Originals [Sonara Quality](QUALITY.md) replaced that are still on disk and not covered by a verified Quality backup. |
 | Music videos | Music video files and uploads. |
-| Kept originals | The inbox quarantine, the duplicates backup folder and the compilations archive. |
+| Kept originals | The inbox quarantine, the duplicates backup folder, the compilations archive, and the images people attach to [Time Machine](TIME-MACHINE.md#memories) memories and life chapters (`<data dir>/timemachine/images`). |
 | Extensions | Installed module and theme files. |
 
 **Never backed up**, because Sonara makes them again: transcodes, thumbnails, the storage cache, staging folders,
@@ -421,6 +421,11 @@ needs and which of your policies were made from it.
 | Pre-operation Safety | Not a policy: opens the protection settings for risky operations | | | | |
 | Disaster Recovery | Everything plus the secret key, full backups, encryption required | Sundays at 04:00 | 4 weekly, 12 monthly, 3 yearly; the 2 newest verified points always | 10 % verified weekly, everything every 30 days; a sample restore test monthly; target 3-2-1; newest point at most 8 days old | An encrypted off-site destination, independent of this server |
 
+Essential Protection and Minimal Storage leave out kept originals, so their points don't hold the images people
+attach to Time Machine memories and life chapters: a restore from them brings the memories and chapters back, but an
+image whose file is gone (or every image, on a server recovered onto a new machine) is missing. Use a policy with
+kept originals if those images matter.
+
 Disaster Recovery also lists what a backup can't hold and you must keep yourself: the recovery kit, your Compose,
 `.env` and Caddy files and your domain, the same or a newer Sonara version, PostgreSQL of the same major version or
 newer, your storage provider accounts, the library mounts and the accounts of outside services.
@@ -681,6 +686,11 @@ What you see follows your permissions today: your own things with `vault.use`; l
 `vault.restore`; accounts and settings with `vault.manage`. Accounts come back only with a [whole-server
 restore](#recovering-a-whole-server).
 
+Time Machine's [Historical library](TIME-MACHINE.md#historical-library) shows the same points to people with
+`vault.use`, limited to the tracks, albums, artists and their own playlists a point held. It opens a point only when
+asked (the same index job, with Vault's transfer budgets and windows), can make a new playlist from what the point
+held, and restores nothing: restoring is done here.
+
 ## Restoring part of a backup
 
 From the Explorer, select things and choose **Restore**. You can restore up to 500 items at once:
@@ -771,7 +781,7 @@ on.
 Some deletions must survive a restore. Sonara records them:
 
 - a deleted account (with that person's bin entries);
-- deleted listening history and Watch data;
+- deleted listening history, Watch data and Time Machine data;
 - permanent deletions from the recycle bin.
 
 Each record is added to `<config dir>/vault/deletions.jsonl` (`/data/config/vault/deletions.jsonl`) and copied to every
@@ -779,10 +789,14 @@ destination as `deletions/<id>.json`, encrypted like the destination. **After an
 records are applied again**, so the account, the history and purged things stay deleted (never the last active
 administrator).
 
-**Your data in backups** (on the recycle bin page, and in the dialogs for deleting your history, your account or Watch
-data) shows which recovery points made before a deletion still hold the deleted data, and until when: retention,
-pinned points and provider locks decide that, and nothing can shorten a provider lock. A restore never brings the
-deleted data back: the deletion is applied again.
+**Your data in backups** (on the recycle bin page, and in the dialogs for deleting your history, your account, Watch
+data or Time Machine data) shows which recovery points made before a deletion still hold the deleted data, and until
+when: retention, pinned points and provider locks decide that, and nothing can shorten a provider lock. A restore
+never brings the deleted data back: the deletion is applied again.
+
+For [Time Machine data](TIME-MACHINE.md#deleting-time-machine-data), applying it again deletes the memories, life
+chapters, images, eras, soundtracks, shares, exclusions and the rest that the restored point brings back from before
+the deletion. Time Machine's counts of the restored listening history stay, since they match it.
 
 ## Revision history
 
@@ -811,6 +825,11 @@ Vault → **Revision history** lists them all.
   or overwrite (`metadata.edit` and `vault.restore`). Metadata history is kept forever unless you set
   `metadata_history_days`.
 - Secrets never go into a revision.
+
+Time Machine's [Historical playlists](TIME-MACHINE.md#historical-playlists) read the same playlist revisions
+(`vault.use`): a playlist as it was on a date, each version, and what was removed over time. Saving a version there
+makes a new playlist and leaves the original alone; restoring the playlist itself is done here or from the recycle
+bin. Playlists Time Machine keeps up to date save a revision of their old entries before each refresh.
 
 ## Protected operations
 

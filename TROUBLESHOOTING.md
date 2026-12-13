@@ -83,6 +83,31 @@ open alerts.
 | `sonara vault restore` or `sonara restore` refuses: a worker, the scheduler or other connections are running | Stop Sonara first, keeping the database and Redis: `docker compose stop gateway web api worker scheduler`. |
 | After a whole-server restore, nothing runs on its own and a banner says Sonara is in recovery mode | That's on purpose: review Vault → Recovery mode and approve production activation. Apps need new API keys and Subsonic app passwords unless the restore kept them (`--keep-credentials`). |
 
+## Time Machine
+
+See [TIME-MACHINE.md](TIME-MACHINE.md). Time Machine → Settings → **Counting and other work** lists its jobs and why
+one waits.
+
+| Symptom | Cause / fix |
+|---------|-------------|
+| "Time Machine is turned off on this server", or apps get 409 `timemachine_disabled` | An administrator turned it off (Settings → Time Machine → **Time Machine on this server**; `details.reason` is `server`). Nothing was deleted; turning it on brings everything back. |
+| "You turned Time Machine off" (409 with `details.reason` `person`) | **Turn Time Machine on**, or Time Machine → Settings → **Use Time Machine**. |
+| Time Machine isn't in the account menu | It needs `library.stream`. |
+| "Time Machine is counting your listening history" and some numbers are missing | The first count after you open Time Machine, after **Count again** or after a large import runs in the background; pages work meanwhile and the numbers appear when it's done. A job that says it waits for a free slot waits for others' Time Machine jobs (**Time Machine jobs at once**, 1 by default). An era analysis started meanwhile waits for the count. |
+| A large soundtrack or a long Historical Rewind takes a while | Soundtracks reading more than six months of uncounted plays, and Rewinds of more than 400 days or 100,000 plays, are built in the background; the page shows the progress. |
+| A period says it's only partly covered, or warns about gaps, paused history, plays known only to the day or unknown durations | The numbers are what Sonara knows. Import the missing history through [Migration](MIGRATION.md#imported-listening-history), check Settings → Privacy → **Imported listening history** → **Show in Time Machine**, and see [Where the history comes from](TIME-MACHINE.md#where-the-history-comes-from) for what each warning means. Pauses are known only from 1.13.0 on. |
+| Imported history doesn't show in Time Machine | **Show in Time Machine** is off, or that source is left out (Settings → Privacy → Imported listening history). Play counts without dates never appear in a period. |
+| No Time Machine notifications | They're off until you turn on **Send Time Machine notifications** (Time Machine → Settings). Then check: your **Quiet hours** (they wait until those end), the **Time Machine** category in Settings → Notifications, and **Do things on its own** (memories of the day and anniversaries need it; reminders don't). Nothing is sent while one of your Migration imports runs, a notice more than 48 hours late is dropped, and each one is sent only once. |
+| A memory's reminder never came | Reminders are Time Machine notifications, so notifications must be on; one due in your quiet hours arrives when they end. A reminder whose day passed more than a week ago is no longer sent. |
+| An anniversary never came | Only your very first known listen has an anniversary every year; every other milestone, first listens of artists included, every fifth year. At most three a day; milestones you left out or can't access are skipped; **Do things on its own** must be on. An import that moved the milestone's date moves its anniversary too. |
+| A forgotten favorite says "Not certain" and is never announced | Your recent listening may be missing: history collection was off or paused lately, or nothing was recorded in that time. |
+| Share buttons are missing | The server's **Sharing** setting is off (Settings → Time Machine), you're a demo guest, or that page can't be shared (life chapters aren't). |
+| A share reads "A recording you can't access" (or album, artist) | The recipient's own library restrictions hide it; the share never gets around them. |
+| "This share isn't available" | The owner stopped sharing it, deleted it (a memory), or sharing was turned off on the server. |
+| Historical playlists or recovery points say Vault access is needed | They need `vault.use`, which restricted users and demo guests don't have. **Around a date** in the historical library needs no Vault access. |
+| A recovery point takes long to open in the historical library | Opening it builds an index and may download its catalog, within Vault's transfer windows and budgets. Vault → Active jobs shows the job. |
+| Memory images are missing after a restore | The policy's points don't include kept originals (Essential Protection and Minimal Storage don't). See [BACKUPS.md](BACKUPS.md#official-profiles). |
+
 ## Resetting
 
 - Reset a password: `docker compose exec api sonara reset-password <username>`.

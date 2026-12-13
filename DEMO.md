@@ -42,7 +42,7 @@ If something stops it (no administrator yet, acquisition turned off, no writable
 Each guest can use everything that belongs only to them:
 - play and browse the library;
 - create playlists, smart playlists and folders;
-- like songs, rate them and see their history, statistics and Rewind;
+- like songs, rate them and see their history, statistics, Rewind and Time Machine;
 - use the queue, devices and Sonara Connect;
 - try layouts, themes and templates (layouts and smart playlists);
 - import playlists from music services and files;
@@ -54,11 +54,11 @@ When a guest tries one of these, Sonara answers that it isn't available in the d
 
 | Area | Not available to guests |
 |------|-------------------------|
-| Uploads | Playlist covers |
+| Uploads | Playlist covers and Time Machine memory images |
 | Files | Offline downloads; playlist exports show stream addresses instead of where files are kept |
 | Download sources | Finding or requesting music from download sources |
 | Addresses | Subscriptions, feeds, YouTube imports and webhooks: anything that would make Sonara contact an address a visitor types |
-| Sharing | Sharing playlists with people, playlists visible to everyone, widgets and public profiles |
+| Sharing | Sharing playlists with people, playlists visible to everyone, widgets and public profiles; sharing Time Machine pages, or receiving them |
 | Account | Passwords, email, two-step sign-in, linked accounts (Spotify, TIDAL, single sign-on) and API keys |
 | Paid services | Paid recognition services (AudD, ACRCloud); recognition modules still work |
 | Shared changes | Fetching lyrics, searching for original recordings, creating compilation tracks |

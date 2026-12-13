@@ -34,14 +34,14 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
 | **API request** | `POST /api/v1/flow/workflows/{id}/run` with an API key that has the `flow:run` scope (Settings → Developer). |
 | **Module events** | When a module fires one of its triggers (see [Module nodes](#module-nodes)). |
 
-**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration). System workflows receive everything.
+**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). System workflows receive everything.
 
 **Filters.** Event triggers have an optional "Only when" condition, checked before anything is recorded. Events that don't match never start a run and leave no trace, which keeps the history clean (for example, "Track imported, only when the genre contains Rock").
 
@@ -62,6 +62,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Watch:** the trigger's release (its type and types, lifecycle, date, date precision and confidence, days until it, whether it's confirmed, upcoming, out, in the library, followed or monitored, its genres and artist), whether the artist is followed, the trigger's monitoring target (kind, paused, priority) and a discovery's confidence (see [Watch](#watch)).
 - **Vault:** a verified backup exists, the newest backup is older than a threshold, a backup destination is available, its limits permit a transfer, a recovery point is protected, a backup chain is valid, a restore test is overdue, a track's file has a backup off this server, a policy meets its recovery objectives, an operation requires a recovery point (see [Vault](#vault)).
 - **Migration:** the trigger's migration (its source type, kind, state, step, plan mode, media mode and automation policy; whether it's approved, can be rolled back, has follow-up automation not reviewed yet, and whether storage space and quotas permit it; the records it found, imported, matched and that failed, the items waiting for review, and the share matched or imported without review) (see [Migration](#migration)).
+- **Time Machine:** has listening history for a period, a recording or an artist played more than a number of times, a recording not played in a number of days, a historical recording is available or has a verified equivalent, a listening era or life chapter matches a date, a period is older than a number of years, coverage meets a threshold, and whether the person allows Time Machine notifications (see [Time Machine](#time-machine)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -86,6 +87,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Watch:** follow an artist, monitor any release, monitor a song for new versions, create a discovery search, refresh monitoring, apply a monitoring profile, pause and resume monitoring, create a release reminder, add a discovery to the wishlist, and a monitoring report (see [Watch](#watch)).
 - **Vault:** create a backup, create an operation recovery point, verify a backup, schedule an isolated restore test, pin a recovery point, a backup report, pause and resume a backup job, request a restoration preview and an authorized restoration, review expired backups, notify the administrators. No step overrides protection or restores without a person's approval (see [Vault](#vault)).
 - **Migration:** generate a migration preview, start an approved migration, pause, resume, retry its failures, request a review, a migration report, request a sync, reconcile its collections, request quality analysis of migrated media, suggest monitoring, request replication of migrated media, and notify about a migration. No step approves a migration (see [Migration](#migration)).
+- **Time Machine** (personal workflows): historical soundtracks, On This Day collections, random historical mixes, saving a soundtrack as a playlist, finding forgotten favorites, a retrospective Rewind, a historical comparison, a memory reminder, adding a historical recording to the wishlist, looking for a missing recording, and a Time Machine notification (see [Time Machine](#time-machine)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -487,6 +489,94 @@ keys.
 
 The official Vault templates are listed under [Templates](#templates).
 
+## Time Machine
+
+These steps work with [Sonara Time Machine](TIME-MACHINE.md) (Sonara 1.13.0 and later). They call the same services
+as Time Machine's pages, with the same checks and limits.
+
+**Personal workflows only.** Time Machine's conditions and actions can't be used in shared or system workflows:
+publishing one with them is refused. Listening history is private, so these steps act only for the workflow's owner,
+and because Flow's managers can open every workflow's runs, their outputs carry ids, day dates, codes and counts, never
+titles, names or notes. The owner needs `library.stream` (and `playlists.create` to save a soundtrack as a playlist)
+and Time Machine on, for the server and for them; otherwise the step fails with `timemachine_disabled`. A feature this
+server doesn't have fails the step with `unavailable`. Test runs run the conditions and simulate every action.
+
+**The owner's dates.** "Today", `last-month` and the like, and a notification's "once per day" are in the owner's time
+zone, while schedules stay in UTC: a monthly schedule on the 2nd at 12:00 UTC runs on the 2nd everywhere.
+
+**Periods.** Period fields take Time Machine's [periods](TIME-MACHINE.md#periods) written out: `day:2017-06-12`,
+`week:2017-W24`, `month:2017-06`, `season:2017-summer`, `year:2017`, `decade:2010`, `range:2017-01-01..2017-03-31`,
+`ago:10y`, `first-year`, `earliest`, `random`, `era:<id>` or `chapter:<id>`; also `last-week`, `last-month` and
+`last-year` (the calendar week, month or year before the owner's today, worked out when the step runs). Written-out
+periods and choices are checked when the workflow is published.
+
+**Triggers** (group Time Machine). Each is about one person's history: it reaches that person's workflows (and system
+workflows, which can start from it but can't use the steps below).
+
+| Trigger | When | Data |
+|---------|------|------|
+| Memories available today | The daily run found plays with an exact date on today's date in earlier years (once a day, while **Do things on its own** is on) | `date`, `years`, `recordings` |
+| Musical anniversary | A milestone happened on today's date in an earlier year: the very first known listen every year, other milestones every fifth year; at most three a day | `kind`, `subject_id`, `milestone_id`, `date`, `years` |
+| Forgotten favorite found | A recording became a forgotten favorite (at most three per computation) | `forgotten_id`, `track_id`, `recording_key`, `plays`, `last_played_on` |
+| Listening eras detected | An era analysis proposed new eras (once per analysis) | `analysis_id`, `era_ids`, `count` |
+| Life chapter created | The person created a life chapter | `chapter_id`, `start_day`, `end_day` |
+| Listening milestone reached | Plays of the last two days reached a milestone (at most three a run) | `milestone_id`, `kind`, `subject_id`, `date` |
+| Historical soundtrack generated | A soundtrack snapshot was made (by the person, a workflow, a preset or On This Day) | `mix_id`, `snapshot_id`, `strategy`, `entries`, `references`, `origin` |
+| Historical recordings missing | Recordings the person played can't play now (one event per computation) | `count`, `recording_keys` (at most 20), `track_ids` |
+| Listening history imported | A Migration import or sync that changed the person's listening history finished (once per person and job) | `job_id`, `source_ids`, `events` (dated plays), `aggregates` (play-count totals), `first_day`, `last_day` |
+| Forgotten favorite played again | The person played a forgotten favorite again in Sonara after Time Machine showed it | `forgotten_id`, `track_id`, `recording_key`, `date` |
+
+The first computation of each list sends none of these, and neither does history an import brought, apart from
+**Listening history imported**: imported listening is never treated as new.
+
+**Conditions** (group Time Machine; ports *true* and *false*):
+
+| Condition | Fields | True when |
+|-----------|--------|-----------|
+| Has listening history for a period | Period; At least (plays on most days, plays on some days, imported totals only) | The period's [coverage](TIME-MACHINE.md#where-the-history-comes-from) reaches that level. Gives `state`, `plays`, `start_day`, `end_day` |
+| Recording played more than | Recording (a recording key or a track id); More than (plays); In the period (optional) | It was played more than that. Gives `plays` |
+| Artist played more than | Artist (an artist's id); More than (plays); In the period (optional) | The artist's plays, credited like Statistics, are more than that (0 when your restrictions or exclusions hide the artist). Gives `plays` |
+| Recording not played in N days | Recording; Days | It wasn't played in that many days. False when your history doesn't cover those days (`known` false). Gives `last_played_on` |
+| Historical recording is available | Recording | It can play from the library now. Gives `track_id` |
+| Has a verified equivalent | Recording; Accept (only the track that was played, any file of the same recording, also related versions I approved) | Something in the library plays for it under that rule (see [Playing recordings from back then](TIME-MACHINE.md#playing-recordings-from-back-then)). Gives `track_id`, `mode` |
+| Listening era matches | Listening era (optional); Date (today when empty) | The date falls in that era, or in any of your eras (hidden ones don't count). Gives `era_id` |
+| Life chapter matches | Life chapter (optional); Date | The date falls in that chapter, or in any of yours. Gives `chapter_id` |
+| Period is older than | Period; Years | The whole period ended more than that many years before today. Gives `start_day`, `end_day` |
+| Coverage meets threshold | Period; Days inside your history (%); Plays at least | Enough of the period's days lie inside your history's sources, with enough plays. Gives `percent`, `plays`, `state` |
+| Person allows Time Machine notifications | | Time Machine, its notifications and the Time Machine notification category are on for the owner (false, not an error, while Time Machine is off) |
+
+**Actions** (group Time Machine):
+
+| Action | Fields | What it does |
+|--------|--------|--------------|
+| Generate historical soundtrack | Strategy (any but On This Day and Custom); Artist (for an artist journey); Periods (1 to 6, optional for an artist journey); Tracks (1 to 2,000); Save as a playlist, Playlist name; Wait until it finishes, Give up waiting after | Makes a [soundtrack](TIME-MACHINE.md#soundtracks). Gives `job_id`, `status`, `mix_id`, `snapshot_id`, `counts`, `playlist_id` |
+| Generate On This Day collection | Date (today when empty); Tracks; Save as a playlist, Playlist name; Wait | Keeps On This Day as a soundtrack. Gives the same |
+| Generate random historical mix | Strategy (not an artist journey); Seed (the same seed picks the same month); Tracks; Save as a playlist, Playlist name; Wait | A soundtrack of a random month with enough history. Gives the same |
+| Save soundtrack as playlist | Generated soundtrack (a snapshot id); Playlist name | A new playlist from the snapshot (`playlists.create`). Gives `playlist_id`, `added`, `unmatched`, `skipped` |
+| Find forgotten favorites | List up to (1 to 50); Wait | Computes your forgotten favorites. Gives `job_id`, `status`, `count` and, once done, `candidates` |
+| Generate retrospective Rewind | Period; Name (the period's name when empty) | Saves a [Historical Rewind](TIME-MACHINE.md#historical-rewind). Never replaces a saved one. Gives `report_id`, `start_day`, `end_day` |
+| Generate historical comparison | Periods (2 to 6); Compare (dimensions, optional) | A [taste comparison](TIME-MACHINE.md#taste-evolution). Gives `comparison_id`, `periods` |
+| Create memory reminder | Title; Note; About the date; About the recording; Remind me on, or Or after (days) | Writes a [memory](TIME-MACHINE.md#memories) with a reminder, with the same checks as writing one yourself (it needs a title, a note or a recording). Gives `memory_id`, `remind_on` |
+| Add historical recording to wishlist | Recording; Note | Adds it to your wishlist (an open entry for it is reused). Fails with `conflict` for a recording that plays from the library. Gives `item_id`, `status`, `created` |
+| Look for a missing recording | Recording | The wishlist's **Find a source** for its entry. Gives `item_id`, `status`, `searching` |
+| Send Time Machine notification | Title; Message; Send (once a day, a week, a month or a year, or every run); Key | A Time Machine notification (below). Gives `status` (`sent`, `held`, `duplicate`, `off`, `unavailable`, `importing`, `limited`), `notification_id`, `due_at` |
+
+- **Notifications.** The only way a workflow sends a Time Machine notification is **Send Time Machine notification**.
+  It follows the owner's choices: nothing unless they turned Time Machine notifications on, held during their quiet
+  hours, nothing while one of their Migration imports runs, once per day, week, month or year in their time zone (per
+  **Key**, to tell several notifications of one workflow apart), and at most ten a day from workflows. It never fails
+  because notifications are off; its `status` says what happened. Put **Person allows Time Machine notifications**
+  before work nobody would hear about. Flow's own in-app notification action doesn't follow Time Machine's choices.
+- **Jobs and waiting.** A step that starts a Time Machine job (a large soundtrack, forgotten favorites) continues at
+  once with `job_id`, or with **Wait until it finishes** waits for it without holding a worker, up to **Give up waiting
+  after** (1 minute to 24 hours; then `timeout`). Saving a soundtrack as a playlist always waits. A job that fails or
+  is cancelled fails the step (`job_failed`). Jobs a workflow starts count toward Flow's [recursion
+  limits](#limits-and-loop-protection), like the events they cause.
+- **Nothing is downloaded.** **Look for a missing recording** only searches the authorized sources through the
+  wishlist; acquiring stays a separate step with its own approvals.
+
+The official Time Machine templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -703,6 +793,26 @@ keys, webhooks and policies are never part of a template.
 | Cloud Backup Budget Protection | Every night: a cloud backup only when the destination's storage, transfer and cost limits allow it; a usage report and a notice when a limit stops one. |
 | Recovery Objective Monitoring | A missed recovery point objective starts a backup at once; a missed recovery time objective is explained; every morning, an early warning when a policy's objectives are at risk. |
 | Restore Test Reporting | Every Monday: a restore test when the policy is due for one, then the week's restore test report. |
+
+**Official templates for Time Machine.** Eleven personal workflows for [Sonara Time Machine](TIME-MACHINE.md), for
+Sonara 1.13.0 and later. None needs setting up: use one and it arrives switched off, ready to turn on. Each needs
+`library.stream` (Monthly Time Capsule also `playlists.create`), and their notifications go through **Send Time
+Machine notification** after **Person allows Time Machine notifications**, so they follow your Time Machine
+notification choices. Schedules are in UTC; the dates they work with are yours. Nothing is ever downloaded.
+
+| Template | What it does |
+|----------|--------------|
+| Daily Memories | When Time Machine finds plays on today's date in earlier years (**Memories available today**, once a day with **Do things on its own** on), makes an On This Day collection of them. Years without data are left out. |
+| Flashback Friday | Every Friday at 12:00 UTC, a representative soundtrack (40 tracks) of a random month with enough history, then a notification (once a week). |
+| Forgotten Favorites | On the 2nd of every month, looks for forgotten favorites and, when there are some, tells you how many (once a month). |
+| Ten Years Ago | On the 2nd of every month, when your history covers the 30 days around today's date ten years ago, a representative soundtrack of them (50 tracks), then a notification. |
+| Musical Anniversary | Tells you when your recent plays reach a milestone, and on a milestone's anniversary (your very first known listen every year, other milestones every fifth year). |
+| Artist Anniversary | On the anniversary of your first known listen to an artist you've played more than 50 times (an artist's first listen comes round every fifth year, see [Anniversaries](TIME-MACHINE.md#anniversaries)), a soundtrack of your journey with them (30 tracks), then a notification. |
+| Monthly Time Capsule | On the 2nd of every month, when your history covers last month, saves a representative soundtrack of it (50 tracks) as a playlist and tells you. |
+| Annual Musical Era | On 2 January, when your history covers last year, a representative soundtrack of it (100 tracks) and a notification. Turn on **Save as a playlist** in it to keep it as a playlist. |
+| Restore My Memories | When recordings you played can't play in your library any more, tells you (once a day) so you can review them in Time Machine's missing recordings. A branch that adds each one to your wishlist comes switched off. |
+| Then and Now | When Sonara Watch sees a release out by an artist you follow or monitor and have played more than 50 times, a soundtrack of your journey with them, then a notification. It starts from a Watch event, so it needs `collections.use` and a server where Watch checks catalogs. |
+| Historical Rewind | When a Migration import of your listening history with dated plays finishes, waits 30 minutes for Time Machine to count it, then saves a Historical Rewind of the imported dates and tells you. |
 
 ## Module nodes
 

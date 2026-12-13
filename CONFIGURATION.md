@@ -35,7 +35,7 @@ Sonara has two kinds of configuration:
 | `SONARA_REDIS_URL` | `redis://redis:6379/0` | Redis/Valkey URL. |
 | `SONARA_AUTO_MIGRATE` | `true` | The api applies migrations at startup. When `false`, run `sonara migrate` yourself. |
 | `SONARA_LIBRARY_BASES` | `/data/music` | Comma-separated container paths library roots may live under. The directory browser cannot leave them. |
-| `SONARA_DATA_DIR` | `/data` | Base for config, artwork, cache and backups. |
+| `SONARA_DATA_DIR` | `/data` | Base for config, artwork, cache and backups. Time Machine's memory and chapter images are kept in `<SONARA_DATA_DIR>/timemachine/images` (backed up by Sonara Vault with the kept originals). |
 | `SONARA_CONFIG_DIR` / `SONARA_ARTWORK_DIR` / `SONARA_CACHE_DIR` / `SONARA_BACKUP_DIR` | under `SONARA_DATA_DIR` | Override individual locations (e.g. cache on fast disk). The backup folder holds Sonara Vault's built-in destination (`<SONARA_BACKUP_DIR>/vault/repo`) and its work folder; the config folder holds the deletion records (`vault/deletions.jsonl`). See [BACKUPS.md](BACKUPS.md). |
 | `SONARA_VAULT_PREUPGRADE_BACKUP` | `on` | Before Sonara applies database migrations (an update), it writes a recovery point of the database and configuration to the backup folder, kept 30 days (`vault.operation_points_days`). If that backup fails, Sonara doesn't start and says why. `off` updates without it and logs a warning (not advised). See [BACKUPS.md](BACKUPS.md#the-pre-upgrade-backup). |
 | `SONARA_DOWNLOADS_DIR` / `SONARA_INBOX_DIR` / `SONARA_QUARANTINE_DIR` / `SONARA_VIDEOS_DIR` | under `SONARA_DATA_DIR` (`/data/downloads`, `/data/inbox`, `/data/quarantine`, `/data/videos`) | Acquisition staging, the main Sonara Inbox folder, files waiting for review, and music videos. A location outside `/data` must be mounted into the api, worker and scheduler containers too. Extra watched folders are added in Settings → Inbox and must be inside `SONARA_LIBRARY_BASES`, the data folder or the downloads folder. |
@@ -103,6 +103,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `oidc` | Single sign-on: `enabled`, `provider_name` (button label), `issuer`, `client_id`, `scopes`, `username_claim`, `auto_register` (create accounts on first sign-in, default off) with `default_role`, `link_by_email` (link to an account with the same address when both the provider and Sonara consider it verified, never for administrators or two-factor accounts; default off), `groups_claim` and `allowed_groups`. Register `<SONARA_PUBLIC_URL>/api/v1/auth/oidc/callback` at your provider; the secret goes in `SONARA_OIDC_CLIENT_SECRET`. |
 | `backups` | The scheduled backups of Sonara 1.11: `enabled` (default on), `interval` (`daily`/`weekly`), `keep` (default 7, 1 to 100), `include_secret_key` (on), `include_artwork` (on), `keep_local_copy` (off). Since 1.12.0 they are read **once**, the first time Sonara Vault starts with no policy, to create the *Essential Protection* policy; changing them afterwards does nothing. Backups are set up in Vault → Policies. See [BACKUPS.md](BACKUPS.md#essential-protection-from-your-old-settings). |
 | `vault` | Sonara Vault: the time zone of its schedules, Vault jobs at once, where protected operations keep their files and points and how long, the protection for risky operations, recycle bin and revision retention, and the default Vault notifications. Policies, destinations and keys aren't settings: they're in the Vault center. Editable with `vault.manage` (in Vault → Settings). See [below](#sonara-vault-vault). |
+| `timemachine` | Sonara Time Machine: on for everyone, one Time Machine job at a time, and sharing with people on this server allowed. Each person's own Time Machine settings aren't server settings: they're in Time Machine → Settings. Editable with `system.manage` (in Settings → Time Machine). See [below](#sonara-time-machine-timemachine). |
 | `maintenance` | `maintenance_mode` with a `message` (only administrators can use Sonara meanwhile), and `check_for_updates` (daily GitHub release check, default off). |
 | `notifications` | `webhooks_enabled` (default on) lets users send their notifications to Discord or other services; `allow_private_networks` (default off) also allows `http://` and private-network addresses for services on your own network. Loopback and link-local addresses are always refused. |
 | `videos` | Music videos: `enabled`, `auto_match` (search YouTube for official videos of new tracks; default off), `allow_uploads`, `max_upload_mb`, `quota_gb` for local and uploaded videos, `transcode` (convert files browsers can't play, with FFmpeg), `hardware_acceleration` (`none`, `nvenc`, `qsv`, `vaapi` or `videotoolbox`; the GPU must be passed to the container, and a failing encoder falls back to software). Local videos live in `SONARA_VIDEOS_DIR` (default `/data/videos`). Editable with `library.manage`. |
@@ -315,6 +316,19 @@ settings: they're in the Vault center. Bandwidth and transfer windows for backup
 
 The `backups` group of 1.11 (`enabled`, `interval`, `keep`, `include_secret_key`, `include_artwork`,
 `keep_local_copy`) is read only once, to create Essential Protection (see [BACKUPS.md](BACKUPS.md#upgrading-from-sonara-111)).
+
+### Sonara Time Machine (`timemachine`)
+
+Edited in Settings → Time Machine, which opens Time Machine → Settings → **This server** (people with
+`system.manage`), or with `PUT /api/v1/settings/timemachine`. Unknown fields and values out of range are refused. Time
+Machine has no environment variables; its jobs run on the worker's `timemachine` queue. See
+[TIME-MACHINE.md](TIME-MACHINE.md#for-administrators).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `enabled` | on | **Time Machine on this server**. Off: Time Machine is hidden for everyone, its pages and routes answer that it's off (409 `timemachine_disabled`), and its background jobs end as cancelled. Nobody's data is deleted. People can still change their Time Machine settings, delete their Time Machine data, and list and stop their shares. |
+| `max_concurrent_jobs` | 1 | **Time Machine jobs at once** (1 to 4), for the whole server: counting histories, era analyses, large soundtracks and long Rewinds. Others wait for a free slot. |
+| `allow_sharing` | on | **Sharing**: people may share frozen copies of Time Machine pages with people or roles on this server (never public links). Off: nobody can share, the Share buttons disappear and recipients see nothing; owners can still list and stop their shares. |
 
 ### The cloud gateway's settings
 
