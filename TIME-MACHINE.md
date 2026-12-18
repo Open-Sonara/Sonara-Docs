@@ -46,6 +46,7 @@ history.
 - [Leaving things out](#leaving-things-out)
 - [Exporting your Time Machine data](#exporting-your-time-machine-data)
 - [Deleting Time Machine data](#deleting-time-machine-data)
+- [Time Machine and Blends](#time-machine-and-blends)
 - [API keys and apps](#api-keys-and-apps)
 - [What Time Machine doesn't do yet](#what-time-machine-doesnt-do-yet)
 
@@ -698,7 +699,8 @@ Years Ago and others), are in [Sonara Flow](FLOW.md#time-machine). They work in 
 
 An exclusion keeps something out of every Time Machine page: a recording, a track, an album, an artist or a range of
 dates. Its plays leave the numbers, lists, soundtracks and comparisons until you bring it back. Your listening history
-itself isn't changed, and Statistics and Rewind still count it.
+itself isn't changed, and Statistics and Rewind still count it. [Blends](BLEND.md#where-taste-comes-from) you're in
+leave it out of your taste too.
 
 - **Leave out of Time Machine** on a forgotten favorite excludes that recording.
 - **Ignore** on a missing recording takes it off the missing list only.
@@ -741,6 +743,21 @@ or those from the date you chose), forgotten favorites (dismissed ones stay dism
 proposed eras (eras you made, kept or edited stay; deleting all history clears their numbers), the missing-recordings
 list and the counts. Memories and chapters stay; a reference to a session that's gone reads "No longer in your
 history". Deleting your account deletes everything, image files included.
+
+## Time Machine and Blends
+
+[Sonara Blend](BLEND.md) reads your listening through Time Machine. Once Time Machine has counted your history, a Blend
+you're in reads as much of it as your switches in that Blend allow (**Earlier years** for more than the last 12
+months); while Time Machine is off or still counting, only the last 12 months, and the Blend says so. Your Time
+Machine exclusions apply, and plays from private sessions count only where you allow them.
+
+A Blend's **History** → **Time Machine** shows what its playlist looked like on a day, and **Reconstruct a time** makes
+a playlist of what its participants played in a period, each from their own Time Machine. Periods are written as here
+(`month:2019-07`, `season:2025-summer`, `year:2019`, a range, `ago:5y`); listening eras, life chapters, "first year",
+`earliest` and `random` belong to one person and can't be used. Only people who share their listening history, earlier
+years and favorite tracks with that Blend are read. A reconstruction says how much of the period their histories cover
+(in counts, never whose), fills in nothing for time they don't cover, and always says that it was never the Blend's
+playlist. Nothing else about your Time Machine (memories, chapters, eras, soundtracks) reaches a Blend.
 
 ## API keys and apps
 

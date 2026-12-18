@@ -97,6 +97,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `storage` | Storage adapters: places Sonara can keep media in (see [Storage adapters](#storage-adapters)). |
 | `watch_targets` | Kinds of monitoring targets for Sonara Watch that the module checks (see [Sonara Watch](#sonara-watch)). |
 | `migration_adapters` | Sources Sonara Migration can read through the module (see [Migration adapters](#migration-adapters)). |
+| `blend_extensions` | What the module adds to Sonara Blend (see [Sonara Blend extensions](#sonara-blend-extensions)). Needs `blend:extend`. |
 
 ### Capabilities
 
@@ -142,6 +143,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `storage:adapter` | Act as a storage adapter: Sonara keeps media on the module's storage service and sends the storage location's settings, credentials included, with each storage call | none |
 | `migration:adapter` | Act as a migration adapter (the manifest's `migration_adapters`): Sonara Migration sends a migration source's settings, credentials included, with each migration call and imports the records it returns, one way into Sonara, after a person approved a preview | none |
 | `watch:targets` | Add its own kinds of monitoring targets to Sonara Watch (the manifest's `watch_targets`): Sonara sends a target's settings, never who watches it, to the module's `watch_check` operation within Watch's request budget, and keeps what comes back as plain text | none |
+| `blend:extend` | Take part in Sonara Blend (the manifest's `blend_extensions`) where a Blend's owner or administrator chooses it: Sonara sends the musical taste, as proportions without names, titles or numbers of plays, of the participants who allow extensions. Taste profile extensions are asked only for people who turned the module on for themselves | none |
 
 **The service account:**
 - Enabling a module creates a **service account** for it. The account can't sign in, isn't listed among users, and can't be shared with.
@@ -151,7 +153,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 
 **Personal activity:**
 - Events about one person's activity reach modules only for people who turned on **Share my activity with modules** (`PUT /api/v1/me/module-sharing`). It is off by default.
-- These events are: playback, playlists, Rewind, discovery, Time Machine and notifications (never account and security notifications, nor Time Machine notifications). The same goes for the playback and playlist channels of the event stream.
+- These events are: playback, playlists, Rewind, discovery, Time Machine, Blend and notifications (never account and security notifications, nor Time Machine or Blend notifications). The same goes for the playback and playlist channels of the event stream.
 
 ## Requests from Sonara
 
@@ -380,6 +382,20 @@ The hook body:
 | `timemachine.historical_recording_missing` | person | `statistics:read` | `count`, `recording_keys` (at most 20), `track_ids` |
 | `timemachine.history_import_completed` | person | `statistics:read` | `job_id`, `source_ids`, `events` (dated plays), `aggregates` (play-count totals), `first_day`, `last_day` |
 | `timemachine.memory_rediscovered` | person | `statistics:read` | `forgotten_id`, `track_id`, `recording_key`, `date` |
+| `blend.created` | person | `playlists:read` | `blend_id`, `occurrence_id`, `type` |
+| `blend.member_joined` | person | `playlists:read` | `blend_id`, `occurrence_id`, `participants` |
+| `blend.member_left` | person | `playlists:read` | `blend_id`, `occurrence_id`, `participants` (also when someone was removed) |
+| `blend.refreshed` | person | `playlists:read` | `blend_id`, `occurrence_id`, `snapshot_id`, `trigger`, `tracks`, `new_tracks` |
+| `blend.generation_failed` | person | `playlists:read` | `blend_id`, `occurrence_id`, `code` (the last playlist stays) |
+| `blend.track_suggested` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id`, `suggestion_id`, `kind` (`track`, `version`) |
+| `blend.track_approved` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id`, `suggestion_id` |
+| `blend.shared_favorite` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id`, `participants` (once per track) |
+| `blend.compatibility_reached` | person | `playlists:read` | `blend_id`, `occurrence_id`, `threshold` (50 or 75, the first time), `score` |
+| `blend.discovery_liked` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id`, `discovery_id`, `likes`, `participants`, `state` |
+| `blend.track_unavailable` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id`, `state` |
+| `blend.track_available` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recording_key`, `track_id` |
+| `blend.milestone_reached` | person | `playlists:read` | `blend_id`, `occurrence_id`, `kind`, `value`, `date` |
+| `blend.recap_ready` | person | `playlists:read` | `blend_id`, `occurrence_id`, `recap_id`, `kind` (`month`, `year`, `lifetime`), `period_key` |
 
 Person-scoped events carry `user_id`. The sixteen `vault.*` events came with [Sonara Vault](BACKUPS.md) (Sonara 1.12.0) and are workflow triggers too. They're about the server and carry no person: modules need `events:subscribe`, and event webhooks and personal or shared workflows receive them only for people with `system.manage` (system workflows always do). Payloads hold ids, names, kinds, states, counts and sizes, never paths, addresses, object names, credentials or keys; `vault.restore_completed` also announces the approval of a whole-server restore. Modules can't call Sonara Vault: `/api/v1/vault` answers 403 to every API key whatever its scopes, so a module follows backups only through these events. The sixteen `migration.*` events came with [Sonara Migration](MIGRATION.md) (Sonara 1.10.0) and are workflow triggers too. They're about the person who owns the migration job: they reach that person's webhooks and workflows (and system workflows), and modules only for people who share their activity with modules. One is sent per job step, never per record (`migration.records_imported` once per batch); every payload starts with `migration_job_id`, `migration_source_id`, `adapter` and `kind` (`import`, `sync`, `rollback`; `export_bundle` for an export's), and never holds credentials, addresses, paths, tokens or listening details. `migration.created` is sent for imports and syncs; exports send none of these events except `migration.paused` (an export waiting for other migrations, or paused by a person) and `migration.resumed`. Events a migration causes (a playlist created, a favorite added) carry `migration: { job_id, historical, bulk }` in `payload` and on the envelope, and reach modules and webhooks only when the person approving it allowed every automation (which needs `migration.manage`; never for imported listening history); events replayed to workflows after a follow-up review carry `migration: { job_id, replayed: true, workflow_ids }`. The fifteen `watch.*` events came with [Sonara Watch](WATCH.md) (Sonara 1.9.0) and
 are workflow triggers too. The nine system ones are about the shared catalog and are sent once however many people
@@ -393,6 +409,8 @@ announcement), `release.edition_discovered`, `artist.discography_updated` and `a
 longer stops monitoring, so it no longer sends `artist.monitoring_disabled`. The twenty `quality.*` events came with [Sonara Quality](QUALITY.md) (Sonara 1.8.0) and are workflow triggers too. They're about the shared library and carry no person; modules need `library:read`, while event webhooks receive them only for people with `quality.use`. Scans send one event with a count; payloads hold ids, keys and counts, never paths, signed links or names, lists hold at most 100 ids with the full `count`, and a quality job's id is `quality_job_id` (`job_id` stays a download's). An upgrade's download sends `download.requested` and `download.started` but never `download.completed` or `track.imported`: it lands in a staging folder, and its outcome is `quality.upgrade_completed` or `quality.upgrade_failed`. The twenty events from `collection.created` to `artist.liked` came with [Sonara Collections](COLLECTIONS.md) and are workflow triggers too. Events about a collection are its owner's; events about collections for everyone carry no person, so they reach system workflows and no module. Payloads carry ids, names and counts, never addresses or secrets, and bulk work sends one event per collection and run, never one per requirement. The `storage.*` events came with Sonara Storage (see [STORAGE.md](STORAGE.md)); the eight bandwidth and cost events, from `storage.bandwidth_threshold_reached` to `storage.variant_generated`, need only `library:read` and are workflow triggers too. The events from `track.removed` to `job.failed` came with Sonara Flow (Phase 29), where each is also a workflow trigger (see [FLOW.md](FLOW.md)). Events caused by a workflow carry `origin` (`execution_id`, `workflow_id`, `correlation_id`, `depth`).
 
 The ten `timemachine.*` events came with [Sonara Time Machine](TIME-MACHINE.md) (Sonara 1.13.0) and are workflow triggers too. They're about one person's listening history: they reach that person's webhooks and workflows (and system workflows), and modules only for people who share their activity with modules. Payloads hold ids, codes, day dates (`YYYY-MM-DD`, in the person's time zone) and counts, never titles, names, notes, chapter names, devices or times. Recording keys are `t:<track id>`, `x:<external recording id>` or `s:<hash>` (a recording known only by title and artist). The first computation of each list sends nothing, and an import of listening history sends only `timemachine.history_import_completed` (once per person and import), never an event per item; forgotten favorites, rediscoveries and milestones send at most three a run. Time Machine notifications (category `timemachine`) are never sent to modules: `notification.created` leaves them out.
+
+The fourteen `blend.*` events came with [Sonara Blend](BLEND.md) (Sonara 1.14.0) and are workflow triggers too. Each goes to every participant of the Blend who has an account, one copy each with the same `occurrence_id`: it reaches that person's workflows, and modules only for people who share their activity with modules. Payloads hold ids, codes, recording keys, counts and days, never names, titles or who did something; a copy for someone who may not see a track doesn't name it. `blend.discovery_liked` carries `likes` and `participants`, so a workflow can wait until everyone likes a discovery. `blend.track_unavailable` is sent once per recording, and not at all when more than five tracks stop playing at once (a drive or storage location is gone). Blend notifications (category `blend`) are never sent to modules: `notification.created` leaves them out.
 
 ## User interface
 
@@ -768,7 +786,7 @@ Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` 
 | `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
 | `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
 
-The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks. The `migration` channel opens only for signed-in sessions, never for API keys, so modules follow Sonara Migration through the `migration.*` hooks. The `vault` channel (Sonara Vault's job, point, alert, restore and recycle bin hints) is the same: signed-in sessions with `vault.use` only, so modules follow Sonara Vault through the `vault.*` hooks. The `timemachine` channel (Sonara Time Machine's job, coverage, soundtrack, era and memory hints) opens only for the signed-in person it's about, never for API keys, so modules follow Time Machine through the `timemachine.*` hooks.
+The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks. The `migration` channel opens only for signed-in sessions, never for API keys, so modules follow Sonara Migration through the `migration.*` hooks. The `vault` channel (Sonara Vault's job, point, alert, restore and recycle bin hints) is the same: signed-in sessions with `vault.use` only, so modules follow Sonara Vault through the `vault.*` hooks. The `timemachine` channel (Sonara Time Machine's job, coverage, soundtrack, era and memory hints) opens only for the signed-in person it's about, never for API keys, so modules follow Time Machine through the `timemachine.*` hooks. The `blend` channel (Sonara Blend's playlist, vote, job and membership hints) opens only for signed-in people in that Blend, never for API keys, so modules follow Sonara Blend through the `blend.*` hooks.
 
 Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
 
@@ -1078,6 +1096,99 @@ out rather than guess.
 **Privacy.** Listening history and personal data are read only for the person who owns the source (or the people an
 administrator mapped on a server source), and nothing is written back to the source.
 
+## Sonara Blend extensions
+
+A module with the permission `blend:extend` and a `blend_extensions` list in its manifest adds to [Sonara
+Blend](BLEND.md#extensions-from-modules): scores, ways to rank and leave out tracks, voting, statistics cards, challenge
+questions, covers and taste profiles. Sonara asks it from background jobs only, never while someone waits for a page. A
+Blend uses an extension only when someone who may change its settings chooses it (at most 10 per Blend, and one each of
+`compatibility`, `strategy`, `voting` and `artwork`). A `taste_profile` is different: each person turns it on for
+themselves on their My taste page, and no Blend chooses it. Static modules can't have extensions. Servers before 1.14.0
+refuse the manifest key, so set `minimum_sonara_version` to `1.14.0`.
+
+```json
+"permissions": ["blend:extend"],
+"blend_extensions": [
+  { "key": "vibe_score", "kind": "compatibility", "label": "Vibe score",
+    "description": "Scores how close the participants' tastes are.",
+    "fields": { "strict": { "type": "boolean", "title": "Strict", "default": false } },
+    "timeout_ms": 5000 }
+]
+```
+
+| Field | Rules |
+|-------|-------|
+| `key` | `^[a-z][a-z0-9_]{1,31}$`, once per manifest. A manifest has at most 16 extensions. |
+| `kind` | `compatibility`, `strategy`, `rule`, `voting`, `statistics`, `challenge`, `artwork` or `taste_profile`. |
+| `label`, `description` | Up to 60 and 300 characters. |
+| `fields` | The form a Blend's owner or administrator fills in: up to 10, like `config_schema` (string, integer, number, boolean), never `secret`, because they're kept with the Blend's settings. Only people who may change the Blend's settings see them. A `taste_profile` has none: a person's settings belong in the module's own settings panel. |
+| `timeout_ms` | 500 to 10,000 (5,000 unless it says otherwise). |
+
+**Calls.** `POST /sonara/v1/blend/<key>/<operation>`, signed like every [request from Sonara](#requests-from-sonara).
+The body is `{ "version": 1, "kind": "…", "blend": { "type": "…", "mode": "…" }, "config": { … }, … }` with what the
+kind needs:
+
+| Kind | Operation | Sonara sends | The module answers |
+|------|-----------|--------------|--------------------|
+| `compatibility` | `score` | `participants` | `overall`, `categories` (`artists`, `tracks`, `genres`, `subgenres`, `eras`, `sound`, `languages`, `habits`, `recordings`, `discovery`) and `pairs` (`members`, `overall`, `categories`): 0 to 100, or `null` for "not enough to say" |
+| `strategy` | `rank` | `participants`, `recordings` (the candidates), `length` | `scores`: recording ref → 0 to 1; a recording left out counts as 0 |
+| `rule` | `filter` | `recordings`, `length` | `exclude`: the recording refs to leave out |
+| `voting` | `decide` | `recordings` (`ref` and `counts` of `like`, `love`, `dislike`, `skip`, `more`, `less`, `veto`, `approve`, `reject`; the latest 500), `voters` (how many) | `keep`: recording ref → `true` or `false`; recordings left out follow the Blend's own rule |
+| `statistics` | `cards` | `participants` | `cards` (up to 12): `label`, `value`, `detail`, `member` (a ref, or `null` for nobody in particular) |
+| `challenge` | `questions` | `participants`, `recordings`, `count` | `questions` (up to 20): `prompt`, `options` (2 to 6, each a `text`, a `member` ref or a `recording` ref), `correct`, `explanation` |
+| `artwork` | `draw` | `participants`, `size` (1000), `colors` | `png`: base64 of a square PNG of 256 to 2,048 pixels (the answer at most 1 MB) |
+| `taste_profile` | `profile` | only `version` and `kind`, with `X-Sonara-User` naming the person | `artists`, `genres`, `decades`, `languages`, `moods`: items with `id`, `musicbrainz_id` or `name`, and a `weight` |
+
+**What a module gets.** Only participants who turned **Modules** on in that Blend, and only what their other switches
+allow: a compatibility extension also needs their **Musical compatibility** switch, statistics **Listening statistics**,
+challenges **Listening statistics** and **Your name beside tracks**, and nobody anonymous is in a challenge. Guests are
+never sent. A participant is a reference (`m1`) with `confidence` and the parts of their taste the kind needs
+(`artists`, `albums`, `genres`, `subgenres`, `decades`, `languages`, `moods`, `keys`, `version_types`, `recordings`,
+`sound`, `habits`), as proportions, at most the top 100 artists, 50 albums, 30 genres, 50 subgenres, 15 decades, 15
+languages, 30 moods, 24 keys, 20 version types and 200 recordings. A recording is `ref`, `artist`, `genres`, `decade`,
+`language`, `version_type`, `in_library`, `sound` and `weights`, at most 500 per call. References (`m1` people, `r1`
+recordings, `a1` artists, `b1` albums) mean something in that one call only: don't keep them. A module never gets names,
+accounts, roles, titles, numbers of plays, the Blend's name or id, or how many people are in it. A call that would have
+nobody to speak about isn't made.
+
+**Answers** are JSON objects of at most 300 KB (1 MB for `artwork`), read strictly. Text is kept as plain text, and
+references are resolved only against what people may see. No answer within `timeout_ms`, an error, a module that was
+turned off or an answer that doesn't fit: nothing of it is used, Sonara uses its own way and the Blend shows
+`module_failed:<key>`. What Sonara keeps of an answer (statistics cards, questions) counts only while the people it was
+about still allow what they allowed then; cards about a person are also in that person's data export. Sonara draws a
+cover again from its pixels and keeps nothing else of the file.
+
+**When Sonara asks.** `compatibility` when the participants' tastes are compared; `strategy` and `rule` while a playlist
+is made; `voting` once per playlist, with the votes of people who allow extensions (everyone else's votes go through the
+Blend's own rule, and a track stays only when both keep it; vetoes and tracks added by hand follow the Blend's rule
+only); `statistics` once a day; `challenge` when someone makes a challenge with questions from extensions (up to half of
+a quiz's questions, or all of a "Questions from extensions" challenge); `artwork` with each new playlist, when the
+Blend's cover is a drawn layout; `taste_profile` when that person's taste is worked out again. Questions show the
+module's name.
+
+**Cover designs.** The [registry](#the-sonara-registry) template kind `blend_artwork` carries a Blend cover design: data
+only, no pictures, addresses or code; unknown fields are refused.
+
+```json
+{
+  "format": "sonara.blend_artwork", "version": 1, "name": "Record shelf", "description": "",
+  "design": {
+    "layout": { "kind": "row", "tiles": 6, "gap": 14, "margin": 50, "radius": 6 },
+    "sources": ["covers", "artists"],
+    "gradient": { "source": "covers", "colors": ["#1c1917", "#44403c"], "angle": 180, "shade": 70 },
+    "text": { "show": true, "position": "top", "align": "left", "size": "medium", "color": "#ffffff" }
+  }
+}
+```
+
+`layout.kind` is `grid`, `row`, `circles` or `plain`, with 1 to 16 tiles on a 1000 × 1000 picture. `sources` fill the
+tiles, the first that has something: `covers`, `artists` or `initials`. `gradient.source` is `covers`, `genre`,
+`participants` or `fixed` (its `colors`). Applying one from the templates page needs `blend.use` and keeps it among the
+person's designs (up to 50). The official designs (Record shelf, Round table, Gig poster) are maintained in
+[Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates).
+
+The SDKs have helpers for writing and testing extensions: see [SDK.md](SDK.md#sonara-blend-extensions).
+
 ## Version types
 
 A module can add its own kinds of versions and suggest version types for tracks (Sonara 1.5.0 and later).
@@ -1146,7 +1257,7 @@ SONARA_REGISTRY_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 SONARA_OFFICIAL_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 ```
 
-**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules`, `workflow`, `collection`, `collection_profile` or `quality_profile`; `collection` and `collection_profile` carry a collection or profile file, see [DEVELOPERS.md](DEVELOPERS.md#collection-files), and `quality_profile` a quality profile file, see [DEVELOPERS.md](DEVELOPERS.md#quality-profile-files)), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
+**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules`, `workflow`, `collection`, `collection_profile`, `quality_profile` or `blend_artwork`; `collection` and `collection_profile` carry a collection or profile file, see [DEVELOPERS.md](DEVELOPERS.md#collection-files), and `quality_profile` a quality profile file, see [DEVELOPERS.md](DEVELOPERS.md#quality-profile-files); `blend_artwork` a Blend cover design, see [Sonara Blend extensions](#sonara-blend-extensions)), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
 
 **Official or community:**
 - An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/` (official workflow templates are maintained in [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates) and copied in), signed by the maintainers.

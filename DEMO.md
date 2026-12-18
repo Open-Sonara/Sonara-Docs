@@ -59,6 +59,7 @@ When a guest tries one of these, Sonara answers that it isn't available in the d
 | Download sources | Finding or requesting music from download sources |
 | Addresses | Subscriptions, feeds, YouTube imports and webhooks: anything that would make Sonara contact an address a visitor types |
 | Sharing | Sharing playlists with people, playlists visible to everyone, widgets and public profiles; sharing Time Machine pages, or receiving them |
+| Blends | Starting, joining or being invited to a [Blend](BLEND.md), and downloading a taste document |
 | Account | Passwords, email, two-step sign-in, linked accounts (Spotify, TIDAL, single sign-on) and API keys |
 | Paid services | Paid recognition services (AudD, ACRCloud); recognition modules still work |
 | Shared changes | Fetching lyrics, searching for original recordings, creating compilation tracks |

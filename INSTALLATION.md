@@ -114,6 +114,8 @@ music.example.com {
 
 Set `SONARA_PUBLIC_URL=https://music.example.com`. If your proxy is not on a private network range, add its address to `SONARA_GATEWAY_TRUSTED_PROXIES` and `SONARA_TRUSTED_PROXIES` so client IPs (used for rate limiting, audit logs and telling listeners at home from remote ones) are correct.
 
+**Keep secrets out of your proxy's logs.** Some clients send secrets where a proxy may log them. Guests of a [Blend](BLEND.md#guests) send their token in the `X-Blend-Guest` header, and the guest page posts a link's token in the body of `POST /api/v1/public/blends/join` and `/api/v1/public/blends/invitation`. Subsonic apps put their password, token, salt or API key in the address (`p`, `t`, `s`, `apiKey`), and so do storage event notifications (`token`), signed links (`sig`) and sign-in answers (`code`, `state`). Sonara's own gateway (`deploy/gateway/Caddyfile`) deletes the `X-Blend-Guest`, `X-Csrf-Token` and `Referer` headers from its log and hides those parameters. A proxy in front of it should do the same: don't log request headers or bodies, and mask those parameters if it logs addresses. For nginx, keep `$http_x_blend_guest` out of `log_format`. Traefik's access log drops headers by default (`accessLog.fields.headers.defaultMode`); keep it so, or set `accessLog.fields.headers.names.X-Blend-Guest=drop`. Don't add the part of an address behind `#` to any redirect: a guest link keeps its token there.
+
 If the server is reachable from the internet **before** you finish the wizard, set `SONARA_SETUP_TOKEN` so nobody else can claim the administrator account.
 
 ## 5. Platforms

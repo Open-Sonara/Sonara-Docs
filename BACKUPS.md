@@ -59,7 +59,7 @@ A policy chooses what goes into its points:
 
 | Category | What it holds |
 |----------|---------------|
-| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, Time Machine (memories, life chapters, eras, soundtracks, shares), accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
+| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, Time Machine (memories, life chapters, eras, soundtracks, shares), Blends (without their jobs and taste profiles), accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
 | Configuration | Settings, profiles, storage rules and locations, module configurations, workflows, themes and Vault policies, as a file that can be read without the database. Credentials and secrets are left out. Always comes with the database. |
 | Secret key | The instance secret that decrypts stored credentials (storage access keys, webhooks, integrations, two-factor secrets). Off unless a policy includes it. |
 | Artwork | Original cover and artist images. Thumbnails are made again. |
@@ -686,6 +686,13 @@ What you see follows your permissions today: your own things with `vault.use`; l
 `vault.restore`; accounts and settings with `vault.manage`. Accounts come back only with a [whole-server
 restore](#recovering-a-whole-server).
 
+[Blends](BLEND.md#archiving-ending-and-deleting) are listed (kind `blends`) for their owners. People with `vault.manage`
+see them there and in the recycle bin too, without who runs them. A Blend that still exists gets back only its settings
+and the playlists it's missing, never people, votes or consent. A Blend can't be restored as a copy: people agreed to
+the one they joined. **Undo** takes out the playlists that were added and puts the settings back. A restore of a Blend
+is shown only to whoever started it. After any restore, also of the whole server, no Blend guest comes back: their part
+ends the way it ends when they leave, and guest links and open Blend invitations end too.
+
 Time Machine's [Historical library](TIME-MACHINE.md#historical-library) shows the same points to people with
 `vault.use`, limited to the tracks, albums, artists and their own playlists a point held. It opens a point only when
 asked (the same index job, with Vault's transfer budgets and windows), can make a new playlist from what the point
@@ -754,6 +761,9 @@ Deleting is reversible until an entry expires or someone deletes it permanently.
 - **Everything else, from its usual delete**: playlists (also when a Subsonic app deletes one), playlist folders,
   collections, collection and quality profiles, Flow workflows, tags, genres, followed artists and source
   subscriptions.
+- **Blends** their owner (or an administrator) deletes, into the owner's bin. Their guests end first, the way they end
+  when they leave. From the bin everything comes back except jobs, links and guests: a cover the Blend drew is drawn
+  again, playlists people kept stay ordinary ones, and linked collections are shared with who is in the Blend now.
 
 Demo guests' and modules' deletes don't go to the bin.
 
@@ -782,6 +792,7 @@ Some deletions must survive a restore. Sonara records them:
 
 - a deleted account (with that person's bin entries);
 - deleted listening history, Watch data and Time Machine data;
+- leaving or being removed from a [Blend](BLEND.md#leaving-removing-and-accounts), and sharing less with one.
 - permanent deletions from the recycle bin.
 
 Each record is added to `<config dir>/vault/deletions.jsonl` (`/data/config/vault/deletions.jsonl`) and copied to every
@@ -797,6 +808,11 @@ never brings the deleted data back: the deletion is applied again.
 For [Time Machine data](TIME-MACHINE.md#deleting-time-machine-data), applying it again deletes the memories, life
 chapters, images, eras, soundtracks, shares, exclusions and the rest that the restored point brings back from before
 the deletion. Time Machine's counts of the restored listening history stay, since they match it.
+
+For Blends, applying the records again makes people who left or were removed former participants, without votes,
+exclusions and notes, and people who changed what they share since share nothing and are anonymous until they confirm
+their choices. Applying a deleted listening history again also deletes what Blends made of it. The administrators'
+list of records only says which Blend a record is about, never who.
 
 ## Revision history
 
@@ -1020,6 +1036,7 @@ looked at it:
 - only the essential schedules run (disk check, session clean-up, storage health, usage and module health), and no
   backup runs on a schedule;
 - Flow starts no runs, and downloads don't start;
+- Blends make no playlists (a restored Blend's playlist is out of date until then);
 - webhook and module deliveries wait, and notifications are kept but not sent outward;
 - retention removes nothing.
 

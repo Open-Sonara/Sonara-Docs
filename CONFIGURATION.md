@@ -104,6 +104,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `backups` | The scheduled backups of Sonara 1.11: `enabled` (default on), `interval` (`daily`/`weekly`), `keep` (default 7, 1 to 100), `include_secret_key` (on), `include_artwork` (on), `keep_local_copy` (off). Since 1.12.0 they are read **once**, the first time Sonara Vault starts with no policy, to create the *Essential Protection* policy; changing them afterwards does nothing. Backups are set up in Vault → Policies. See [BACKUPS.md](BACKUPS.md#essential-protection-from-your-old-settings). |
 | `vault` | Sonara Vault: the time zone of its schedules, Vault jobs at once, where protected operations keep their files and points and how long, the protection for risky operations, recycle bin and revision retention, and the default Vault notifications. Policies, destinations and keys aren't settings: they're in the Vault center. Editable with `vault.manage` (in Vault → Settings). See [below](#sonara-vault-vault). |
 | `timemachine` | Sonara Time Machine: on for everyone, one Time Machine job at a time, and sharing with people on this server allowed. Each person's own Time Machine settings aren't server settings: they're in Time Machine → Settings. Editable with `system.manage` (in Settings → Time Machine). See [below](#sonara-time-machine-timemachine). |
+| `blend` | Sonara Blend: on, invitation links allowed, guests off, music from outside the library and comparing how music sounds on; limits on people, tracks, Blends per person, refreshes, jobs, past playlists, invitations and guests; routine notifications at once. Each person's Blend preferences aren't server settings: they're in Blends → Settings. Editable with `system.manage` (in Settings → Blend). See [below](#sonara-blend-blend). |
 | `maintenance` | `maintenance_mode` with a `message` (only administrators can use Sonara meanwhile), and `check_for_updates` (daily GitHub release check, default off). |
 | `notifications` | `webhooks_enabled` (default on) lets users send their notifications to Discord or other services; `allow_private_networks` (default off) also allows `http://` and private-network addresses for services on your own network. Loopback and link-local addresses are always refused. |
 | `videos` | Music videos: `enabled`, `auto_match` (search YouTube for official videos of new tracks; default off), `allow_uploads`, `max_upload_mb`, `quota_gb` for local and uploaded videos, `transcode` (convert files browsers can't play, with FFmpeg), `hardware_acceleration` (`none`, `nvenc`, `qsv`, `vaapi` or `videotoolbox`; the GPU must be passed to the container, and a failing encoder falls back to software). Local videos live in `SONARA_VIDEOS_DIR` (default `/data/videos`). Editable with `library.manage`. |
@@ -329,6 +330,34 @@ Machine has no environment variables; its jobs run on the worker's `timemachine`
 | `enabled` | on | **Time Machine on this server**. Off: Time Machine is hidden for everyone, its pages and routes answer that it's off (409 `timemachine_disabled`), and its background jobs end as cancelled. Nobody's data is deleted. People can still change their Time Machine settings, delete their Time Machine data, and list and stop their shares. |
 | `max_concurrent_jobs` | 1 | **Time Machine jobs at once** (1 to 4), for the whole server: counting histories, era analyses, large soundtracks and long Rewinds. Others wait for a free slot. |
 | `allow_sharing` | on | **Sharing**: people may share frozen copies of Time Machine pages with people or roles on this server (never public links). Off: nobody can share, the Share buttons disappear and recipients see nothing; owners can still list and stop their shares. |
+
+### Sonara Blend (`blend`)
+
+Edited in Settings → Blend, which opens Blends → Settings → **Server settings** (people with `system.manage`), or with
+`PUT /api/v1/settings/blend`. Unknown fields and values out of range are refused. Blend has no environment variables.
+Its jobs run on the worker's `blend` queue: a worker consumes every queue unless you limit it, so a worker started with
+its own list (`sonara worker --queues …` or Celery's `-Q`) must include `blend`, or Blend's jobs wait. See
+[BLEND.md](BLEND.md#for-administrators).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `enabled` | on | **Blend is on for this server**. Off: Blend pages say it's off, its routes answer 409 `blends_disabled` and nothing runs. Nothing is deleted. These settings can still be changed. |
+| `max_participants` | 10 | **People in one Blend** (2 to 50). Guests and viewers count; a Duo's two leave its viewers out. |
+| `max_tracks` | 200 | **Tracks in a playlist** (10 to 500): the longest playlist a Blend may ask for, and the most tracks people may add to one. |
+| `max_blends_per_person` | 20 | **Blends one person may own** (1 to 200). Archived and ended ones don't count. |
+| `min_interval_hours` | 1 | **Hours between automatic refreshes** of one Blend (1 to 168). |
+| `manual_cooldown_minutes` | 5 | **Minutes between refreshes people ask for** (0 to 1,440; 0: no wait). After a failure people can always try again. |
+| `max_concurrent_jobs` | 1 | **Blend jobs at once** (1 to 4), for the whole server: taste profiles, playlists and comparisons. Others wait for a free slot. |
+| `refreshes_per_tick` | 5 | **Scheduled refreshes started every 15 minutes** (1 to 100), the ones waiting longest first. |
+| `snapshots_kept` | 30 | **Past playlists kept per Blend** (5 to 365). Playlists marked to keep don't count, and the last one of every month stays. |
+| `allow_links` | on | **Invitation links**. Off: people can only be invited by name, and links that exist stop working. |
+| `invitation_max_days` | 30 | **Days an invitation may work** (1 to 365), for people and for links. |
+| `guests_enabled` | off | **Guests**: people without an account, through guest links, where a Blend allows them too. Off suspends the guests who joined until it's on again. |
+| `guests_per_blend` | 10 | **Guests in one Blend** (1 to 50). They count towards the people in a Blend. |
+| `guest_max_days` | 30 | **Days a guest link may work** (1 to 365), and how long its guests stay. |
+| `external_discovery` | on | **Music from outside the library**: Blends that ask for it may look for new music at this server's discovery providers, which get artist and genre names and nothing else. |
+| `advanced_analysis` | on | **Compare how music sounds**. Off: comparisons use genres and artists only, without loading the library's sound index (for small machines). |
+| `digest_frequency` | `off` | **Routine Blend notifications**: `off` (each at once), `daily` or `weekly` (one summary per Blend and period). People can choose otherwise for themselves; invitations, messages, endings, problems and ownership always come at once. |
 
 ### The cloud gateway's settings
 

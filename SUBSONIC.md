@@ -138,6 +138,8 @@ Playlists in apps follow Sonara's sharing rules:
 - Apps list your own playlists, those shared with you and public ones.
 - Collaborators can add songs and remove the songs they added; only the owner renames, shares or deletes a playlist.
 - Smart playlists, playlists kept in sync with a source and snapshots are read-only in apps.
+- The playlist a [Blend](BLEND.md#your-copy-and-sharing) keeps for you (**Keep it in my playlists**) is read-only in apps
+  too, and can't be made public. Deleting it from an app sends it to the recycle bin and stops keeping it.
 - "Public" in an app means visible to everyone signed in to this Sonara. Making a playlist private from an app keeps it
   shared if you shared it with chosen people.
 - Songs you can't see are never shown or changed: an app's changes leave them where they are.
@@ -170,6 +172,8 @@ Sonara answers these clearly instead of failing, so apps hide or grey them out:
 - Jukebox mode: use [Sonara Connect](LISTENING.md) to control playback on another device.
 - Creating or changing accounts and passwords from an app: manage accounts on the website.
 - Sonic similarity and the OpenSubsonic transcoding extension (apps choose a format and bit rate when they stream).
+- [Blends](BLEND.md) themselves. Plays from apps don't say where they started, so they don't count in a Blend's
+  statistics or Blend Rewind (they count everywhere else).
 
 ## For administrators
 

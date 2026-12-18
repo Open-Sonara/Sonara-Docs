@@ -380,3 +380,16 @@ While Time Machine is on for you, Rewind's own reports also have a **Milestones*
 listening history inside the period (your first known play, your 100th or 1,000th play, your busiest day, your longest
 session and the like), with first known listens of artists and genres counted rather than listed. It appears once
 Time Machine has found your milestones, and it's based only on the listening history Sonara knows about.
+
+## Listening with others: Blends
+
+[Sonara Blend](BLEND.md) makes a shared playlist from the music of several people on this server. Blends you're in
+are in Your Library like playlists ("Blend · 4 participants"), with play and shuffle once there's a playlist, and
+search lists them under **Blends**. **Create Blend** is in Your Library's + menu and **New Blend** beside **New
+playlist**. Each person plays a Blend on their own player; there is no listening in sync.
+
+A play counts for a Blend's statistics and Blend Rewind only when it was started from the Blend or from the copy it
+keeps in your playlists, and only while you share your listening history and statistics with that Blend. Your own
+Rewind and Time Machine count every play as usual. Plays from a [private listening session](BLEND.md#who-sees-what)
+are left out of Blends unless you allow them, and a challenge's clips pause your music, give it back afterwards and
+never count as a play.

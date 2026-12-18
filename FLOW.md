@@ -34,14 +34,14 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). **Blends:** Blend created, someone joined a Blend, someone left a Blend, Blend refreshed, Blend refresh failed, track suggested in a Blend, track approved in a Blend, shared favorite found, musical compatibility reached, Blend discovery liked, Blend track unavailable, Blend track available, Blend milestone reached, Blend Rewind ready (see [Blend](#blend)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
 | **API request** | `POST /api/v1/flow/workflows/{id}/run` with an API key that has the `flow:run` scope (Settings → Developer). |
 | **Module events** | When a module fires one of its triggers (see [Module nodes](#module-nodes)). |
 
-**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). System workflows receive everything.
+**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). System workflows receive everything.
 
 **Filters.** Event triggers have an optional "Only when" condition, checked before anything is recorded. Events that don't match never start a run and leave no trace, which keeps the history clean (for example, "Track imported, only when the genre contains Rock").
 
@@ -63,6 +63,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Vault:** a verified backup exists, the newest backup is older than a threshold, a backup destination is available, its limits permit a transfer, a recovery point is protected, a backup chain is valid, a restore test is overdue, a track's file has a backup off this server, a policy meets its recovery objectives, an operation requires a recovery point (see [Vault](#vault)).
 - **Migration:** the trigger's migration (its source type, kind, state, step, plan mode, media mode and automation policy; whether it's approved, can be rolled back, has follow-up automation not reviewed yet, and whether storage space and quotas permit it; the records it found, imported, matched and that failed, the items waiting for review, and the share matched or imported without review) (see [Migration](#migration)).
 - **Time Machine:** has listening history for a period, a recording or an artist played more than a number of times, a recording not played in a number of days, a historical recording is available or has a verified equivalent, a listening era or life chapter matches a date, a period is older than a number of years, coverage meets a threshold, and whether the person allows Time Machine notifications (see [Time Machine](#time-machine)).
+- **Blend:** the trigger's Blend (its type, status and mode, your role in it, its participants, the tracks in its playlist, whether the playlist is out of date, its musical compatibility, the days until it ends) and its track (whether every participant likes it, how many like or don't like it, how many may vote, its voting result, whether it can be played and is in the playlist, a discovery's status, the track and its quality profile compliance) (see [Blend](#blend)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -88,6 +89,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Vault:** create a backup, create an operation recovery point, verify a backup, schedule an isolated restore test, pin a recovery point, a backup report, pause and resume a backup job, request a restoration preview and an authorized restoration, review expired backups, notify the administrators. No step overrides protection or restores without a person's approval (see [Vault](#vault)).
 - **Migration:** generate a migration preview, start an approved migration, pause, resume, retry its failures, request a review, a migration report, request a sync, reconcile its collections, request quality analysis of migrated media, suggest monitoring, request replication of migrated media, and notify about a migration. No step approves a migration (see [Migration](#migration)).
 - **Time Machine** (personal workflows): historical soundtracks, On This Day collections, random historical mixes, saving a soundtrack as a playlist, finding forgotten favorites, a retrospective Rewind, a historical comparison, a memory reminder, adding a historical recording to the wishlist, looking for a missing recording, and a Time Machine notification (see [Time Machine](#time-machine)).
+- **Blend** (personal workflows): generate or refresh a Blend's playlist, add or remove a track, keep a copy of the playlist, add a Blend track to a collection, request a discovery that isn't in the library, notify the participants, make a Blend Rewind, change how the playlist is made, and archive a Blend (see [Blend](#blend)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -577,6 +579,96 @@ The first computation of each list sends none of these, and neither does history
 
 The official Time Machine templates are listed under [Templates](#templates).
 
+## Blend
+
+These steps work with [Sonara Blend](BLEND.md) (Sonara 1.14.0 and later). They call the same services as a Blend's
+pages, under the Blend's lock, with the same checks and limits.
+
+**Personal workflows only.** Blend's actions can't be used in shared or system workflows: a Blend exists only for the
+people in it, and Flow's managers can open every workflow's runs. The actions run as the workflow's owner, who needs
+`blend.use`, and their role in the Blend and the recordings they may see are checked when the step runs: a workflow can
+never do what its owner couldn't do on the Blend's page. Someone who left, lost their role or may no longer use Blend
+gets an error (`not_found`, `forbidden`, `permission_missing`), an archived Blend fails the step with `blend_archived`,
+and while Blend is off it fails with `blends_disabled`. Outputs carry ids, codes and counts, never names, titles or who
+likes or plays something. Test runs simulate every action. What a workflow changes in a Blend doesn't start the same
+workflow again.
+
+**Triggers** (group Blends). Every `blend.*` event reaches each participant's workflows once. A system workflow gets one
+copy per participant, all with the same `occurrence_id`, so it should look for a distinct `occurrence_id` before it
+acts.
+
+| Trigger | When | Data |
+|---------|------|------|
+| Blend created | You created a Blend | `type` |
+| Someone joined a Blend | Someone joined one of your Blends | `participants` |
+| Someone left a Blend | Someone left one of your Blends or was removed | `participants` |
+| Blend refreshed | A Blend you're in has a new playlist | `snapshot_id`, `trigger`, `tracks`, `new_tracks` |
+| Blend refresh failed | A new playlist couldn't be made; the last one stays | `code` |
+| Track suggested in a Blend | Someone suggested a track or another version | `recording_key`, `track_id`, `suggestion_id`, `kind` |
+| Track approved in a Blend | A suggested track was approved | `recording_key`, `track_id`, `suggestion_id` |
+| Shared favorite found | Everyone who takes part likes the same track (once per track) | `recording_key`, `track_id`, `participants` |
+| Musical compatibility reached | The Blend's musical compatibility reached 50 or 75 for the first time | `threshold`, `score` |
+| Blend discovery liked | Another participant likes a discovery | `recording_key`, `track_id`, `discovery_id`, `likes`, `participants`, `state` |
+| Blend track unavailable | A track of the Blend can't be played anymore | `recording_key`, `track_id`, `state` |
+| Blend track available | A track the Blend was waiting for is in the library now | `recording_key`, `track_id` |
+| Blend milestone reached | A Blend reached a milestone, such as 100 plays or its first year | `kind`, `value`, `date` |
+| Blend Rewind ready | The recap of a month, a year or all time is ready | `recap_id`, `kind`, `period_key` |
+
+Every trigger also gives `blend_id` and `occurrence_id`. To wait until everyone likes a discovery, compare `likes` with
+`participants`.
+
+**Conditions** (group Blend). The trigger's Blend and its track give these fields; they have values in a personal
+workflow whose owner is in the Blend and may see the recording, and are empty in system workflows and after the owner
+left. Counts never say who.
+
+| Field | Is |
+|-------|----|
+| Blend type, Blend status, Blend mode | As the Blend's settings say |
+| Your role in the Blend | Owner, administrator, curator, participant or viewer |
+| Participants of the Blend, Tracks in the Blend's playlist | Counts |
+| Blend's playlist is out of date | Something changed since the playlist was made |
+| Musical compatibility (0 to 100) | The Blend's score, only while you share your own |
+| Days until the Blend ends | Empty for a Blend without an end date |
+| Every participant likes the track, Participants who like the track, Participants who don't like the track, Participants who may vote | Votes on the trigger's track, in counts |
+| Voting result of the track | Its state under the Blend's rule |
+| Blend track can be played, Track is in the Blend's playlist | Whether it plays now, and whether it's in the current playlist |
+| Status of the discovery | New, added, requested, available or rejected |
+| Blend track | The track, for the other track fields |
+| Blend track's quality profile compliance | As in [Quality](#quality) |
+
+The trigger's Blend track also knows its missing recording in Collections
+(`{{trigger.blend_track.missing_recording_id}}`), when you may see it, so **Request authorized acquisition** or **Add
+requirement to wishlist** can take it. The field type `blend` picks one of your Blends; exporting a workflow removes it
+and lists it in `needs_setup`.
+
+**Actions** (group Blend). Each needs a right in the Blend, as its page does (see [BLEND.md](BLEND.md#roles)). The Blend
+field defaults to `{{trigger.blend_id}}`.
+
+| Action | Needs in the Blend | Fields | What it does |
+|--------|--------------------|--------|--------------|
+| Generate Blend | Make a new playlist | Blend; Wait until it finishes, Give up waiting after | Asks for a new playlist the way the page does. Gives `status`, `job_id` and, when it waited, `snapshot_id` |
+| Refresh Blend playlist | Make a new playlist | The same | The same, only when the playlist is out of date (`up_to_date` otherwise) |
+| Add track to Blend | Curate | Blend; Track (a recording key or a track id); Don't show that I added it | Adds it to the added tracks at once. Gives `status` (`added`, `already`); fails with `track_blocked` when a rule, a veto or somebody's exclusion keeps it out, without saying which |
+| Remove track from Blend | Curate | Blend; Track | Takes it out of the current playlist; a later playlist may pick a generated one again. Gives `removed` |
+| Create playlist snapshot | Curate | Blend; Title | Keeps a copy of the current playlist as it is now (at most 100 per Blend). An unchanged playlist isn't copied twice (`created` false). Gives `snapshot_id` |
+| Add Blend track to collection | View | Blend; Track; Collection (a collection of the Blend, or another one); Collection of the Blend; Other collection | Adds the track; needs `collections.use` and the right to edit that collection. Gives `added`, `collection_id`, `requirement_ids` |
+| Request authorized acquisition (Blend) | Suggest | Discovery | Requests a discovery that isn't in the library as the workflow's owner, with their permission, limits and approvals, and counts against the workflow's daily acquisitions. Gives `status` (`requested`, `already_requested`, `wishlist`, `in_library`), `request_id` |
+| Notify participants | Suggest | Blend; Message; About the track; Key (`{{trigger.occurrence_id}}`); Send (once, once a day, a week or a month) | A **Messages from workflows** notification to everyone in the Blend; your name shows only if you let the Blend show it. With a track, only people who may see it get the message. At most 10 a day per Blend. Gives `status` (`sent`, `duplicate`, `limited`), `notified` |
+| Generate Blend Rewind | View | Blend; Rewind of (a month, a year, everything); Month or year; Wait | Makes the recap. Gives `status`, `recap_id`, `job_id`, `kind`, `period_key` |
+| Update Blend settings | Change settings | Blend; Mode; Weighting; Tracks in the playlist (10 to 500); Familiar music (%); Tracks per artist at most; Order; Refresh by itself; Automatic refreshes (pause or go on) | Changes only what you choose; never roles, privacy or who takes part. Gives `changed` |
+| Archive Blend | Delete | Blend | Archives it, audited with the workflow's id. Gives `status` (`archived`, `already`) |
+
+- **Asking too soon.** A new playlist asked for within the server's **Minutes between refreshes people ask for** waits
+  for the moment it's allowed, up to an hour, without holding a worker; after that the step fails with
+  `blend_refresh_too_soon`.
+- **Jobs and waiting.** A step that starts a Blend job continues at once with `job_id`, or with **Wait until it
+  finishes** waits for it, up to **Give up waiting after**. What a job causes (`blend.refreshed` …) stays within Flow's
+  [recursion limits](#limits-and-loop-protection).
+- **Nothing is downloaded by Blend.** **Request authorized acquisition (Blend)** goes through Collections' requests and
+  the authorized sources, as the owner.
+
+The official Blend templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -813,6 +905,19 @@ notification choices. Schedules are in UTC; the dates they work with are yours. 
 | Restore My Memories | When recordings you played can't play in your library any more, tells you (once a day) so you can review them in Time Machine's missing recordings. A branch that adds each one to your wishlist comes switched off. |
 | Then and Now | When Sonara Watch sees a release out by an artist you follow or monitor and have played more than 50 times, a soundtrack of your journey with them, then a notification. It starts from a Watch event, so it needs `collections.use` and a server where Watch checks catalogs. |
 | Historical Rewind | When a Migration import of your listening history with dated plays finishes, waits 30 minutes for Time Machine to count it, then saves a Historical Rewind of the imported dates and tells you. |
+
+**Official templates for Blend.** Five personal workflows for [Sonara Blend](BLEND.md), for Sonara 1.14.0 and later.
+Each needs `blend.use`, and you choose the Blend where a template asks for one. Their messages go through **Notify
+participants**, so everyone in the Blend sees them under **Messages from workflows**. Nothing is downloaded except
+through **Request authorized acquisition (Blend)**, with your permission, limits and approvals.
+
+| Template | What it does |
+|----------|--------------|
+| When Everyone Likes a Discovery | When everyone in a Blend likes a discovery: requests it from an authorized source if it isn't in the library, waits for it, looks at its quality, puts it into the Blend's shared favorites (or onto its watchlist when it didn't arrive or is below your quality profile) and tells the participants. Also needs `collections.use` and `quality.use`. |
+| Refresh When Someone Joins | When somebody joins one of your Blends, waits a little (so several people joining together count once) and makes a new playlist with everyone's taste in it. |
+| Weekly Blend Digest | Once a week, when a Blend has a new playlist, tells everyone in it what's new: how many tracks, how many of them are new and how well your music fits together. |
+| Archive a Blend When It Ends | On the day you choose (after the party or the trip), keeps the last playlist, makes the Rewind of everything you listened to together, tells everyone and archives the Blend. You choose the date and the Blend. |
+| Ask for Missing Tracks | When at least half of a Blend's participants like a discovery that isn't in the library, requests it from an authorized source. |
 
 ## Module nodes
 

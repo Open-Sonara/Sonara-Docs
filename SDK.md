@@ -95,11 +95,21 @@ module.serve(8080);
 
 **Storage adapters** (SDK 1.1): `module.storage_provider("key", provider, …)` in Python and `module.storageProvider(key, spec, provider)` in TypeScript register an object store Sonara can keep media in. The provider implements `list`, `head` and `read`, and optionally `test`, `write`, `copy`, `delete` and `usage`. The SDK serves the signed storage calls, streams ranged reads with `Content-Range`, keeps uploads in a temporary file and hands them to `write` only after their size and SHA-256 match, maps errors to the protocol (`ObjectNotFound` 404, `AccessDenied` 403, `ProviderUnavailable` 503…) and replaces secret settings with `***` in messages. `storage_manifest()` / `storageManifest()` build the manifest's `storage` section. See [Storage adapters](MODULES.md#storage-adapters).
 
+### Sonara Blend extensions
+
+A module granted `blend:extend` can add to [Sonara Blend](BLEND.md#extensions-from-modules) (Sonara 1.14.0 and later): compatibility scores, ranking and leaving out tracks, counting votes, statistics cards, challenge questions, covers and taste profiles. [MODULES.md](MODULES.md#sonara-blend-extensions) has the kinds and what Sonara sends. `@module.blend_extension("key", kind=…, label=…, fields=…)` in Python and `module.blendExtension(key, spec, handler)` in TypeScript declare an extension and answer its calls; `module.blend_manifest()` and `module.blendManifest()` build the manifest's `blend_extensions`. Set `minimum_sonara_version` to `1.14.0`: older servers refuse the section.
+
+- Handlers get a typed request (`BlendRequest` in Python; `BlendRequests` and `BlendAnswers` in TypeScript, typed from the extension's `kind`). A `taste_profile` handler gets the person's id from `X-Sonara-User` (`request.user_id`, or `context.userId` in TypeScript).
+- Before an answer goes out, the SDK checks it the way Sonara reads it (`blend.answer_problems` and `blendAnswerProblems`: shapes, references, ranges, sizes, plain text, square PNGs) and logs what Sonara would refuse.
+- `png_answer` and `png_size` (`pngAnswer`, `pngSize`) help with covers. `blend.SWITCHES`, `blend.PARTS` and `blend.TOP` (`BLEND_SWITCHES`, `BLEND_PARTS`, `BLEND_TOP`) say who and what each kind gets.
+- `Manifest.check()` and `checkManifest()` check the section offline, like the server.
+
 ## Testing
 
 - **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations, workflow actions, storage calls (`harness.storage(key)`) and health. No network is involved. `MemoryStorage` is an in-memory storage adapter to test against.
 - **`MockSonara`** is a real HTTP server on localhost. It serves an in-memory library (tracks, search, now playing, playlists, scans, Inbox uploads, analysis results) for code that uses the API client, and real event streams: `emit(type, payload)` sends an event to `GET /api/v1/events` (server-sent events, with replay after `since`) and to the `/api/v1/ws` WebSocket. It answers with the same error envelope as Sonara.
 - The harness shares a secret with the module and signs the activation, as an administrator would.
+- **Blend extensions:** `harness.blend(key)` calls an extension as Sonara does and checks its answer. `blend.sample_request(kind)` and `sampleBlendRequest(kind)` build a request with made-up references, and `solid_png()` and `solidPng()` make a picture to answer a cover with.
 
 The signature algorithm is tested against the same vector, from the protocol file, in the server and both SDKs, so all three always agree.
 

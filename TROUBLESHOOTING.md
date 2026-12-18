@@ -108,6 +108,27 @@ one waits.
 | A recovery point takes long to open in the historical library | Opening it builds an index and may download its catalog, within Vault's transfer windows and budgets. Vault → Active jobs shows the job. |
 | Memory images are missing after a restore | The policy's points don't include kept originals (Essential Protection and Minimal Storage don't). See [BACKUPS.md](BACKUPS.md#official-profiles). |
 
+## Blend
+
+See [BLEND.md](BLEND.md). A Blend's Overview says what a new playlist waits for and why the last one failed.
+
+| Symptom | Cause / fix |
+|---------|-------------|
+| "Blend is turned off on this server", or apps get 409 `blends_disabled` | An administrator turned it off (Settings → Blend → **Blend is on for this server**). Nothing was deleted; turning it on brings everything back. |
+| Blends isn't in the account menu, or **New Blend** says you can't start Blends | Opening Blends needs `library.stream`, starting one `blend.use` (restricted users and demo guests don't have it). Demo guests can't join Blends at all. |
+| "Not enough data yet" instead of a score or a number | Too few people, not compared yet, or too little listening: a score needs about 50 plays or 10 likes on both sides, and people who turned **Musical compatibility** off aren't compared. Missing information is never counted as different taste. Listen more, or wait for the next comparison. |
+| The playlist doesn't refresh | It's **Paused**, refreshes **Only when asked**, or is waiting for its time (at most one automatic refresh an hour by default, in the Blend's time zone). Blend jobs wait for a free slot (**Blend jobs at once**, 1 by default), and a worker started with its own queue list must include `blend` ([CONFIGURATION.md](CONFIGURATION.md#sonara-blend-blend)). **New playlist now** works again a few minutes after the last one (409 `blend_refresh_too_soon` says when). |
+| A new playlist failed and the old one is still there | That's on purpose: the last good playlist stays. The Blend says why and what to do; see [When it can't be made](BLEND.md#when-it-cant-be-made). After a failure you can always try again. |
+| The playlist is shorter than asked, or leans on each person's own favorites | Not enough tracks fit the rules (loosen them), or the tastes have little in common. The playlist says which. |
+| An invitation link says it doesn't work | It ran out, was used up or taken back, the Blend was archived, its maker left or may no longer invite, links were turned off on the server, or it's for another server's address. Every such link gives the same answer; ask for a new one. |
+| A guest link says "This link doesn't work" | Its time is over, it was used up or taken back, or whoever made it left or may not make guest links right now. Make a new one. A guest who closed the tab without **Remember me on this device** can't get back to what they entered; with uses left, the link makes them a new guest. |
+| A guest page says "This Blend can't be opened now" | The server's **Guests** or the Blend's **Allow guests** is off ("Guests are turned off on this server."), the Blend ended, Blend is off, or the server is in maintenance. For a guest who joined, also: their time is over or they were removed. |
+| No compatibility score, while there are enough people | Someone shares less since the last comparison (the score waits for the next one), or the Blend is archived and nothing was found before. |
+| A challenge can't be made | The page says what's missing, for example "It takes at least three votes by people who show their name and numbers." People in questions must show their name and share statistics; viewers can't start challenges; **Guess the song** needs FFmpeg; a Blend has at most 20 open challenges. |
+| `module_failed:<key>` on a playlist, a cover or statistics | A module's extension didn't answer in time, failed, was turned off or answered something that doesn't fit. Sonara used its own way. Check the module's page (Settings → Modules) and its deliveries; the next playlist asks it again. |
+| A reconstruction finds nothing | Nobody shares listening history, earlier years and favorite tracks, too few people played anything then, or the history doesn't cover that time. Pick another time; the reconstruction says how much of it is covered. |
+| A kept Blend playlist can't be edited or shared | It follows the Blend. Use **Share as a playlist** on the Blend's playlist, or turn keeping off and keep it as an ordinary playlist. |
+
 ## Resetting
 
 - Reset a password: `docker compose exec api sonara reset-password <username>`.
