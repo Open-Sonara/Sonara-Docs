@@ -277,7 +277,8 @@ Each Blend's **My privacy** is yours alone: nobody else can read or change it, w
 - **Notifications**: see [Notifications](#notifications).
 
 Turning **Listening statistics** or **Musical compatibility** off takes back your own numbers and scores. What others
-found through you stays until you turn **Your name beside tracks** off.
+found through you stays until you turn **Your name beside tracks** off, or stop sharing what it rests on (your
+favorites, genres or listening history).
 
 Viewers have no My privacy page: nothing about them is used.
 
