@@ -1072,9 +1072,12 @@ docker compose up -d
   comes back (decrypted with this server's key); use `sonara vault restore` for the secret key, files and the rest.
 - It refuses while Sonara's processes are still connected.
 
-The restore runs in one transaction: it recreates the schema at the backup's revision, loads every table, checks the
-foreign keys, marks jobs that were running at the time as failed, puts the secret key and artwork back when the file
-has them (the old key is kept as `secret.key.before-restore`), and migrates to the current version. Sessions aren't
+The restore builds the backup's database beside the current one (in the schema `sonara_restoring`): it creates the
+schema at the backup's revision, loads every table, checks the foreign keys and marks jobs that were running at the
+time as failed. Only when all of that worked does it swap the two in one short transaction and drop the old one; if
+anything fails, the current database is left as it was. Then it puts the secret key and artwork back when the file
+has them (the old key is kept as `secret.key.before-restore`) and migrates to the current version. It works with
+PostgreSQL's default settings: there's no need to raise `max_locks_per_transaction`. Sessions aren't
 restored: everyone signs in again. Unlike `sonara vault restore`, it doesn't apply deletion records again and doesn't
 start recovery mode.
 
