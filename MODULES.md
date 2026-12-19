@@ -157,7 +157,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 **Personal activity:**
 - Events about one person's activity reach modules only for people who turned on **Share my activity with modules** (`PUT /api/v1/me/module-sharing`). It is off by default.
 - These events are: playback, playlists, Rewind, discovery, Time Machine, Blend, Insights and notifications (never account and security notifications, nor Time Machine, Blend or scrobbling notifications). The same goes for the playback and playlist channels of the event stream.
-- While someone's listening history is off, modules get no playback events about them, unless that person turned on **Send plays while my history is off** (Settings → Integrations → Scrobbling, since 1.15.0). A private session hides plays from other people, not from modules the person shares their activity with.
+- While someone's listening history is off, modules get no playback events about them, unless that person turned on **Send plays to connected services while my history is off** (Settings → Integrations → Scrobbling, since 1.15.0). A private session hides plays from other people, not from modules the person shares their activity with.
 
 ## Requests from Sonara
 
@@ -1332,8 +1332,8 @@ when they delete listening history or when what they may see in the library chan
 - anything about a person while Insights is off, for the server or for them.
 
 A file format is the exception: it gets the table the person asked to have written, without ids. That may be any answer of
-Insights, but never the listening history itself. Other people are called Person 1, Person 2 and so on in it, unless the
-person turned on **Names of other people** for the file.
+Insights, but never the listening history itself, and never an answer about other people: what each person received, or on
+which device, is refused, with or without their names.
 
 **What Sonara does with it.** Numbers and labels can be used in dashboards and reports like Sonara's own. Sonara didn't
 count them, so a missing day is never filled in, and Insights says which module a number is from. Charges are shown

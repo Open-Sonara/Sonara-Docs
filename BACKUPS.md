@@ -1106,9 +1106,10 @@ time as failed. Only when all of that worked does it swap the two in one short t
 anything fails, the current database is left as it was. Then it puts the secret key and artwork back when the file
 has them (the old key is kept as `secret.key.before-restore`) and migrates to the current version. It works with
 PostgreSQL's default settings: there's no need to raise `max_locks_per_transaction`. Sessions aren't
-restored: everyone signs in again. Links to statistics, shares of Insights and public pages end here too. Unlike
-`sonara vault restore`, it doesn't apply deletion records again, leaves scheduled reports on and doesn't start recovery
-mode.
+restored: everyone signs in again. Links to statistics, shares of Insights and public pages end here too, and reports
+that go to other people are turned off until their owner turns them on. Unlike `sonara vault restore`, it doesn't apply
+deletion records again, doesn't revoke API keys, app passwords or widget tokens (cards on other websites too), and
+doesn't start recovery mode.
 
 The database user must own the database, which is the case with the provided Compose file. Library folders are
 restored as records only: mount your music at the same container paths as before, or move them with

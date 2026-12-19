@@ -119,7 +119,7 @@ Insights → **Settings**, also at Settings → **Insights**:
 | The break that ends a session | 30 minutes | **Without music for this long**, a new [session](#sessions) starts (5 to 240 minutes). Time Machine uses the same setting. |
 | **Show how varied my listening is** | Off | Shows the [diversity score](#taste). |
 | **Remember what was recommended to me** | On | Keeps which recommendations you saw and played, for [Recommendations](#recommendations). |
-| **Learn from what I skip and play** | Off | Lets that steer what is recommended to you later. |
+| **Use this to improve recommendations** | Off | Lists you never choose from get less room, and a skip weighs less. See [Recommendations](#recommendations). |
 | **Achievements** | On | Shows your [achievements](#achievements), to you only. |
 | **Notify me about them** | Off | Each at once, or together once a day or once a week. |
 | **Quiet hours** | Off | Your webhooks and modules get Insights' notifications only when they end. In Sonara they're there at once. |
@@ -769,7 +769,7 @@ Each account has its own switches:
 | **Keep loved tracks in step** | Off | Tracks you like or no longer like here are loved or unloved there. ListenBrainz needs a MusicBrainz ID for that; Last.fm allows it only when the key's owner has Last.fm Pro. |
 
 When Sonara keeps no history of yours (**Collect listening history** is off), nothing is sent either, unless you turn
-on **Send plays while my history is off**.
+on **Send plays to connected services while my history is off**.
 
 **When it doesn't work.** If a service can't be reached, plays wait and are tried again, first after a minute, then
 less and less often, for up to 14 days. **Not sent** lists what a service refused and why, for 30 days, with **Send
@@ -951,9 +951,9 @@ deletes what it said here. How to write one is in [MODULES.md](MODULES.md#sonara
 
 ## API keys and apps
 
-An [API key](DEVELOPERS.md) with the `statistics:read` scope can read your own listening as the pages show it and ask
-questions of its own. It can't read administrators' numbers, reports, files, shares, links or preferences, and it
-can't change or delete anything.
+An [API key](DEVELOPERS.md) with the `statistics:read` scope can read your own listening as the pages show it, ask
+questions of its own, and read your dashboards and reports. It can't read administrators' numbers (nor dashboards and
+reports with them), files, shares, links or preferences, and it can't change or delete anything.
 
 Subsonic apps have no Insights. Their plays count like any others.
 
