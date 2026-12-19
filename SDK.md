@@ -62,7 +62,7 @@ The WebSocket clients (`socket_events()` and `SonaraSocket` in Python; `socketEv
 A module is a web service that answers Sonara's signed requests (see [MODULES.md](MODULES.md)). With an SDK you register handlers, and the SDK does the rest:
 - it checks every signature in constant time and refuses requests older than five minutes;
 - it handles `activate`, `configure`, `deactivate`, `uninstall` and `health`;
-- it dispatches hooks, UI pages, actions, provider operations, recognition, workflow actions and storage calls;
+- it dispatches hooks, UI pages, actions, provider operations, recognition, workflow actions, storage calls, and the questions of Sonara Blend and Sonara Insights;
 - it answers `500` with the error when a handler fails, so Sonara logs it and retries hooks. Raising or throwing `NotFound` answers `404`, which providers use to mean "not found" rather than "unavailable".
 
 With a manifest passed to `Module`, `GET /manifest.json` serves it, so administrators can register the module by its address (`http://my-module:8080/manifest.json`).
@@ -104,12 +104,34 @@ A module granted `blend:extend` can add to [Sonara Blend](BLEND.md#extensions-fr
 - `png_answer` and `png_size` (`pngAnswer`, `pngSize`) help with covers. `blend.SWITCHES`, `blend.PARTS` and `blend.TOP` (`BLEND_SWITCHES`, `BLEND_PARTS`, `BLEND_TOP`) say who and what each kind gets.
 - `Manifest.check()` and `checkManifest()` check the section offline, like the server.
 
+### Sonara Insights extensions
+
+A module granted `insights:extend` can add to [Sonara Insights](INSIGHTS.md) (Sonara 1.15.0 and later): a number per day, labels for the library's tracks, parts of dashboards and reports, what a storage provider charged, and file formats. [MODULES.md](MODULES.md#sonara-insights-extensions) has the kinds, what Sonara sends and what it accepts. `@module.insights_extension("key", kind=…, label=…, …)` in Python and `module.insightsExtension(key, spec, handler)` in TypeScript declare an extension and answer its calls; `module.insights_manifest()` and `module.insightsManifest()` build the manifest's `insights_extensions`. Set `minimum_sonara_version` to `1.15.0`: older servers refuse the section.
+
+```python
+usual = {"type": "integer", "title": "Minutes on a usual day", "default": 60, "minimum": 1}
+
+@module.insights_extension("mood", kind="metric", scope="personal", label="Mood", unit="score", combine="average",
+                           inputs=["listening_days"], fields={"usual": usual})
+def mood(request):
+    usual_ms = request.config["usual"] * 60_000
+    days = request.inputs.get("listening_days", [])  # not there when the person keeps it to themselves
+    return {"values": [{"day": d["day"], "value": round(min(100, 100 * d["listened_ms"] / usual_ms))} for d in days]}
+```
+
+- Handlers get a typed request (`InsightsRequest` in Python; `InsightsRequests` and `InsightsAnswers` in TypeScript, typed from the extension's `kind`). The inputs a person keeps to themselves are in `request.withheld`, and the person's id is `request.user_id` (`context.userId` in TypeScript), only for personal extensions and file formats.
+- Before an answer goes out, the SDK checks it the way Sonara reads it (`insights.answer_problems` and `insightsAnswerProblems`: days, labels, blocks, charts, charges, files and sizes) and logs what Sonara would refuse.
+- `insights.chart()` and `insightsChart()` make a chart for a widget or report. An `export` handler may return the file's text or bytes as they are; `insights.file_answer` and `fileAnswer` do the same by hand.
+- The modules' servers read up to 20 MB of a request for these calls, because a table to write as a file can be long (2 MB for others).
+- `Manifest.check()` and `checkManifest()` check the section offline, like the server.
+
 ## Testing
 
 - **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations, workflow actions, storage calls (`harness.storage(key)`) and health. No network is involved. `MemoryStorage` is an in-memory storage adapter to test against.
 - **`MockSonara`** is a real HTTP server on localhost. It serves an in-memory library (tracks, search, now playing, playlists, scans, Inbox uploads, analysis results) for code that uses the API client, and real event streams: `emit(type, payload)` sends an event to `GET /api/v1/events` (server-sent events, with replay after `since`) and to the `/api/v1/ws` WebSocket. It answers with the same error envelope as Sonara.
 - The harness shares a secret with the module and signs the activation, as an administrator would.
 - **Blend extensions:** `harness.blend(key)` calls an extension as Sonara does and checks its answer. `blend.sample_request(kind)` and `sampleBlendRequest(kind)` build a request with made-up references, and `solid_png()` and `solidPng()` make a picture to answer a cover with.
+- **Insights extensions:** `harness.insights(key)` calls an extension as Sonara does and checks its answer. Call it once more with `withheld=[…]` (`{ withheld: […] }` in TypeScript) to see what people get who keep an input. `insights.sample_request(kind)` and `sampleInsightsRequest(kind)` build a made-up request.
 
 The signature algorithm is tested against the same vector, from the protocol file, in the server and both SDKs, so all three always agree.
 

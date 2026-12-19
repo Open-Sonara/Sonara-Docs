@@ -34,14 +34,16 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). **Blends:** Blend created, someone joined a Blend, someone left a Blend, Blend refreshed, Blend refresh failed, track suggested in a Blend, track approved in a Blend, shared favorite found, musical compatibility reached, Blend discovery liked, Blend track unavailable, Blend track available, Blend milestone reached, Blend Rewind ready (see [Blend](#blend)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
-| **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, once at a date and time, or on a cron schedule, in a time zone you choose. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). **Blends:** Blend created, someone joined a Blend, someone left a Blend, Blend refreshed, Blend refresh failed, track suggested in a Blend, track approved in a Blend, shared favorite found, musical compatibility reached, Blend discovery liked, Blend track unavailable, Blend track available, Blend milestone reached, Blend Rewind ready (see [Blend](#blend)). **Insights:** achievement reached, listening streak, favorite artist changed, new genre discovered, report ready, report failed, export ready, library completeness dropped (see [Insights](#insights)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, quarterly (in the first, second or third month of each quarter), yearly (on a day you choose; 29 February runs on the 28th in other years), once at a date and time, or on a cron schedule, in a time zone you choose. Quarterly and yearly schedules are there since Sonara 1.15.0. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
 | **API request** | `POST /api/v1/flow/workflows/{id}/run` with an API key that has the `flow:run` scope (Settings → Developer). |
 | **Module events** | When a module fires one of its triggers (see [Module nodes](#module-nodes)). |
 
-**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). System workflows receive everything.
+**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). Insights' events reach only the person they're about, apart from **Library completeness dropped**, which is about the server. System workflows receive everything.
+
+**What the playback triggers say.** Track started, completed and skipped carry `track_id`, `event_id`, `started_at`, `duration_ms` and `played_ms`; Track completed also says whether the play `counted`, was `completed` (heard to the end) or `skipped`. Since Sonara 1.15.0 they also have, when it's known, `client` (`web`, `desktop` or `subsonic`), `source` (what started the track: a mix, the radio, autoplay, a search…) and `continues` (the play this one goes on with). Songs played offline don't fire Track started when they're reported later, only Track completed. A song that goes on on another device, or after the page is reloaded, ends once, as a whole. When a play counts is a setting of Insights ([CONFIGURATION.md](CONFIGURATION.md#sonara-insights-insights)).
 
 **Filters.** Event triggers have an optional "Only when" condition, checked before anything is recorded. Events that don't match never start a run and leave no trace, which keeps the history clean (for example, "Track imported, only when the genre contains Rock").
 
@@ -51,10 +53,10 @@ Conditions decide whether a workflow continues, and which branch it takes. They'
 
 A condition compares a **field** with a value, and conditions can be combined with **all of** (and), **any of** (or) and **not**, nested up to 10 levels. Fields come in groups:
 
-- **Music metadata:** title, artist, album, genre, genre or parent genre, subgenre, mood, activity, language, release year, explicit content, custom tags, recording version (cover, remix, nightcore…).
+- **Music metadata:** title, artist, album, genre, genre or parent genre, subgenre, mood, activity, language, release year, explicit content, custom tags, recording version (cover, remix, nightcore…), record label (the album's).
 - **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy; once Sonara Quality has measured a file, its measured bit depth decides, so a 24-bit file padded from 16 bits counts as CD-quality lossless).
 - **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete (see [Collections](#collections) for how that's counted), the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
-- **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist.
+- **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist; skip rate, completion rate (in %) and first played, counted as in Insights and empty in system workflows and where nothing is known.
 - **Storage:** the storage locations holding the recording, cached locally, has a verified replica, has a copy on cloud storage, has a streaming-optimized variant, the least free space among storage locations, the remaining bandwidth this month, the remaining estimated budget, active remote streams, the person is within their transfer allowance, and in runs started by playback the connection (local or remote) and whether the player used its own cached copy (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 - **System:** free disk space (the lowest, the data folder's, or the track's library folder's), download queue size, workers online, a worker available, available music services, time of day, day of week, the owner's permissions.
 - **Collections:** the trigger's collection (its name, kind, visibility, state, completeness, whether it's complete or monitored, its monitoring and acquisition modes, how many recordings it needs, misses or has to verify, its replication, its profile, whether its preferred edition is out, whether its limits permit acquisition and how many acquisitions they allow now), its requirement (missing, state, satisfied by, match confidence, meets the quality wanted, versions allowed), its missing recording (status, version wanted), the artist or album is monitored, the track belongs to a collection, and replication allowed now (see [Collections](#collections)).
@@ -64,6 +66,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Migration:** the trigger's migration (its source type, kind, state, step, plan mode, media mode and automation policy; whether it's approved, can be rolled back, has follow-up automation not reviewed yet, and whether storage space and quotas permit it; the records it found, imported, matched and that failed, the items waiting for review, and the share matched or imported without review) (see [Migration](#migration)).
 - **Time Machine:** has listening history for a period, a recording or an artist played more than a number of times, a recording not played in a number of days, a historical recording is available or has a verified equivalent, a listening era or life chapter matches a date, a period is older than a number of years, coverage meets a threshold, and whether the person allows Time Machine notifications (see [Time Machine](#time-machine)).
 - **Blend:** the trigger's Blend (its type, status and mode, your role in it, its participants, the tracks in its playlist, whether the playlist is out of date, its musical compatibility, the days until it ends) and its track (whether every participant likes it, how many like or don't like it, how many may vote, its voting result, whether it can be played and is in the playlist, a discovery's status, the track and its quality profile compliance) (see [Blend](#blend)).
+- **Insights:** a number of a report that was made, as a condition step of its own, **A number of a report** (see [Insights](#insights)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -82,7 +85,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Playback** (on your own devices only): start, pause, resume, add to the queue, play next, volume, shuffle, repeat, move playback to another device.
 - **Notifications:** in-app notifications, a Discord or generic webhook (one you set up in Settings → Notifications, picked by name), an alert to administrators, a request for manual review.
 - **System:** a library report, an integrity check, a backup (*Trigger backup*: a run of Essential Protection, or a one-off backup of the database and configuration to this server's folder), refreshing an integration, "less like this" feedback for recommendations, and running another workflow.
-- **Storage** (system workflows only): move, copy or replicate media to a storage location, cache, pin or evict media, verify integrity, restore archived media, pause acquisitions, a storage report; for bandwidth and costs, generate an optimized audio variant, change someone's streaming quality, change a location's playback routing, switch storage provider, pause and resume background transfers, disable prefetching, suspend and resume cloud playback, and apply user bandwidth restrictions (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
+- **Storage** (system workflows only): move, copy or replicate media to a storage location, cache, pin or evict media, verify integrity, restore archived media, pause acquisitions, a storage report, finding what could save storage; for bandwidth and costs, generate an optimized audio variant, change someone's streaming quality, change a location's playback routing, switch storage provider, pause and resume background transfers, disable prefetching, suspend and resume cloud playback, and apply user bandwidth restrictions (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
 - **Collections:** create, change, pause and resume a collection; add, remove, ignore and restore its requirements; scan it; refresh an artist's discography or a release; monitor an artist or a release, stop monitoring an artist, change a monitoring profile; find a collection's missing recordings, list its recordings, its recordings whose original is missing and those without a music video; request a missing recording or add it to the wishlist; preview and complete a collection; replicate it, prefer a storage location for it, make its streaming variants; and a collection report (see [Collections](#collections)).
 - **Quality:** analyze audio quality, verify audio integrity, search for or request a quality upgrade, turn quality monitoring on or off, a quality report; in system workflows, set a quality profile, accept a fallback, approve or reject an upgrade candidate, set the preferred audio file, back up an audio file, verify a backup and restore a previous file (see [Quality](#quality)).
 - **Watch:** follow an artist, monitor any release, monitor a song for new versions, create a discovery search, refresh monitoring, apply a monitoring profile, pause and resume monitoring, create a release reminder, add a discovery to the wishlist, and a monitoring report (see [Watch](#watch)).
@@ -90,6 +93,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Migration:** generate a migration preview, start an approved migration, pause, resume, retry its failures, request a review, a migration report, request a sync, reconcile its collections, request quality analysis of migrated media, suggest monitoring, request replication of migrated media, and notify about a migration. No step approves a migration (see [Migration](#migration)).
 - **Time Machine** (personal workflows): historical soundtracks, On This Day collections, random historical mixes, saving a soundtrack as a playlist, finding forgotten favorites, a retrospective Rewind, a historical comparison, a memory reminder, adding a historical recording to the wishlist, looking for a missing recording, and a Time Machine notification (see [Time Machine](#time-machine)).
 - **Blend** (personal workflows): generate or refresh a Blend's playlist, add or remove a track, keep a copy of the playlist, add a Blend track to a collection, request a discovery that isn't in the library, notify the participants, make a Blend Rewind, change how the playlist is made, and archive a Blend (see [Blend](#blend)).
+- **Insights:** make a report, keep a dashboard as it is now, make a file, make a playlist from a report, and make a statistics card (see [Insights](#insights)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -141,6 +145,8 @@ A condition is empty when the server has nothing behind it (no allowance, no bud
 | Suspend cloud playback | Suspends cloud playback **for everyone**, from one storage location or from every remote location. Music on the server and in its cache keeps playing, and nothing is marked missing. The suspension shows under Settings → Storage → Usage protection, where an administrator can lift it. *For (hours)*: 0 means 30 days, the longest a suspension lasts. |
 | Resume cloud playback | Lifts the suspensions of one location, or of all of them, whoever made them. The budget's emergency suspension stays until the budget allows playback again. |
 | Apply user bandwidth restrictions | Gives a person a transfer allowance for cloud playback, per day, week or month. Sonara keeps one such allowance per person, named "Set by a workflow", and later runs change it; a limit of 0 removes it. It never changes allowances made by hand. When it runs out, its allowance actions apply (by default: play a copy on this server, and turn off prefetching), which you can change on the Allowances page. |
+| Generate storage report | Writes the storage report as JSON and CSV, and can tell the administrators. Since Sonara 1.15.0 the next steps also get its costs for the current billing period: `cost` (estimated so far), `projected`, `currency`, `budget` (the monthly allowance), `projected_percent`, `over_budget` and `left_out` (remote locations without a price, or priced in another currency). What isn't known is empty, never 0. |
+| Find what could save storage | Looks for what [Quality → Storage optimization](QUALITY.md) and Insights → Storage suggest: outdated variants, duplicates, extra cloud copies, files nobody plays. Gives `count`, `savings_bytes` (estimated), `items`, `summary` (a line for each, for a message) and `url`. It only looks, so it also runs in test runs. |
 
 **Storage location enforces strictly** is a check with two outputs: *Strict* when playback from the location can be held to a strict transfer limit (through Sonara, or through the cloud gateway), *Estimated* when it can only be estimated (direct links can't be revoked once they're handed out). It also gives the location's `enforcement` and `delivery`.
 
@@ -669,6 +675,85 @@ field defaults to `{{trigger.blend_id}}`.
 
 The official Blend templates are listed under [Templates](#templates).
 
+## Insights
+
+These steps work with [Sonara Insights](INSIGHTS.md) (Sonara 1.15.0 and later). A report that should only run every week
+or month needs no workflow: reports have a schedule of their own. A workflow is for doing something with the result.
+
+**Who may use them.** The steps act for the workflow's owner, or in system workflows for the person named in **For whom**.
+That person needs `insights.use`, and every permission the numbers need, when the step runs. While Insights is off, for
+the server or for them, a step fails with `insights_disabled`. The steps can't be used in shared workflows: whoever may
+edit one could read its owner's numbers.
+
+**System workflows only use reports about the server.** A system workflow can make, keep and export reports and
+dashboards that are wholly about the server (storage, traffic, costs, downloads, tasks). Anything about somebody's
+listening, or from a module, is refused (`personal_data`).
+
+**Triggers** (group Insights). All but the last are about one person and reach that person's workflows.
+
+| Trigger | When | Data |
+|---------|------|------|
+| Achievement reached | You reached one of your achievements, with a play of today or yesterday and achievements turned on. Never because of an import | `key`, `value`, `achievement_id`, `date` |
+| Listening streak | You listened on 7, 30, 100 or 365 days in a row (once for each streak) | `days`, `date` |
+| Favorite artist changed | Another artist is your most played one of the last 90 days, with at least 10 plays | `artist_id`, `previous_artist_id`, `plays` |
+| New genre discovered | You played music of a genre for the first time | `genre_id`, `track_id`, `date` |
+| Report ready | One of your reports, or a dashboard you kept, is finished | `run_id`, `report_id` (empty for a dashboard), `scope` (`personal`, `administrative`), `warnings` (parts that couldn't be counted) |
+| Report failed | One of them couldn't be made | `run_id`, `report_id`, `scope`, `code` |
+| Export ready | A file you asked Insights for is ready | `export_id`, `kind`, `format` |
+| Library completeness dropped | The library's completeness score (0 to 100) fell by the points set in Settings → Insights or more since the last day it was counted | `check`, `before`, `after` (scores), `missing` (incomplete tracks) |
+
+Expressions can look these up: `{{genre.name}}` and `{{genre.family}}` (its parent genre) behind New genre discovered,
+`{{artist.name}}` and `{{previous_artist.name}}` behind Favorite artist changed, and `{{report.title}}` behind Report
+ready.
+
+Some things are another group's triggers: a favorite you come back to is *Forgotten favorite played again* and round
+numbers of plays are *Listening milestone reached* (Time Machine), storage, traffic and cost limits are Storage's, and
+a better file for a recording is *Quality upgrade available*.
+
+**Actions** (group Insights). Test runs simulate them; the steps behind them then get the numbers of the last run.
+
+| Action | Workflows | Fields | What it does |
+|--------|-----------|--------|--------------|
+| Make a report | personal, system | Report; Send it to everybody who gets it; Send the notification; Wait until it's done, Give up waiting after | Makes one of your saved reports now. Gives `run_id`, `report_id`, `status`, `url`, `warnings`, `currency` and the report's numbers |
+| Keep a dashboard as it is now | personal, system | Dashboard; Name; Keep it until I delete it (off: the newest 50 are kept); Send the notification; Wait | Keeps what the dashboard shows now, to read or export later. Gives the same, with `dashboard_id` |
+| Make a file from Insights | personal, system | Of (a report that was made, a dashboard as it is now, or your listening history); Report, Dashboard or Time; Format (PDF, CSV, JSON, JSON Lines, PNG, SVG); Only this widget; Send the notification; Wait | Writes a file to the person's Exports page, where it stays a week unless the server says otherwise. Nothing is sent anywhere. A picture needs a widget; a listening history is CSV, JSON or JSON Lines, in personal workflows only. Gives `export_id`, `status`, `format`, `size_bytes`, `url` |
+| Make a playlist from a report | personal | Report; Widget (empty: the first that lists tracks); Playlist to fill again (empty: a new one each time); Name of the new playlist; At most (1 to 500) | Puts the tracks a report listed into a private playlist, in the report's order. Tracks without a file here keep an open place in it. A playlist that is filled again loses its old tracks (its history keeps them). Also needs `playlists.create`. Gives `playlist_id`, `created`, `changed`, `added`, `without_file`, `url` |
+| Make a statistics card | personal | Shows (a favorite, top tracks or artists, listening time, genres, days and hours, discoveries, taste profile, an achievement, a Blend); Achievement or Blend; Time; Design; Format (PNG or SVG); Send the notification | Draws a card and keeps it with your cards in Insights, without what you hide from others. It's shared with nobody: you do that yourself. The newest 100 that workflows made are kept. Gives `card_id`, `url`, `size_bytes` |
+
+**A number of a report** is a step with three outputs. It compares a total of a report (**The number**), or how much it
+changed since the period the report compares with (**How much it changed**, also **in %**), with an amount, and continues
+on **True**, **False** or **Unknown**. Unknown means that the report doesn't have the number: a part that couldn't be
+counted, or too little to compare with. It's never taken for 0.
+
+**Numbers of a report.** Text settings and conditions can use a report's numbers behind the trigger **Report ready**
+(`{{report…}}`) and behind a step that made one and waited for it (`{{nodes.<step>.report…}}`):
+
+- `report.<widget>.<number>` is a total of a widget, for example `{{nodes.make.report.w1.plays}}`. The widget's id is in
+  the list where you choose a widget. Write an id with a dash as `report["w-1"].plays`.
+- `<number>_before`, `<number>_change` and `<number>_percent` are the earlier period's value and how much it changed (in
+  points for rates and scores), when the report compares. `rows` says how many rows the widget lists, and `currency` what
+  its amounts of money are in.
+- In a condition, `expr:report.w2.cost_percent` greater than `20` is true when the cost rose by more than 20 %.
+- `report.title`, `status`, `warnings`, `from`, `to`, `currency` and `url` are there, too.
+
+What isn't known is empty, and a comparison with it is never true.
+
+**Who sees the numbers.** They're read from the report when a step asks, with its owner's rights at that moment. They
+aren't stored with the workflow's run, which people with `flow.manage` can open, unless a step writes them into something:
+a message, a variable, a playlist's name. What the steps give holds ids, codes, counts and links.
+
+- **Limits.** Each action counts toward the workflow's **From Insights per day** (25 by default); over it the step fails
+  with `limit_reached:daily_insights`. A step that's tried again makes one report, never two.
+- **No loops.** A report, file or kept dashboard that a workflow made keeps that origin: its **Report ready** or **Export
+  ready** doesn't start the workflow that made it.
+- **Waiting** doesn't hold a worker. After **Give up waiting after** (a minute to a day, an hour by default) the step fails
+  with `timeout`; the report is made all the same.
+- **Errors.** `not_ready` (the report isn't finished), `no_recordings` (nothing lists tracks), `nothing_left` (none you may
+  see), `not_fillable` (a playlist that rules, an import or a Blend keep up to date) and `empty` (a card with nothing to
+  show).
+
+The official Insights templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -736,7 +821,7 @@ Automations can trigger each other. Flow prevents runaway chains:
 - The same event starts a workflow at most once.
 - **What a workflow's jobs cause later counts too.** A download a workflow requests (or retries) keeps the workflow's origin, so the events of its finishing (download started, completed or failed, track imported, and what the import causes, collection events included) count as caused by the workflow and follow the rules above: a workflow that requests a download for every imported track no longer starts a loop. When someone asks for the same source outside a workflow, the download stops counting as the workflow's. Storage jobs, collection jobs and quality jobs (with the watchlist entries and searches a workflow starts) carry its origin the same way.
 
-**Per workflow** (in its options, within the server's limits): runs per hour (60 by default), a cooldown between runs, how many of its runs may run at once (1 by default; more wait their turn), downloads per day (25 by default), a time limit, a limit on actions per run, a default retry policy, and what happens after an action's last retry (stop the run, or let the other branches finish). A workflow that fails 5 times in a row, or hits its hourly limit 3 hours running, is **suspended** and its owner (for system workflows, the administrators) notified; resume it once it's fixed. Runs over a rate limit or cooldown are recorded as skipped (at most one row a minute per workflow, with a count). A run that goes over its actions or loop items fails with `limit_reached:<which>`, and one that goes over its minutes is timed out.
+**Per workflow** (in its options, within the server's limits): runs per hour (60 by default), a cooldown between runs, how many of its runs may run at once (1 by default; more wait their turn), downloads per day (25 by default), reports, files, playlists and cards from Insights per day (25 by default), a time limit, a limit on actions per run, a default retry policy, and what happens after an action's last retry (stop the run, or let the other branches finish). A workflow that fails 5 times in a row, or hits its hourly limit 3 hours running, is **suspended** and its owner (for system workflows, the administrators) notified; resume it once it's fixed. Runs over a rate limit or cooldown are recorded as skipped (at most one row a minute per workflow, with a count). A run that goes over its actions or loop items fails with `limit_reached:<which>`, and one that goes over its minutes is timed out.
 
 **Per server** (Settings → Flow, `flow.manage`):
 
@@ -751,7 +836,8 @@ Automations can trigger each other. Flow prevents runaway chains:
 | Runs per hour | 60 | The default for each workflow |
 | Events from workflows start workflows | off | The default for new workflows |
 | Items per loop | 500 | For Each and Filter |
-| Downloads per day | 25 | The default for each workflow |
+| Acquisitions per day | 25 | Downloads; the default for each workflow |
+| From Insights per day | 25 | Reports, files, playlists and cards made from Insights; the default for each workflow (`flow.daily_insights`, 0 to 1,000) |
 | History | 30 days | Failures are kept twice as long |
 
 **Fixed limits:** 300 nodes and 600 connections per workflow, 64 KB of settings per node and 1 MB per workflow; expressions up to 1,000 characters and 10,000 evaluation steps; conditions nested up to 10 levels; webhook bodies up to 64 KB; imported files up to 2 MB.
@@ -769,7 +855,7 @@ Sharing a workflow turns it into a shared one. System workflows aren't shared: e
 
 **Export** saves a workflow as a file (`<name>.sonara-flow.json`) you can keep, share or import on another server. The file never contains:
 - secrets;
-- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people (including whom a system workflow's step acts for), library folders, subscriptions, other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
+- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people (including whom a system workflow's step acts for), library folders, subscriptions, Insights reports and dashboards, other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
 - anything about you: owner, shares, run history.
 
 It lists what was removed (so whoever imports it is asked to choose again), the permissions its steps need and the modules it uses.
@@ -918,6 +1004,21 @@ through **Request authorized acquisition (Blend)**, with your permission, limits
 | Weekly Blend Digest | Once a week, when a Blend has a new playlist, tells everyone in it what's new: how many tracks, how many of them are new and how well your music fits together. |
 | Archive a Blend When It Ends | On the day you choose (after the party or the trip), keeps the last playlist, makes the Rewind of everything you listened to together, tells everyone and archives the Blend. You choose the date and the Blend. |
 | Ask for Missing Tracks | When at least half of a Blend's participants like a discovery that isn't in the library, requests it from an authorized source. |
+
+**Official templates for Insights.** Six workflows for [Sonara Insights](INSIGHTS.md), for Sonara 1.15.0 and later. None
+of them downloads, deletes or shares anything. Schedules are in UTC; "last month" is in your time zone.
+
+| Template | Kind | What it does |
+|----------|------|--------------|
+| Monthly Storage Report | system | On the 15th of every month, a storage report with the estimated and projected cost of the billing period. When the projected cost is over the monthly allowance, the administrators get what could save space and are asked whether background transfers should pause until the next billing period; without a yes nothing changes. Otherwise they get the numbers. Costs are Sonara's estimates, and need prices and a monthly allowance in Settings → Storage → Cloud Usage. |
+| Library Completeness Watch | system | When the library's completeness falls, and at least 10 tracks are incomplete, scans the library folders and tells the library managers how far it fell. |
+| A Dashboard, Every Month | personal | On the first of every month, keeps the dashboard you choose as it is at that moment, until you delete it, and tells you. |
+| My Listening History as a File | personal | On the second of every month, last month's listening history as a JSON Lines file on your Exports page, and tells you. |
+| A Playlist for Every New Genre | personal | The first time you play a genre, makes a playlist with that track and up to 20 similar ones from the library. Needs `playlists.create`. |
+| A Playlist from Every Report | personal | When the report you name in the workflow's variables is ready and lists at least ten tracks, fills a playlist of yours with them; its old tracks are replaced. Needs `insights.use` and `playlists.create`. |
+
+The registry also has templates for dashboards, reports and card designs, which aren't workflows (see
+[MODULES.md](MODULES.md#the-sonara-registry)).
 
 ## Module nodes
 

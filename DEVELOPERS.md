@@ -19,7 +19,7 @@ server for tests. Modules (extensions that run as their own services) are covere
 
 API keys act as you, limited to their scopes. They are shown once and stored only as a hash. You can give a
 key an expiry date and revoke it at any time. Keys can never manage accounts, sessions, keys, widgets,
-privacy or server settings.
+privacy, scrobbling or server settings.
 
 | Scope | Allows |
 |-------|--------|
@@ -27,7 +27,7 @@ privacy or server settings.
 | `playback:write` | Controlling devices and the queue |
 | `library:read` / `library:write` | Tracks, albums, artists, search, artwork, lyrics, recommendations, favorites and ratings, and [Sonara Collections](COLLECTIONS.md) (`/collections`, `/collection-profiles`, `/collection-jobs`, `/release-groups`, `/release-editions`, `/recording-matches`, `/releases/upcoming`, `/me/monitored-artists`, `/me/monitored-releases`, `/me/collection-preferences`, and the album and artist routes such as discographies and monitoring), and [Sonara Quality](QUALITY.md) (`/quality`, `/audio-files`, and the track and collection routes such as `/tracks/{id}/quality`, `/tracks/{id}/audio-files`, `/tracks/{id}/preferred-audio-file` and `/collections/{id}/quality/upgrade-requests`), and [Sonara Watch](WATCH.md) (`/watch`, and the personal discovery routes `/discover/external`, `/me/wishlist`, `/me/following` and `/me/discovery-preferences`); writes need `library:write` and the matching permission (Quality's: `quality.use` or `quality.manage`) |
 | `playlists:read` / `playlists:write` | Playlists, folders and smart playlists |
-| `statistics:read` | Statistics, Rewind and listening history, and reading [Sonara Time Machine](TIME-MACHINE.md) (`GET /timemachine…`; its images, shares, Shared with me, historical playlists and recovery points never answer a key) |
+| `statistics:read` | Statistics, Rewind and listening history, and reading [Sonara Time Machine](TIME-MACHINE.md) (`GET /timemachine…`; its images, shares, Shared with me, historical playlists and recovery points never answer a key) and [Sonara Insights](INSIGHTS.md) (`GET /insights…` about your own listening and the library, and asking questions with `POST /insights/query`, `/insights/items` and `/insights/compare`; see [Sonara Insights](#sonara-insights)) |
 | `downloads:read` / `downloads:write` | Acquisition jobs, and acquiring a wishlist item (`POST /me/wishlist/{id}/acquire`) |
 | `imports:write` | Playlist imports and subscriptions |
 | `library:scan` | Starting library scans and reading their progress |
@@ -104,6 +104,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `quality` | `quality.progress` (a quality job moving along, at most one every 2 seconds per job), `.job_updated` (`job_id`, `kind`, `state`, `step`, `waiting_for`, `progress`, `track_id`, `candidate_id`; for jobs you started, or every job with `quality.manage`), `.status_changed` and `.candidates_changed` (`track_ids`, `count`), `.review_changed` (`count`), `.backup_updated` (`backup_id`, `state`, `track_id`): fetch again for the details | `quality.use` (keys: `library:read`) |
 | `watch` | `watch.progress` (`job_id`, `kind`, `state`, `progress`; a Watch job moving along, throttled), `.release_changed` (`release_group_ids`, `count`, `change`; batched per pass), `.discoveries_changed` (`count`, `kinds`), `.reminder_due`, `.monitoring_changed`, `.radar_updated`: hints to fetch again, sent only to the people concerned. After a reconnect, fetch the state again | `library.stream` (keys: `library:read`) |
 | `migration` | `migration.progress` (a migration job moving along, at most one every 2 seconds per job), `.job_updated`, `.stage_updated`, `.review_changed`, `.upload_ready`, `.source_updated`: hints to fetch again, for the job's owner and the people with `migration.manage`. After a reconnect, fetch the state again | `migration.use`, signed-in sessions only (never API keys) |
+| `insights` | `insights.updated` (`data_version`, `again_in_s`; there are newer numbers, at most every five minutes), `.aggregation_completed`, `.milestone_reached`, `.dashboard_updated`, `.report_started`, `.report_completed`, `.report_failed`, `.export_completed`, `.job_updated` (at most one every 2 seconds per job), and for people with `storage.manage` `.threshold_reached` (a limit of a disk, the cache, bandwidth, requests or a budget): hints to fetch again, with ids, counts and codes only. After a reconnect, fetch the state again | `library.stream`, signed-in sessions only (never API keys) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
 (code 1008). Close codes: 4401 not signed in, 4403 not allowed, 4429 too many connections.
@@ -166,6 +167,9 @@ With allowed domains set, the HTML widget can only be framed by those sites and 
 answer only their origins. Images (SVG, PNG) can't be limited by domain. Revoking a widget token breaks every
 embed that uses it.
 
+Cards with listening statistics are embedded in a similar way, with addresses of their own: see [Cards on other
+websites](#cards-on-other-websites).
+
 ## Deprecations
 
 When an endpoint is deprecated, its answers carry a `Deprecation` header (the time it was deprecated,
@@ -174,9 +178,11 @@ When an endpoint is deprecated, its answers carry a `Deprecation` header (the ti
 
 ## Rate limits
 
-Public endpoints: 240 requests per minute per address and endpoint group. Authenticated endpoints follow the
-server's normal limits. When you go over a limit you get `429` with a `Retry-After` header. Please cache
-Now Playing for a few seconds and use the event stream instead of polling quickly.
+Public endpoints: 240 requests per minute per address and endpoint group; what people share from Insights
+(`/public/insights`): 120. Authenticated endpoints follow the server's normal limits. Questions to Insights that have
+to be counted are limited to 60 a minute per person, unless the administrator changed that; answers from the cache
+don't count towards it, up to ten times as many. When you go over a limit you get `429` with a `Retry-After` header.
+Please cache Now Playing for a few seconds and use the event stream instead of polling quickly.
 
 ## Collection files
 
@@ -365,8 +371,122 @@ Sonara refuses a plan file that holds secret-looking keys, URLs or `www.` addres
 `suppress` or `defer`. `POST /api/v1/migration/plans/{id}/template { content }` applies one to a draft; applying a
 `migration_plan` template from the templates page (`migration.use`) makes a draft plan without a source.
 
+## Sonara Insights
+
+Every [Sonara Insights](INSIGHTS.md) route is listed in API.md, "Sonara Insights", under `/api/v1/insights`. While
+Insights is turned off, by the administrator or by you, they answer `409 insights_disabled` with `details.reason`
+`server` or `person`.
+
+**What an API key may read.** With `statistics:read`, what is about your own listening and the library: the overview,
+rankings, history, sessions, taste, discovery, achievements, your devices, the pages about the library and quality
+that need no other permission, your dashboards, reports and finished runs, and answers to questions of its own. A key
+changes nothing and never reaches:
+
+- numbers about the server or other people (storage, bandwidth, costs, downloads, automation, the server), whatever
+  you may see yourself. A dashboard or a report with such numbers answers `403` with `details: { "api_key": true }`;
+- exports, cards, shares, links, the public profile, cards on other websites and who gets a report;
+- preferences, jobs, checking or counting data again, how long data is kept, and deleting;
+- what modules add.
+
+### Asking a question
+
+```bash
+curl -s https://sonara.example.com/api/v1/insights/query \
+  -H "Authorization: Bearer snr_…" -H "Content-Type: application/json" \
+  -d '{ "dataset": "listening", "metrics": ["plays", "listened_ms"], "dimensions": ["artist"],
+        "period": { "preset": "last_30" }, "compare": "previous",
+        "filters": { "field": "weekday", "op": "in", "value": ["6", "7"] },
+        "sort": [{ "by": "plays", "direction": "desc" }], "limit": 10 }'
+```
+
+This asks for the artists you played most on weekends in the last 30 days, and how that compares with the 30 days
+before.
+
+- `GET /insights/datasets` lists the datasets, metrics, dimensions, filter fields and operators you may use. Build a
+  question from that list: anything else answers `422` and names the place.
+- A question has 1 to 6 metrics, up to 3 dimensions and at most 500 rows. Days are yours, in the time zone of your
+  account.
+- The answer has `columns`, `rows`, `totals`, `coverage` and `warnings`. `value: null` means that something isn't
+  known, never 0, and `coverage` says how many plays a number rests on. Show both.
+- `422 query_too_heavy` means that counting takes longer than the server allows. Ask for a shorter period or fewer
+  dimensions: with `background=true` a job counts on, but a key can't read its answer.
+- `GET /insights/methodology` says how each number is calculated, with this server's rules for what counts as a play.
+
+### Dashboard and report files
+
+`GET /insights/dashboards/{id}/file` and `GET /insights/reports/{id}/file` answer `{ file, filename, left_out }`. The
+`file` is the definition without any numbers (an imported one may have at most 512 KB):
+
+```json
+{ "format": "sonara-insights", "format_version": 1, "kind": "dashboard", "name": "…", "description": "…", "icon": null,
+  "config": { "sections": [ … ] },
+  "entities": { "@1": { "kind": "artist", "name": "…", "by": null, "mbid": "…" } } }
+```
+
+Artists, albums, genres, tracks and songs in filters are named in `entities` (a filter has only the `@1` that stands
+for them) and looked for by name on the other server. People, devices, playlists and storage locations are never
+named. `POST /insights/dashboards/import` and `/insights/reports/import { file, name?, preview? }` (signed in) answer
+a `review` of what wasn't found: such a condition stays in place and matches nothing until somebody chooses it again.
+An imported report doesn't run by itself until it is turned on. A card design travels as `{ "format":
+"sonara.insights_card", "version": 1, "name", "description", "design" }`.
+
+All three are also contents of [registry](MODULES.md#the-sonara-registry) templates: see [Dashboards, reports and card
+designs](MODULES.md#dashboards-reports-and-card-designs).
+
+### The listening history file
+
+An export of your listening history (**Save as a file** in Insights → **History**, or `POST /insights/exports` with
+`kind: "history"`, signed in) is a documented format, `sonara-history` version 1. Fields may be added, but none
+changes its meaning or goes away within a version. It comes as JSON Lines (one play a line), CSV (one a row, `artists`
+joined with `; `) or JSON (`{ "format": "sonara-history", "version": 1, "exported_at", "instance", "time_zone",
+"period", "plays": [ … ] }`), the oldest play first:
+
+```json
+{ "v": 1, "id": "<server>:<play>", "started_at": "2026-12-01T18:04:11Z", "ended_at": "2026-12-01T18:07:31Z",
+  "time_precision": "second", "local_date": "2026-12-01", "played_ms": 200000, "duration_ms": 212000, "counted": true,
+  "completed": true, "skipped": false, "title": "…", "artists": ["…"], "album": "…", "isrc": "…",
+  "musicbrainz_recording_id": null, "origin": "sonara", "imported_with": null, "device": "Phone", "client": "web",
+  "source": "playlist", "offline": false, "continued_in": null, "hidden": false }
+```
+
+`id` stays the same when the file is imported elsewhere and exported again, so
+[Migration](MIGRATION.md#exports-and-files) recognizes plays that are already there. `null` means not known. API.md,
+"The history file", explains every field.
+
+### Cards on other websites
+
+Made in Insights (**Cards and sharing**, then **Put on a website**) when the administrator allows sharing without an
+account. One token opens one card, in these forms under `/api/v1/public/insights/embeds/<token>`:
+
+| Format | URL | Notes |
+|--------|-----|-------|
+| HTML (iframe) | `.html` | The picture as wide as the frame, without scripts |
+| JavaScript | `.js` | `<script async src="…/embeds/<token>.js"></script>` puts the frame where the script stands |
+| Picture | `.svg`, `.png` | For Markdown and places that take no frames |
+| JSON | `.json` | The card's texts and numbers, for drawing it yourself |
+
+The allowed sites limit who may frame the page and read the JSON; pictures can't be limited. The token is part of the
+address: it opens this card and nothing else, and no Now Playing widget. A wrong, ended or revoked token, and sharing
+that is turned off, all answer the same `404`. Answers are sent with `Cache-Control: no-store`.
+
+### Players of your own
+
+A player reports what it plays with `POST /playback/events` (`playback:write`). Servers whose `features` say
+`playback_events: 2` also take what is listed below. `features` is in the answer to signing in and in `GET /auth/me`,
+which an API key can't read.
+
+- more about each play: when it ended by the device's clock, the device, what started it, time on the clock, the parts
+  heard, speed, pauses, jumps, shuffle, repeat, whether it was played without a connection, and the play it goes on
+  from;
+- `POST /playback/events/batch` with up to 100 plays that waited on the device. A play older than 30 days isn't taken;
+- `POST /playback/diagnostics` with how long a song took to start, stalls and errors. Don't say which song: Sonara
+  adds the numbers up without it.
+
+All of it is optional. Servers before 1.15.0 refuse a report with these fields. The fields and the rules are in
+API.md, "Reporting plays".
+
 ## Modules and event webhooks
 
 - **Modules.** To extend Sonara with your own service (hooks, interface extensions, music services, recognition), write a module. See [MODULES.md](MODULES.md).
-- **Event webhooks.** To receive Sonara events on your own server without writing a module, create an event webhook in Settings. See API.md, "Event webhooks".
+- **Event webhooks.** To receive Sonara events on your own server without writing a module, create an event webhook in Settings. See API.md, "Event webhooks". The `insights.*` events (an achievement, a listening streak, a new favorite artist, a genre that's new to you, a report or file that's ready) are among them: see [MODULES.md](MODULES.md#hooks).
 - **API key scope `imports:write`.** It allows starting imports and subscriptions, and resolving or importing links.
