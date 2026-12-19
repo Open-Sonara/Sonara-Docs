@@ -6,8 +6,11 @@ for administrators, what the server stores, sends, downloads and costs. You can 
 reports made on a schedule, save them as files, turn them into playlists, and show others what you choose. It's new in
 Sonara 1.15.0 and takes the place of the Statistics page.
 
-**Your listening is yours.** In Sonara nobody else sees what you played, administrators and library managers included.
-Others see only what you share, and then without the plays, artists and playlists you hide.
+**Your listening is yours.** No page of Sonara shows anybody else what you played, administrators and library managers
+included. Others see only what you share, and then without the plays, artists and playlists you hide. Two things a
+server can't hide: people who manage workflows (`flow.manage`, administrators) can have the server's workflows react to
+what people play, apart from private sessions ([Whose events](FLOW.md#triggers-when-it-starts)), and whoever runs the machine can
+read its database.
 
 **It counts and doesn't guess.** Numbers come from what Sonara recorded or you imported. What was never recorded is
 shown as "Not known", not as 0, and an estimate says that it is one.
@@ -286,8 +289,8 @@ a value. A sentence under the conditions says in words what counts.
   Sonara doesn't leave it out silently, because more would count than you asked for.
 
 Some questions take long on a large history. After ten seconds the page says "This takes too long to count while you
-wait" and offers **Count in the background**, or you choose fewer days. A person can ask up to 60 new questions a
-minute. Both limits are the administrator's to change. An answer is kept for about ten minutes, so asking again is
+wait" and offers **Count in the background** (three at a time), or you choose fewer days. A person can ask up to 60 new
+questions a minute. The ten seconds and the 60 are the administrator's to change. An answer is kept for about ten minutes, so asking again is
 quick.
 
 ## Overview
@@ -661,7 +664,8 @@ sharing** → **Shared with me**. They aren't notified, so tell them.
 
 1. Choose people (up to 20) or everyone with a role. A role includes people who get it later, as long as you share.
 2. Choose what they get: the report, dashboard or card with your numbers as they are now, or **Only its setup**,
-   without your numbers, to use with their own listening.
+   without your numbers, to use with their own listening. It doesn't say what you call your devices, so a condition about
+   one is chosen again there.
 3. Choose until when, or **Until I stop it**.
 4. Look at **What they'll see**. It's exactly what they get, counted the way others may see it (see [What others never
    see](#what-others-never-see)). If the numbers changed since, Sonara asks you to look again.
@@ -830,7 +834,7 @@ the next count unless they're off.
 ### Download my data
 
 **Download my data** (Settings → Privacy) is one JSON file with everything Sonara keeps about you and an explanation
-of each part, Insights included. It has no passwords, keys or addresses of links.
+of each part, Insights included. It has no passwords, keys or addresses of links. You can have it ten times an hour.
 
 ### How long things are kept
 

@@ -806,7 +806,8 @@ on.
 Some deletions must survive a restore. Sonara records them:
 
 - a deleted account (with that person's bin entries);
-- deleted listening history (all of it, or the plays someone chose), Watch data and Time Machine data;
+- deleted listening history (all of it, or the plays someone chose), Watch data and Time Machine data. Administrators see
+  that somebody deleted plays and when, not which;
 - what Insights kept about someone, when they choose **Delete all my analytics**;
 - leaving or being removed from a [Blend](BLEND.md#leaving-removing-and-accounts), and sharing less with one;
 - permanent deletions from the recycle bin.
@@ -817,9 +818,9 @@ records are applied again**, so the account, the history and purged things stay 
 administrator).
 
 **Your data in backups** (on the recycle bin page, and in the dialogs for deleting your history, your account, Watch
-data, Time Machine data or what Insights keeps) shows which recovery points made before a deletion still hold the deleted data, and until
-when: retention, pinned points and provider locks decide that, and nothing can shorten a provider lock. A restore
-never brings the deleted data back: the deletion is applied again.
+data, Time Machine data or what Insights keeps) shows which recovery points made before a deletion still hold the deleted
+data, and until when: retention, pinned points and provider locks decide that, and nothing can shorten a provider lock. A
+restore never brings the deleted data back: the deletion is applied again.
 
 For [Time Machine data](TIME-MACHINE.md#deleting-time-machine-data), applying it again deletes the memories, life
 chapters, images, eras, soundtracks, shares, exclusions and the rest that the restored point brings back from before
@@ -1024,11 +1025,11 @@ copied to a folder.
      revokes API keys, Subsonic app passwords and API keys, widget tokens (cards on other websites too), calendar feeds
      and Flow webhook tokens unless you add `--keep-credentials`. Finally it registers the repository's points.
    - What people showed others of their statistics is closed, because they may have taken it back since: every link to
-     statistics, every share of Insights and every public page ends, also with `--keep-credentials`, and so do the
-     30-day statistics and the played songs at public addresses. Their owners can share again. Nobody else can open
-     reports made before. Reports that go to other people, and those whose owner may no longer make them, are turned off
-     until the owner turns them on. Now Playing at a public address is as it was in the backup: turn it off in Settings →
-     Privacy if it should stay off.
+     statistics, every share of Insights and Time Machine and every public page ends, also with `--keep-credentials`,
+     and so do the 30-day statistics and the played songs at public addresses. Their owners can share again. Nobody
+     else can open reports made before. Reports that go to other people, and those whose owner may no longer make
+     them, are turned off until the owner turns them on. Now Playing at a public address is as it was in the backup:
+     turn it off in Settings → Privacy if it should stay off.
    - **If it stops** (no free space, a lost connection, Ctrl-C): fix the cause and run the same command again. It
      continues from its checkpoint (in `<SONARA_BACKUP_DIR>/vault/work/cli-restore-<point>`, or `--work-dir`) and
      never restores the database twice.

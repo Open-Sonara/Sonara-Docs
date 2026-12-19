@@ -638,7 +638,8 @@ person again replaces the earlier copy. At most 200 active shares.
 **Image cards.** A share can also be drawn as an image on your device (**Download PNG**, **Copy image**, or your
 system's **Share**). It says no more than the preview, and nothing is uploaded.
 
-**Stop sharing** ends a share at once and deletes the stored copy. Deleting a memory ends its shares.
+**Stop sharing** ends a share at once and deletes the stored copy. Deleting a memory ends its shares. After a restore of
+the server every share has ended (since Sonara 1.15.0), because you may have stopped it since the backup: share again.
 
 **Recipients' own restrictions apply.** A recipient sees only what their library restrictions allow: a track, album or
 artist they can't access reads "A recording you can't access" (or album, artist) without its name, era titles

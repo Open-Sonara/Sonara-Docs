@@ -41,7 +41,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 | **API request** | `POST /api/v1/flow/workflows/{id}/run` with an API key that has the `flow:run` scope (Settings → Developer). |
 | **Module events** | When a module fires one of its triggers (see [Module nodes](#module-nodes)). |
 
-**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). Insights' events reach only the person they're about, apart from **Library completeness dropped**, which is about the server. System workflows receive everything.
+**Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). Insights' events reach only the person they're about, apart from **Library completeness dropped**, which is about the server. System workflows receive everything else, with the person it's about, so give `flow.manage` only to people who may know what others play. Two things they never receive (since Sonara 1.15.0): what somebody plays in a private session, and Insights' events about listening (an achievement, a streak, a new favorite artist or genre). A shared workflow doesn't get them either, nor a personal one whose published version somebody else made.
 
 **What the playback triggers say.** Track started, completed and skipped carry `track_id`, `event_id`, `started_at`, `duration_ms` and `played_ms`; Track completed also says whether the play `counted`, was `completed` (heard to the end) or `skipped`. Since Sonara 1.15.0 they also have, when it's known, `client` (`web`, `desktop` or `subsonic`), `source` (what started the track: a mix, the radio, autoplay, a search…) and `continues` (the play this one goes on with). Songs played offline don't fire Track started when they're reported later, only Track completed. A song that goes on on another device, or after the page is reloaded, ends once, as a whole. When a play counts is a setting of Insights ([CONFIGURATION.md](CONFIGURATION.md#sonara-insights-insights)).
 
@@ -683,7 +683,8 @@ or month needs no workflow: reports have a schedule of their own. A workflow is 
 **Who may use them.** The steps act for the workflow's owner, or in system workflows for the person named in **For whom**.
 That person needs `insights.use`, and every permission the numbers need, when the step runs. While Insights is off, for
 the server or for them, a step fails with `insights_disabled`. The steps can't be used in shared workflows: whoever may
-edit one could read its owner's numbers.
+edit one could read its owner's numbers. For the same reason `report` is empty in a personal workflow while somebody else
+tests it, or after somebody else published it, until the owner publishes it again.
 
 **System workflows only use reports about the server.** A system workflow can make, keep and export reports and
 dashboards that are wholly about the server (storage, traffic, costs, downloads, tasks). Anything about somebody's
@@ -847,7 +848,11 @@ Automations can trigger each other. Flow prevents runaway chains:
 The owner (or someone with `flow.manage`) shares a personal workflow with people or roles:
 - **view**: see it and its runs;
 - **run**: also run it, if they hold the permissions its steps need;
-- **edit**: also change and publish it. Their changes are recorded; the workflow still acts as its owner.
+- **edit**: also change and publish it. Their changes are recorded; the workflow still acts as its owner. So they can have
+  it read what the owner listened to: play counts, when a track was last played, ratings, favorites and most played
+  artists. Let only people edit it who may know that. People with `flow.manage` can do the same in everyone's workflows.
+
+**System workflows** read the sums of everybody on the server. With two people, that tells one what the other played.
 
 Sharing a workflow turns it into a shared one. System workflows aren't shared: everyone with `flow.manage` manages them. **Duplicate** makes your own copy (someone else's workflow becomes your personal one, without its secrets).
 
