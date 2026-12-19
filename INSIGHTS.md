@@ -591,7 +591,9 @@ they get a notification when one is made.
 **They never read your own numbers as you see them.** Everything is counted again for them, as their account may see
 it: without your private sessions and without the artists and playlists you hide. Parts that rest on more than what
 you played, such as taste, ratings and your devices, are left out. **What others read** on each report says what that
-means.
+means. They see how often the report comes but not at what time, read dates instead of the name you gave a life chapter
+or the title of an era, and aren't told when a part couldn't be made. While your account or Insights is off, they can't
+open your reports.
 
 They can say no: **Don't get it any more** stops new ones, and **Get it again** takes that back. When you hide or
 delete something that an older one still counts, nobody else can open that one any more.
@@ -610,7 +612,7 @@ delete something that an older one still counts, nobody else can open that one a
 
 - What isn't known stays empty in a file. It doesn't become 0.
 - Other people are **Person 1**, **Person 2** and so on, unless you turn on **Names of other people**. That matters
-  for administrators' numbers.
+  for administrators' numbers. A module's format isn't offered for answers about other people.
 - Text that a spreadsheet would run as a formula starts with an apostrophe.
 - Your **Listening history** as CSV, JSON or JSON Lines has one entry for each play. Sonara Migration can read it
   again.
@@ -708,7 +710,7 @@ for websites and apps; for that you need a handle (Settings → Privacy → **Pu
 
 Choose the period (the last 90 days at first), how many days are left out, and whether your name and imported history
 are on it. A statistic can have its own period and leave out its own number of days. **As others see it** shows the
-result before you save.
+result before you save. What isn't delayed by days takes in new plays once an hour.
 
 ### On other websites
 

@@ -68,8 +68,9 @@ Positions are not pushed every second. To compute the current position, take `po
 
 **Public sharing is off by default.** In Settings → Privacy, choose a public handle and switch on what to share:
 Now Playing, listening history and 30-day statistics. You can also hide explicit tracks (hidden by default),
-hide artists or playlists, and start a private listening session. Shared data is then available without
-signing in:
+hide artists or playlists, and start a private listening session. A hidden artist is left out everywhere, also
+where they are a guest or credited, and so are their albums. Statistics take in new plays once an hour. Shared
+data is then available without signing in:
 
 - `GET /api/v1/public/users/{handle}/now-playing`
 - `GET /api/v1/public/users/{handle}/recently-played`

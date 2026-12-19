@@ -1024,9 +1024,11 @@ copied to a folder.
      revokes API keys, Subsonic app passwords and API keys, widget tokens (cards on other websites too), calendar feeds
      and Flow webhook tokens unless you add `--keep-credentials`. Finally it registers the repository's points.
    - What people showed others of their statistics is closed, because they may have taken it back since: every link to
-     statistics, every share of Insights and every public page ends, also with `--keep-credentials`. Their owners can
-     share again. Reports that go to other people, and those whose owner may no longer make them, are turned off until
-     the owner turns them on.
+     statistics, every share of Insights and every public page ends, also with `--keep-credentials`, and so do the
+     30-day statistics and the played songs at public addresses. Their owners can share again. Nobody else can open
+     reports made before. Reports that go to other people, and those whose owner may no longer make them, are turned off
+     until the owner turns them on. Now Playing at a public address is as it was in the backup: turn it off in Settings →
+     Privacy if it should stay off.
    - **If it stops** (no free space, a lost connection, Ctrl-C): fix the cause and run the same command again. It
      continues from its checkpoint (in `<SONARA_BACKUP_DIR>/vault/work/cli-restore-<point>`, or `--work-dir`) and
      never restores the database twice.
@@ -1106,8 +1108,8 @@ time as failed. Only when all of that worked does it swap the two in one short t
 anything fails, the current database is left as it was. Then it puts the secret key and artwork back when the file
 has them (the old key is kept as `secret.key.before-restore`) and migrates to the current version. It works with
 PostgreSQL's default settings: there's no need to raise `max_locks_per_transaction`. Sessions aren't
-restored: everyone signs in again. Links to statistics, shares of Insights and public pages end here too, and reports
-that go to other people are turned off until their owner turns them on. Unlike `sonara vault restore`, it doesn't apply
+restored: everyone signs in again. What people showed others of their statistics is closed here too, as after
+`sonara vault restore`, and reports that go to other people are turned off until their owner turns them on. Unlike `sonara vault restore`, it doesn't apply
 deletion records again, doesn't revoke API keys, app passwords or widget tokens (cards on other websites too), and
 doesn't start recovery mode.
 

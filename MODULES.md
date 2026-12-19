@@ -1323,7 +1323,8 @@ A question for `export` can be long: a module's server has to accept a request o
 **Who turns it on.** What is about the server, and labels for the library's recordings, is there as soon as an
 administrator grants the permissions. What is about a person (`scope: personal`, and file formats) is off until that
 person turns it on, one extension at a time, in **Insights → Settings → What modules add, and what they get**, where they
-also choose which totals it gets. When they turn it off, Sonara deletes what the module said about them. The same happens
+also choose which totals it gets. The totals are the person's own: private sessions and what they hide from others are
+in them, and the choice says so. When they turn it off, Sonara deletes what the module said about them. The same happens
 when they delete listening history or when what they may see in the library changes; then Sonara asks again.
 
 **What a module never gets:**
