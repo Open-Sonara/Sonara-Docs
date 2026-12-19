@@ -19,6 +19,7 @@ storage allowances and usage protection as the website.
 - [Playing, quality and downloads](#playing-quality-and-downloads)
 - [Lyrics](#lyrics)
 - [Favorites, ratings and plays](#favorites-ratings-and-plays)
+- [App plays in Sonara Insights](#app-plays-in-sonara-insights)
 - [Now playing](#now-playing)
 - [Playlists](#playlists)
 - [The play queue](#the-play-queue)
@@ -117,12 +118,37 @@ apps too.
 - **Ratings** are for songs (1 to 5 stars; 0 clears). Sonara doesn't rate albums or artists, so apps that try are told
   so.
 - **Plays** reported by an app count by Sonara's rules, like plays on the website: a play counts after 30 seconds (half of a song
-  shorter than a minute), and shorter listens are skips. Apps that report playback as it happens (OpenSubsonic playback reports)
+  shorter than a minute) unless your administrator [changed that](CONFIGURATION.md#sonara-insights-insights), and shorter
+  listens are skips. Apps that report playback as it happens (OpenSubsonic playback reports)
   are measured with the server's own clock; apps that only scrobble at the end record a full play. An app that does
-  both counts each play once, and a retried scrobble counts once. Plays an app kept offline and sends later are
-  recorded even if some of the songs have since gone.
+  both counts each play once, and a retried scrobble counts once.
+- **Plays an app kept offline** and sends later are recorded with the date the app gives them, however long ago that is,
+  and even if some of the songs have since gone. A date before 2000 isn't taken for one: the play then counts as just
+  heard.
 - The app's name is kept as the play's device. With listening history switched off in your privacy settings, apps
   record nothing.
+- **ListenBrainz and Last.fm.** If Sonara [sends your plays there](INSIGHTS.md#scrobbling), plays from apps are left
+  out unless you turn on **Include plays from Subsonic apps** (Settings → Integrations → Scrobbling). Many apps send
+  plays to these services themselves, and every play would arrive twice.
+
+## App plays in Sonara Insights
+
+Plays from apps count in [Sonara Insights](INSIGHTS.md) like any others. The app's name stands where a device would be, and
+you can filter by it. Apps themselves show nothing of Insights.
+
+Apps tell less about a play than Sonara's own players, and Insights doesn't guess the rest:
+
+- **Never known for an app's plays:** what started the music (a playlist, an album, a mix, the search), shuffle and
+  repeat, and how often you paused or jumped. Numbers about these rest on your other plays and say how many that were.
+  Waiting times, stalls and errors in apps aren't known either.
+- **Apps that only scrobble** tell that a song was played, not how much of it. It counts as heard to the end, with the
+  song's whole length as listening time, so these apps never have skips.
+- **The quality** is known when Sonara sent the song to that app in the twelve hours before. For a song played from the
+  app's own storage it usually isn't.
+
+The **Devices** page of Insights (linked from Settings → Devices) shows your apps beside your devices: plays by the name
+the app gives itself, and the data sent to it by the app password or API key it signed in with. With an app password of
+its own for each device you can tell them apart there.
 
 ## Now playing
 

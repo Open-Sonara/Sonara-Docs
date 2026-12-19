@@ -639,6 +639,27 @@ New templates use them: Recently Completed Albums, Almost Complete Albums, Recen
 Recordings, Favorite Artists' Discographies, Newly Released Music, Alternative Versions Collection, Complete
 Soundtracks and Available Cloud Collection.
 
+Since 1.15.0 there are also rule fields about your listening. They're counted like
+[Sonara Insights](INSIGHTS.md#what-is-counted) counts, imported plays included as far as you let Statistics and Insights
+use them, and they work while Insights is off:
+
+| Field | Matches |
+|-------|---------|
+| Plays in a period, Listening time in a period | How often or how many minutes you played it in the last days, this or last week, month or year, or between two dates |
+| Skip rate, Completion rate | In percent, of all time or of a period. "Is unknown" matches what you never started, or only played in imports that don't say how a play ended |
+| First played | The day you first played it |
+| Share of the artist's tracks you have played | How much of what the library has by its artist you played |
+| Discovered through a Blend | A [Blend](BLEND.md) you're in showed it as new to everybody in it |
+| Original of a cover you liked | The original recording of a song of which you liked a cover |
+| Record label | The album's label |
+
+Templates for them: My top 100 songs this year, Songs I have not played in six months, My least explored artists, Tracks
+I frequently skip, Favorite tracks discovered through Blend, Original versions of my favorite covers, Lossless favorites,
+and the songs of last summer, whose dates you can change.
+
+A playlist that Insights fills (see [Playlists from results](INSIGHTS.md#playlists-from-results)) is listed with your
+smart playlists, but has no rules to edit. It's counted again once a day.
+
 ## Notifications and digests
 
 Collections notifications have their own category. In Collections → Settings → **Notifications**, choose:

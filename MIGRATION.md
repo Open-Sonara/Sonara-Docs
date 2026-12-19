@@ -19,7 +19,8 @@ Copying goes through [Sonara Storage](STORAGE.md) and verifies every copy; movin
 explicit authorization and is never the default.
 
 **Imported history is kept apart.** Plays from another service are marked as imported, never become live plays, never
-set off milestones or scrobbles, and you decide whether they count in Statistics, Rewind and recommendations.
+set off milestones or scrobbles, and you decide whether they count in Statistics and Insights, Rewind and
+recommendations.
 
 **Automations hold back.** Imported likes, playlists and plays don't start workflows, notifications or downloads unless
 you allow it, and what was held back can be offered for your approval afterwards.
@@ -89,6 +90,7 @@ setup** or **Not checked yet**. The wizard shows this before you choose anything
 | **Spotify data export** (personal) | The ZIP from Spotify's "Download your data" (account data, the extended streaming history, or both; the extended history can take up to 30 days to arrive), or its JSON files with their original names | Listening history (the extended history has every play; account data only the last year, to the minute), playlists, liked tracks, followed artists |
 | **Apple Music data export** (personal) | The Apple Media Services ZIP from privacy.apple.com, or its Apple Music files with their original names | Listening history (`Play Activity.csv`), daily play counts, library tracks as favorites. The format is documented by the community, not Apple; the preview shows which columns were read |
 | **YouTube Music (Google Takeout)** (personal) | A Google Takeout ZIP of "YouTube and YouTube Music" with the history in JSON (file names in English), or its files | Playlists, liked songs, watch history marked as YouTube Music (without how long you listened) |
+| **Sonara listening history** (personal) | The listening history you saved as a file in [Insights](INSIGHTS.md#saving-as-a-file), as CSV, JSON or JSON Lines, or in a ZIP | Every play with its date, how long you listened where that is known, and the device's name. Only plays: playlists, favorites and ratings travel in a [Sonara bundle](#sonara-bundles) |
 
 CSV files are read by their column names, with presets for Exportify, TuneMyMusic, Soundiiz, FreeYourMusic, MediaMonkey
 reports and Sonara's own export; a `Playlist` column splits one file into several playlists. The wizard shows the
@@ -110,6 +112,9 @@ Settings → Integrations → API keys says why.
 
 Neither service says how long you listened, so these plays add to your play counts but not to your listening time
 (Statistics shows an estimate from the track's length, labelled as one).
+
+Sonara can also [send your plays](INSIGHTS.md#scrobbling) to these two services. When a migration reads such an account
+back, the plays Sonara sent there are recognized as the ones it already has.
 
 ### Media servers and Lidarr (server sources)
 
@@ -343,9 +348,9 @@ Writing many rows at once doesn't run per-row hooks or notifications: each perso
 ### Smart playlists
 
 Rules are translated where the source exposes them: Navidrome `.nsp` files and Sonara bundles. From Navidrome, title,
-artist, album, composer, genre, year, duration, bitrate, bit depth, sample rate, BPM, rating, play count, date added,
-last played, loved and audio format translate, with a note where Sonara's field works a little differently (a genre
-includes its sub-genres, an artist condition matches any credited artist). Some can't be expressed in Sonara: album
+artist, album, composer, record label, genre, year, duration, bitrate, bit depth, sample rate, BPM, rating, play count,
+date added, last played, loved and audio format translate, with a note where Sonara's field works a little differently (a
+genre includes its sub-genres, an artist condition matches any credited artist). Some can't be expressed in Sonara: album
 artist, other playlists, when something was loved or rated, one release's own date or year, average rating, and
 "starts with" or "ends with". **When a smart playlist has rules Sonara can't express**:
 
@@ -357,6 +362,9 @@ The preview lists every smart playlist with what translates and lets you choose 
 whose rules translate is never created as one that matches everything. Other sources (iTunes, Plex, Subsonic) give
 only the current tracks: snapshots labelled "Smart rules not available from this source" (Plex also shows its rules
 as text). Smart playlists are never merged into another playlist.
+
+A playlist that [Insights](INSIGHTS.md#playlists-from-results) fills once a day travels in a Sonara bundle with the tracks
+it has, not with the question it's filled by: that names things of the server it was made on.
 
 ### Favorites, ratings and follows
 
@@ -583,6 +591,8 @@ scrobbles, no automations, no live counters.
 - A play from before 1970 or more than a day in the future is an item failure.
 - Importing the same play again never adds it twice. Listening history is skipped while you've turned your listening
   history off.
+- Plays you deleted in Sonara don't come back when a source is synchronized. A new import you start yourself brings them
+  in again.
 
 **Duplicates.** A play from another source, or one you played in Sonara, of the same recording within the **Duplicate
 tolerance** (60 seconds by default, up to an hour, widened for times known only to the minute or day) and of similar
@@ -596,8 +606,9 @@ plays there has 150 plays here, and no dated plays are made up. Plays after the 
 two sources count the same track the larger total is used, never both. They show in each track's play count, not in
 the statistics of a period.
 
-**Where imported plays count.** Settings → Privacy → **Imported listening history**: **Count in Statistics**, **Count in
-Rewind**, **Count for recommendations** (Discovery, radio, Watch and Flow listening facts) and **Show in Time Machine**
+**Where imported plays count.** Settings → Privacy → **Imported listening history**: **Count in Statistics and
+Insights**, **Count in Rewind**, **Count for recommendations** (Discovery, radio, Watch and Flow listening facts) and
+**Show in Time Machine**
 (all on by default), for every source or one by one. Plays in Sonara always count, and each track's play count always
 includes imported plays. Your public recently played list, milestones and live counters use plays in Sonara only.
 Statistics and Rewind reach back to 1970. After an import, statistics are rebuilt, a Rewind you already have for an
@@ -608,6 +619,11 @@ with their source.
 (`migration.use`), which previews and approves itself, without the old 20,000-play limit; asking again imports only
 newer listens. Its job, report, rollback and notifications are Migration's. Deleting all your listening history also
 deletes imported play counts.
+
+**Insights.** [Sonara Insights](INSIGHTS.md#imported-history) counts imported plays while **Count in Statistics and
+Insights** is on, and its history says which plays were imported and from where. Plays known only to the day have no
+hour there and belong to no listening session, and play counts without dates count for all time only. What others see
+of your statistics has no imported history in it unless you include it.
 
 **Time Machine.** Imported history is what lets [Time Machine](TIME-MACHINE.md) reach back before you used Sonara:
 its coverage lists each source with its span, plays known only to the day keep their date, and play counts without
@@ -719,7 +735,8 @@ writes nothing.
 - Recordings, albums, artists, files, folders, accounts and storage are never deleted; they're listed for review.
   Metadata changes are undone through the metadata editor's undo.
 - Imported plays and play counts are removed and statistics rebuilt; a play merged with another source's stays with
-  that source.
+  that source. On a server that [summarizes old plays](INSIGHTS.md#how-long-things-are-kept), plays from months that were
+  summarized since then stay, because those months no longer say which import a play came from. The notes say so.
 - Copies are put back through Storage; libraries the migration created are removed only when nothing refers to them.
   Since Sonara 1.12.0, rolling back a move brings the deleted originals back from Sonara Vault first: each is written
   to its source location under its old name, without overwriting anything, so Storage can put the files back. The
@@ -873,4 +890,8 @@ under `<data>/migration/` (`uploads`, `exports`, `tmp`).
   Navidrome, MusicBee, MediaMonkey, foobar2000 and beets.** See [Platforms Sonara can't read](#platforms-sonara-cant-read).
 - **Smart playlist rules from sources that don't expose them.** They arrive as snapshots.
 - **Last.fm history without a Pro key owner.** Import into ListenBrainz first.
+- **Dashboards, reports and cards of Sonara Insights.** They aren't in bundles. Save the setup of a dashboard or a report [as
+  a file](INSIGHTS.md#dashboards) and import it on the other server.
+- **Plays from summarized months.** A history file or a bundle has single plays only, and a server that [summarizes old
+  plays](INSIGHTS.md#how-long-things-are-kept) has none left for those months. **Download my data** has the sums.
 - **Album and artist ratings.** Sonara rates tracks.

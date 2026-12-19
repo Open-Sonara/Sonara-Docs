@@ -126,8 +126,11 @@ from the loudness analysis; modified versions; other performances) are never mer
 
 ## Listening, Rewind and folders
 
-- Statistics count each recording and also each song across its versions (confirmed links only). Artist statistics
-  credit the actual performance: a nightcore edit counts for the original performers, not the channel that edited it.
+- [Insights](INSIGHTS.md#tracks-artists-albums-and-genres) and Statistics count each recording and also each song across
+  its versions (confirmed links only). Artists are credited for the actual performance: a nightcore edit counts for the
+  original performers, not the channel that edited it.
+- In Insights → **Tracks**, **Songs in all their versions** adds up the recordings of one song, **Recording versions**
+  says which kinds you play, and a track's own page shows how much you played each of the song's other recordings.
 - Rewind can show your favorite cover, cover artist, remix, original, version type, the song you played most across
   versions, the song with the most versions you played or liked, and how much of your listening went to versions. Each
   of these can be turned off under Rewind → Your Rewind.

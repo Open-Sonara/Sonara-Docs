@@ -113,7 +113,7 @@ Blend has one permission of its own, `blend.use`. Everything else uses permissio
 | `blend.use` | Standard users, library managers, administrators | Starting Blends; in a Blend, as the role allows: making new playlists, inviting, making guest links, changing settings, managing people. Also needed to take a Blend over. |
 | `playlists.create` | Standard users, library managers, administrators, demo guests | **Share as a playlist** |
 | `collections.use` | Standard users, library managers, administrators | Collections the Blend shares with you, and saving its tracks to your own |
-| `acquisition.request` | Standard users, library managers, administrators | Requesting music the Blend found that isn't in the library (without it, it goes on your wishlist) |
+| `acquisition.request` | Library managers, administrators | Requesting music the Blend found that isn't in the library (without it, it goes on your wishlist) |
 | `system.manage` | Administrators | The server's Blend settings and the list of every Blend |
 
 Demo guests can't start, join or be invited to a Blend, and can't download a taste document.
@@ -704,6 +704,15 @@ played tracks, artists and genres, months, and each person's plays, part of the 
 says how many people are counted ("3 of 4 participants"). People who aren't named to you are added up as "others"; in a
 small group where that would give someone away, only your own row is apart. Anonymous votes are in no number. Cards from
 a statistics extension appear below, asked once a day.
+
+**Together**, on the same page since 1.15.0, has numbers about all of you and never about one person: the genres you
+played from the Blend month by month, the kinds of recordings, how much of the playlist was played, what you found
+through each other and whether it was liked or played again, how evenly the playlist comes from everybody, and
+milestones. Each of these numbers needs three people with a part in it, because of two each could work out the
+other's. With fewer, as in a Duo, the part says so and stays empty.
+
+[Sonara Insights](INSIGHTS.md) counts your own listening, not the Blend's. A [card](INSIGHTS.md#cards) made there can show
+you this Blend's numbers, but it can't be shared: the others didn't agree to that.
 
 **Influence** (a daily job) shows what the Blend showed someone from somebody else's taste:
 
