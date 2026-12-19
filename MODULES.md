@@ -1331,8 +1331,9 @@ when they delete listening history or when what they may see in the library chan
 - names of people or accounts, or numbers about several people;
 - anything about a person while Insights is off, for the server or for them.
 
-A file format is the exception: it gets the table the person asked to have written, as they see it, with its names and
-without ids. That may be any answer of Insights, but never the listening history itself.
+A file format is the exception: it gets the table the person asked to have written, without ids. That may be any answer of
+Insights, but never the listening history itself. Other people are called Person 1, Person 2 and so on in it, unless the
+person turned on **Names of other people** for the file.
 
 **What Sonara does with it.** Numbers and labels can be used in dashboards and reports like Sonara's own. Sonara didn't
 count them, so a missing day is never filled in, and Insights says which module a number is from. Charges are shown
