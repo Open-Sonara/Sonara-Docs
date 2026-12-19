@@ -129,6 +129,39 @@ See [BLEND.md](BLEND.md). A Blend's Overview says what a new playlist waits for 
 | A reconstruction finds nothing | Nobody shares listening history, earlier years and favorite tracks, too few people played anything then, or the history doesn't cover that time. Pick another time; the reconstruction says how much of it is covered. |
 | A kept Blend playlist can't be edited or shared | It follows the Blend. Use **Share as a playlist** on the Blend's playlist, or turn keeping off and keep it as an ordinary playlist. |
 
+## Insights
+
+See [INSIGHTS.md](INSIGHTS.md). **How this is calculated** on every page explains each number, and Insights → Settings → **Open data quality** checks yours.
+
+| Symptom | Cause / fix |
+|---------|-------------|
+| Statistics is gone | [Insights](INSIGHTS.md#where-it-is-and-turning-it-off) took its place, and old links lead there. To have the Statistics page back, turn off Insights → Settings → **Use Insights**. |
+| Numbers differ from those before 1.15.0 | Statistics, Rewind and Time Machine count alike since 1.15.0, so a few numbers changed: the most active day goes by listening time, an artist's time includes songs you skipped, and recordings outside the library count among the different tracks. No play was added or removed. See [the list](INSIGHTS.md#when-numbers-differ-from-earlier-versions). A Rewind saved before says so; **Count it again** brings it up to date. |
+| Numbers differ from Last.fm, ListenBrainz or another service | They count by other rules and know other plays. Imported plays count here only while **Count in Statistics and Insights** is on (Settings → Privacy → **Imported listening history**). |
+| "Not enough data" | There are fewer than 20 plays to work a share, a rate or a change out from. Choose a longer period. |
+| "Not known", or a chart begins in the middle | It wasn't recorded at that time. Devices, what started a song, delivered quality and more are [recorded since 1.15.0](INSIGHTS.md#recorded-since-1150), and imports often don't say. It isn't filled in later. |
+| A day has more than 24 hours, or plays seem to be there twice | Usually an import brought plays Sonara already had. **Data quality** shows them. Leave that source out (Settings → Privacy → **Imported listening history**), or undo the import in [Migration](MIGRATION.md). |
+| Pages are slow after the update to 1.15.0 | Everyone's history is counted again once in the background, up to 20 people an hour. The numbers are right meanwhile. If it doesn't end, check that the worker is running (Settings → System status) and that a worker with its own queue list includes `timemachine` and `insights`. |
+| "This takes too long to count while you wait" | **Count in the background**, choose fewer days, or a simpler filter. An administrator can raise **Longest wait for a number**. |
+| Too many questions (429 `rate_limited`) | A person may ask 60 new questions a minute by default. Wait a moment, or have an administrator raise the limit. |
+| A report or file waits | Jobs wait for a free slot (**Background jobs at once**, 1 by default). A worker started with its own queue list must include `insights` ([CONFIGURATION.md](CONFIGURATION.md#sonara-insights-insights)). While Insights is off, for the server or for you, they wait until it's on again. |
+| A report or file couldn't be made | It says why. Often it counts too much: choose a shorter period or fewer widgets, then **Make it again**. If only one part of a report failed, the rest is there. |
+| A scheduled report doesn't come | Check that **Make it by itself** is on (copies and imported reports start with it off), and the time zone beside it. Times the server missed while it was off are made up for once, not each. |
+| A file is "Not kept any more" | Files are deleted after seven days by default. Make it again. |
+| Names are drawn as `[…]` in a picture or a PDF | No font on the server has those letters. An administrator can [add one](CONFIGURATION.md#fonts-for-pictures-and-pdf-files). |
+| "This link doesn't work" | It ended, was taken back, or wasn't copied whole: the part after `#` is needed. Or links are turned off on the server (**Links anyone can open**), Insights or the listening history of whoever shared it is off, or they may no longer share. The page doesn't say which. Ask for a new link. |
+| A shared page says "Open the link again" | The page was reloaded. Open the link you were given once more. |
+| Something shared says it isn't shared any more | Whoever shared it stopped, its time is over, or they hid or deleted something it still counted. |
+| Something you share says **Closed** | Nobody sees it now. You hide something that you didn't hide when you shared it, so share it again; or this server, your settings or your account don't allow it at the moment. |
+| Sharing with a link isn't offered, or is refused | An administrator has to allow **Links anyone can open**, you need `insights.use`, and your listening history and Insights must be on. With fewer than 20 plays there's nothing to show. |
+| Plays don't arrive at Last.fm or ListenBrainz | Settings → Integrations → **Scrobbling** says what's wrong. Plays are sent when they end, and only if you heard half of the track or four minutes. Private sessions, plays from Subsonic apps and plays while **Collect listening history** is off aren't sent unless you turn that on. **Not sent** lists what the service refused. |
+| Last.fm can't be connected | The server needs an API key and its shared secret (Settings → Integrations → API keys). Last.fm makes new keys only for accounts with Last.fm Pro. |
+| Every play arrives twice at Last.fm or ListenBrainz | Your Subsonic app sends them too. Turn off **Include plays from Subsonic apps**, or scrobbling in the app. |
+| Deleting plays is refused | Either there are more plays now than you were shown (look again, then confirm), or Sonara Vault can't make the backup it has to make first. The message says which, and nothing was deleted. See [Protected operations](BACKUPS.md#protected-operations). |
+| "Insights needs a connection" | Without a connection, only pages you opened on this device before show their last numbers. Signing out deletes them. |
+| A server page shows numbers from some time ago | That part couldn't be counted just now, so its last numbers are shown with their time. Storage and library numbers are measured once a day. |
+| Costs don't match the bill | They're estimates from what Sonara saw and the prices in Cloud usage. Enter the provider's current prices, and the bill's amount once it's there. See [STORAGE.md](STORAGE.md#cloud-usage). |
+
 ## Resetting
 
 - Reset a password: `docker compose exec api sonara reset-password <username>`.

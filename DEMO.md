@@ -42,7 +42,7 @@ If something stops it (no administrator yet, acquisition turned off, no writable
 Each guest can use everything that belongs only to them:
 - play and browse the library;
 - create playlists, smart playlists and folders;
-- like songs, rate them and see their history, statistics, Rewind and Time Machine;
+- like songs, rate them and see their history, Rewind, Time Machine and their own listening in [Insights](INSIGHTS.md);
 - use the queue, devices and Sonara Connect;
 - try layouts, themes and templates (layouts and smart playlists);
 - import playlists from music services and files;
@@ -60,7 +60,8 @@ When a guest tries one of these, Sonara answers that it isn't available in the d
 | Addresses | Subscriptions, feeds, YouTube imports and webhooks: anything that would make Sonara contact an address a visitor types |
 | Sharing | Sharing playlists with people, playlists visible to everyone, widgets and public profiles; sharing Time Machine pages, or receiving them |
 | Blends | Starting, joining or being invited to a [Blend](BLEND.md), and downloading a taste document |
-| Account | Passwords, email, two-step sign-in, linked accounts (Spotify, TIDAL, single sign-on) and API keys |
+| Insights | Saving filters, dashboards, reports and files, sharing (links and a public page included), connecting a scrobbling account, starting their taste over, deleting their analytics |
+| Account | Passwords, email, two-step sign-in, linked accounts (Spotify, TIDAL, ListenBrainz, Last.fm, single sign-on) and API keys |
 | Paid services | Paid recognition services (AudD, ACRCloud); recognition modules still work |
 | Shared changes | Fetching lyrics, searching for original recordings, creating compilation tracks |
 | Administration | All of it (guests have no administration permissions) |
@@ -69,4 +70,4 @@ Guests never see other people, and nobody sees guests. Matches a guest confirms 
 
 ## Cleaning up
 
-A guest and everything it created are deleted when the guest signs out, or after `SONARA_DEMO_GUEST_HOURS` (the scheduler checks every ten minutes). When the guest's time is up, its session ends too. When demo mode is turned off, the remaining guests are removed within ten minutes. Public registration is closed while demo mode is on; invitations still work for the people you want to give real accounts.
+A guest and everything it created are deleted when the guest signs out, or after `SONARA_DEMO_GUEST_HOURS` (the scheduler checks every ten minutes). When the guest's time is up, its session ends too. How much data was streamed to guests stays in the server's totals, without saying to whom. When demo mode is turned off, the remaining guests are removed within ten minutes. Public registration is closed while demo mode is on; invitations still work for the people you want to give real accounts.

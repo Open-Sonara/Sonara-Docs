@@ -7,8 +7,8 @@ player's files). The last section covers splitting a downloaded album or mix int
 
 Listening history brought in from other services (Spotify, Apple Music, YouTube Music, Last.fm, ListenBrainz, Plex and
 others) is kept apart from your plays in Sonara: see [Imported listening history](MIGRATION.md#imported-listening-history)
-for what it counts toward and Settings → Privacy → **Imported listening history** for choosing. To look back further
-than Rewind's years, months and weeks, see [Time Machine](TIME-MACHINE.md).
+for what it counts toward and Settings → Privacy → **Imported listening history** for choosing. What you listened to, in
+numbers, is in [Insights](INSIGHTS.md); to look back at a time, see [Time Machine](TIME-MACHINE.md).
 
 - [Streaming quality](#streaming-quality)
 - [Playback quality mode](#playback-quality-mode)
@@ -26,6 +26,7 @@ than Rewind's years, months and weeks, see [Time Machine](TIME-MACHINE.md).
 - [A song's own EQ](#a-songs-own-eq)
 - [Watching a song's video](#watching-a-songs-video)
 - [Splitting a download into tracks](#splitting-a-download-into-tracks)
+- [Your listening in Insights](#your-listening-in-insights)
 - [Rewind and Time Machine](#rewind-and-time-machine)
 
 ## Streaming quality
@@ -369,12 +370,30 @@ playlist. Smart playlists and playlists kept in sync with a source choose their 
 doesn't offer them, and neither does a weekly copy of [Release Radar](WATCH.md#release-radar), which keeps that week
 as it was.
 
+## Your listening in Insights
+
+Since 1.15.0, [Insights](INSIGHTS.md) is where Statistics was: what you played, how and when, your sessions and your
+whole history, your taste and what was new to you, with dashboards, reports and files you make yourself. Old links to
+the Statistics page lead there. Who prefers the old page turns off **Use Insights** (Insights → Settings). Only you see
+your numbers, unless you share some.
+
+- **What counts as a play**: 30 seconds, or half of a shorter track, unless your administrator chose otherwise. See
+  [What is counted](INSIGHTS.md#what-is-counted).
+- **Sending plays to Last.fm or ListenBrainz**: Settings → Integrations → **Scrobbling**. See
+  [Scrobbling](INSIGHTS.md#scrobbling).
+- **Deleting plays**: one in Insights' history, or a choice of days, music and devices in Settings → Privacy. See
+  [Deleting plays](INSIGHTS.md#deleting-plays).
+
 ## Rewind and Time Machine
 
-Rewind covers a year, a month or a week. [Sonara Time Machine](TIME-MACHINE.md) makes the same report for any
-period of up to ten years (a season, a decade, years ago, a listening era, a life chapter or a range of dates), and
-Rewind's pages link to it with **Rewind any period in Time Machine**. See
-[Historical Rewind](TIME-MACHINE.md#historical-rewind).
+Rewind covers a year, a quarter, a month, a week, all time, or dates you choose. Under **About** it can also be about
+**One artist** or **One genre** instead of all your listening (since 1.15.0); such a Rewind has no playlists and no
+quiz. It counts as Insights does. A Rewind saved before 1.15.0 keeps its numbers and says so, with a button to **Count it
+again**. When you delete listening that a saved Rewind was counted from, it's made again without it.
+
+[Sonara Time Machine](TIME-MACHINE.md) makes the same report for seasons, decades, years ago, listening eras and life
+chapters too, and says how much of the period Sonara knows. Rewind's pages link to it with **Rewind any period in Time
+Machine**. See [Historical Rewind](TIME-MACHINE.md#historical-rewind).
 
 While Time Machine is on for you, Rewind's own reports also have a **Milestones** card: the milestones of your
 listening history inside the period (your first known play, your 100th or 1,000th play, your busiest day, your longest
@@ -390,6 +409,6 @@ playlist**. Each person plays a Blend on their own player; there is no listening
 
 A play counts for a Blend's statistics and Blend Rewind only when it was started from the Blend or from the copy it
 keeps in your playlists, and only while you share your listening history and statistics with that Blend. Your own
-Rewind and Time Machine count every play as usual. Plays from a [private listening session](BLEND.md#who-sees-what)
-are left out of Blends unless you allow them, and a challenge's clips pause your music, give it back afterwards and
-never count as a play.
+Insights, Rewind and Time Machine count every play as usual. Plays from a
+[private listening session](BLEND.md#who-sees-what) are left out of Blends unless you allow them, and a challenge's
+clips pause your music, give it back afterwards and never count as a play.

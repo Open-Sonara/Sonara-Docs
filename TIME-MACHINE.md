@@ -75,8 +75,9 @@ This Day, Timeline, Sessions), **Listen again** (Soundtracks, Forgotten favorite
 Missing recordings), **Back then** (Historical playlists, Historical library, Historical Rewind), **Your story**
 (Listening eras, Taste evolution, Life chapters, Memories) and **More** (Shared with me, Settings).
 
-The first time you open it, Sonara starts counting your listening history in the background. Pages work at once; the
-numbers that need the count say so until it's done.
+Sonara counts everyone's listening history in the background, because Statistics, Rewind and [Insights](INSIGHTS.md)
+read the same counts. Until yours is counted, pages work from the plays themselves; the numbers that need the count say
+so.
 
 ### Your settings
 
@@ -90,9 +91,9 @@ Time Machine → **Settings**. Times are in your time zone (your preferences; UT
 | **Daily memories at** | 9:00 | The hour the daily run starts (0 to 23). |
 | **Quiet hours** (From, Until) | Off, 22:00 to 08:00 | Notifications due inside them wait until they end. Past midnight is fine; the same time for both means no quiet hours. |
 | **Nearby days** | 3 | On This Day also shows plays this many days either side of the date, apart from the date itself (0 to 7). |
-| **A new session starts after** | 30 minutes | The gap that ends a listening session (5 to 240 minutes). |
+| **A new session starts after** | 30 minutes | The gap that ends a listening session (5 to 240 minutes). Insights uses the same setting. After a change, your sessions are worked out again in the background. |
 | **Seasons follow** | The northern hemisphere | Which months are summer. |
-| **Weeks start on** | Monday | Calendars only; weeks in periods are always ISO weeks (Monday to Sunday). |
+| **Weeks start on** | Monday | Calendars here, and the weeks of Insights, which uses the same setting. Weeks in Time Machine's periods are always ISO weeks (Monday to Sunday). |
 | **Listening eras are found in** | Quarters | The windows era analysis compares: quarters, half-years or years. |
 | **Which file plays** | The same recording, any file | See [Playing recordings from back then](#playing-recordings-from-back-then). |
 | **Recordings that can't be played now** | Show them in place, not playable | Or **Leave them out of lists**. |
@@ -104,7 +105,8 @@ Time Machine → **Settings**. Times are in your time zone (your preferences; UT
 soundtracks, long Rewinds) with its progress and why something waits. **Stop** cancels a job, at once when it hasn't
 started, otherwise at its next checkpoint. **Count again** (also on the Overview) counts your whole history again; pages
 stay correct meanwhile. You rarely need it: Sonara counts again by itself, within the hour, after an import, a deleted
-history, a change of time zone and at the end of each month.
+history, a change of time zone and at the end of each month. After an update that changes how something is counted, such
+as 1.15.0, everyone's history is counted again once.
 
 ### For administrators
 
@@ -112,8 +114,9 @@ Settings → **Time Machine** (or Time Machine → Settings → **This server**)
 listed in [CONFIGURATION.md](CONFIGURATION.md#sonara-time-machine-timemachine).
 
 - **Time Machine on this server** (on by default). Off hides Time Machine for everyone and stops its background work
-  (its jobs end as cancelled instead of running). Its pages say "Time Machine is turned off on this server", and
-  nobody's data is deleted. People can still change their Time Machine settings, delete their Time Machine data, and
+  (its jobs end as cancelled instead of running). Only counting listening histories goes on, because Statistics, Rewind
+  and Insights need it. Time Machine's pages say "Time Machine is turned off on this server", and nobody's data is
+  deleted. People can still change their Time Machine settings, delete their Time Machine data, and
   see and stop their shares.
 - **Sharing** (on by default): whether people may share Time Machine copies with people or roles on this server. There
   are never public links. See [Sharing](#sharing).
@@ -122,11 +125,14 @@ listed in [CONFIGURATION.md](CONFIGURATION.md#sonara-time-machine-timemachine).
 
 Time Machine's jobs run on the worker's `timemachine` queue (a worker consumes every queue unless you limit it). An
 hourly schedule, `timemachine.tick`, counts histories that changed, queues each person's daily run and delivers
-notifications held during quiet hours. Time Machine adds no environment variables.
+notifications held during quiet hours. While Time Machine is off, it only counts. Time Machine adds no environment
+variables.
 
 ## Where the history comes from
 
-Time Machine reads your listening events in your time zone.
+Time Machine reads your listening events in your time zone. For the same days and the same sources its numbers are those
+of Statistics, Rewind and Insights, which say in [What is counted](INSIGHTS.md#what-is-counted) what a play, a skip and
+listening time are.
 
 - **Plays in Sonara**, from the web player, Sonara Desktop, Subsonic apps and anything else that reports plays.
 - **Imported listening history** from other services
@@ -168,6 +174,11 @@ periods.
 reads those. The current month and the one before it, months whose history changed and wait to be counted again, and
 everything before the first count are read from the plays themselves. The answers are the same either way; reading the
 plays is only slower, which is why soundtracks of long recent stretches may build in the background.
+
+**Summarized months.** An administrator can have single plays older than a limit summarized for good (see [How long
+things are kept](INSIGHTS.md#how-long-things-are-kept)). Totals, rankings and first known listens of that time stay what
+they were. What needs the single plays doesn't work for it any more: opening a session, the order in which you played,
+and what you played at a certain hour.
 
 **Recordings.** A play counts for its recording. A recording that was never matched to your library is still counted
 (by title and artist) but never credited to a library artist or album. Recordings your library restrictions hide are
@@ -260,6 +271,9 @@ snapshots, plus every snapshot saved as a playlist.
 | **Representative** | A varied sample of what you played, weighted by plays |
 | **In the order played** | Your plays replayed in the order they happened (repeats kept, unless you turn them off) |
 | **Deep cuts** | Less played recordings of artists you played a lot then |
+| **Most played artists** | What you played most by the 20 artists you played most then, the artists taking turns |
+| **Forgotten albums** | What you played of albums you played a lot then and nothing of for a long time, album by album in the albums' order. An album needs three different recordings you played; the thresholds are those of your [forgotten favorites](#forgotten-favorites), for the album as a whole |
+| **Genres you used to play** | What you played of genres that were at least 5 % of your plays then (and 20 plays), and less than a quarter of that share in the last 12 months |
 | **Artist journey** | One artist's place in your history (see [Artists](#artists-and-their-journeys)) |
 | **Custom** | Every recording you played in the periods, sorted by plays, listening time, first or last play, or at random |
 | **On This Day** | What you played on one date over the years, oldest year first, then the nearby days |
@@ -310,9 +324,11 @@ deletes its snapshots; playlists made from it stay.
 
 ## Sessions
 
-No service keeps listening sessions, so Time Machine rebuilds them from your plays. Plays from the same source (and the
-same device, where an import recorded one) belong to one session while each starts at most **A new session starts
-after** minutes after the previous one ended. You can try another gap on the page without changing your setting.
+No service keeps listening sessions, so Time Machine rebuilds them from your plays. Plays from the same source and, where
+it's known, the same device belong to one session while each starts at most **A new session starts after** minutes after
+the previous one ended. Plays in the web player name their device since 1.15.0. You can try another gap on the page
+without changing your setting. Insights has the [same sessions](INSIGHTS.md#sessions), with their numbers and a
+comparison of up to four.
 
 - A play ends at its recorded end, else at its start plus the time played. A play without a known length ends where it
   starts and makes the session approximate, and so do times known only to the minute.
@@ -359,8 +375,9 @@ it earlier.
 
 **Milestones** are moments of your history Sonara stores: your first known play; your 100th, 1,000th, 10,000th and
 100,000th play; your oldest favorite with a known date; the first playlist you made; the first known listen of each
-artist and each top-level genre; your busiest day; your longest session. When an import moves a milestone earlier, it
-keeps its identity and only its date changes. Milestones whose subject you left out or can't access aren't shown.
+artist and each top-level genre; your busiest day (by listening time); your longest session. When an import moves a
+milestone earlier, it keeps its identity and only its date changes. Milestones whose subject you left out or can't access
+aren't shown. Insights' [achievements](INSIGHTS.md#achievements) are another list, with rules of their own.
 
 Milestones appear on the timeline (first listens of artists and genres grouped per day), in [Historical
 Rewind](#historical-rewind) and Rewind's own reports as a **Milestones** card, and as
@@ -368,8 +385,8 @@ Rewind](#historical-rewind) and Rewind's own reports as a **Milestones** card, a
 
 ## Artists and their journeys
 
-**Artists** lists your most played artists in a period (or in all your history), credited like Statistics (a duet
-counts for both performers). Plays of recordings not in your library are counted apart, never under a name.
+**Artists** lists your most played artists in a period (or in all your history), credited like in Insights and Statistics
+(a duet counts for both performers). Plays of recordings not in your library are counted apart, never under a name.
 
 An artist's **journey** shows your history with them: plays and listening time, your first and last known listen, a
 month-by-month timeline, top recordings and albums, your busiest three months with them, more or less each year,
@@ -477,6 +494,10 @@ report. Periods longer than 400 days or with more than 100,000 plays are built i
 - **Generate again** on a saved report builds the same period from your history now and compares the two; you can
   save the new one as a new report, and it replaces the old one only after you confirm. Reports of relative periods
   (years ago, an era, a chapter, a random month) are made again for the same dates.
+- A report saved before 1.15.0 says that it was counted before: some things are counted differently since (see [When
+  numbers differ](INSIGHTS.md#when-numbers-differ-from-earlier-versions)). Generate it again to see the difference.
+- When you delete listening a saved report was counted from, it's deleted if nothing of its period is left. Otherwise it
+  keeps its name and is counted again from what is left when you open it.
 - A year, month or week report has **Compare with Rewind's own report**.
 - The **Milestones** card lists your milestones in the period (first listens of artists and genres are counted rather
   than listed), while Time Machine is on and milestones were computed.
@@ -699,8 +720,8 @@ Years Ago and others), are in [Sonara Flow](FLOW.md#time-machine). They work in 
 
 An exclusion keeps something out of every Time Machine page: a recording, a track, an album, an artist or a range of
 dates. Its plays leave the numbers, lists, soundtracks and comparisons until you bring it back. Your listening history
-itself isn't changed, and Statistics and Rewind still count it. [Blends](BLEND.md#where-taste-comes-from) you're in
-leave it out of your taste too.
+itself isn't changed, and Statistics, Rewind and Insights still count it.
+[Blends](BLEND.md#where-taste-comes-from) you're in leave it out of your taste too.
 
 - **Leave out of Time Machine** on a forgotten favorite excludes that recording.
 - **Ignore** on a missing recording takes it off the missing list only.
@@ -728,21 +749,23 @@ Settings → Privacy → **Time Machine data** → **Delete Time Machine data** 
 - soundtracks and their snapshots;
 - milestones, forgotten favorites and the missing-recordings list;
 - comparisons, the shares you made, exclusions and approved versions;
-- Time Machine's counts of your history, its notification records and its finished jobs (other jobs are stopped).
+- Time Machine's notification records and its finished jobs (other jobs are stopped).
 
-Your listening history, your Time Machine settings and playlists saved from soundtracks stay. It can't be undone, and
-it works while Time Machine is off. The next time you open Time Machine, it counts your history from the start.
+Your listening history, the counts of it, your Time Machine settings and playlists saved from soundtracks stay. (The
+counts are also what Statistics, Rewind and Insights read. Before 1.15.0 they were deleted here too.) It can't be undone,
+and it works while Time Machine is off.
 
 **Backups.** [Sonara Vault's](BACKUPS.md) recovery points made before the deletion still hold the data until they
 expire (Vault's privacy page shows what they still hold). The deletion is recorded, so restoring an older point deletes
 what it brings back from before the deletion again. See
 [Deletion records](BACKUPS.md#deletion-records-and-your-data-in-backups).
 
-**Deleting your listening history** (Settings → Privacy) also deletes what Time Machine made from it: milestones (all,
-or those from the date you chose), forgotten favorites (dismissed ones stay dismissed), comparisons, era analyses and
-proposed eras (eras you made, kept or edited stay; deleting all history clears their numbers), the missing-recordings
-list and the counts. Memories and chapters stay; a reference to a session that's gone reads "No longer in your
-history". Deleting your account deletes everything, image files included.
+**Deleting listening history**, all of it, a stretch of time or [plays you choose](INSIGHTS.md#deleting-plays) (Settings
+→ Privacy), also deletes what Time Machine made from it: milestones (all, or those since the first play that goes),
+forgotten favorites (dismissed ones stay dismissed), comparisons, era analyses and proposed eras (eras you made, kept or
+edited stay; deleting all history clears their numbers), the missing-recordings list, the counts, and what you shared
+from Time Machine since then, except memories. What can be worked out again is. Memories and chapters stay; a reference
+to a session that's gone reads "No longer in your history". Deleting your account deletes everything, image files included.
 
 ## Time Machine and Blends
 
@@ -778,16 +801,17 @@ The routes are in [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/
 
 - **Plays known only to the month or year.** No source provides them; plays are known to the second, the minute or
   the day.
-- **Rating history.** Only today's rating is known ("Your rating today"), so ratings are never shown as they were.
+- **Rating history.** Time Machine knows only today's rating ("Your rating today"), so ratings are never shown as they
+  were. Sonara keeps when a rating changed since 1.15.0; a track's page in Insights shows it.
 - **Dates for undated imports.** Favorites without a date and play-count totals without dates never appear on a date.
 - **Playlist versions and recovery points before 1.12.0.** Vault starts there.
 - **Favorites, ratings and recording versions inside recovery points.** The point's catalog doesn't hold them.
 - **"Compatible mastering" as a way to play another file.** Sonara keeps no mastering identity.
-- **Sessions as a source saw them.** No source keeps session ids, and plays in Sonara don't record the device, so
-  sessions are rebuilt from gaps.
+- **Sessions as a source saw them.** No source keeps session ids, so sessions are rebuilt from the gaps between plays.
 - **Dated outside discoveries for eras** beyond Discover's candidates with a release date: Last.fm decade tags have no
   dates, and no configured source offers historical charts.
 - **Public share links and widgets.** Shares are for people on this server; image cards are drawn on your device.
+  [Links of Insights](INSIGHTS.md#links-your-public-page-and-other-websites) show statistics, not Time Machine's pages.
 - **Sharing life chapters or images.**
 - **Time Machine data in Migration's server bundles.** Your personal export holds it.
 - **Apple Music's day-by-day play history from imports made before 1.13.0.** Those imports kept it as totals.

@@ -97,6 +97,10 @@ decision, oldest first. **Compare** (`/quality/compare`) opens versions side by 
 
 Pages update live while you have them open, through the `quality` real-time channel.
 
+[Insights → Quality](INSIGHTS.md#quality) has the numbers as charts: files by format, codec, bitrate, sample rate, bit
+depth, channels and size, tracks against your profiles, and what the analysis found. The button **Insights** at the top
+of the center opens it. It changes nothing; what you can do about a file is here.
+
 ## A recording's Quality section
 
 A track page has a **Quality** section for people with `quality.use`, with **Compare assets** at the top and these
@@ -689,6 +693,9 @@ are never deleted here.
 Removing variants shows a preview first and needs `quality.manage` and `storage.manage`; each variant is checked again
 before it's removed (one that streams again is kept), and Sonara makes a variant again when it's needed.
 
+People with `storage.manage` see the same findings in [Insights → Storage](INSIGHTS.md#storage), beside what takes the
+space, how it grew, and when a location will be full if it goes on like that.
+
 ## The overview
 
 The overview counts: **Recordings analyzed**, **Awaiting analysis**, **Preferred quality**, **Acceptable quality**,
@@ -699,6 +706,9 @@ progress.
 
 Filter by library folder, artist, album, collection, format, quality tier and storage location (storage locations for
 people who manage Quality or Storage).
+
+For the numbers over more of the library's properties, see [Insights → Quality](INSIGHTS.md#quality); for missing tags,
+covers and files, [Insights → Library](INSIGHTS.md#library).
 
 ## Upgrade history and exports
 
@@ -838,7 +848,8 @@ To set Quality up:
   device reports.
 - Waveforms, channel comparison charts and exporting analysis results. Spectrograms and the measurements above are
   there.
-- A page for quality reports: use the API or a workflow.
+- A page for quality reports in the center: make one under [Insights → Reports](INSIGHTS.md#reports), or use the API or a
+  workflow.
 - Track lists judge whether a recording can play by its preferred file only, so a recording that would play another
   version can look unavailable there.
 - DSD files converted for streaming are still labelled lossless in what the server reports about a stream.
