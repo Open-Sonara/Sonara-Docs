@@ -59,7 +59,7 @@ A policy chooses what goes into its points:
 
 | Category | What it holds |
 |----------|---------------|
-| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, Time Machine (memories, life chapters, eras, soundtracks, shares), Blends (without their jobs and taste profiles), accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
+| Database | Everything in PostgreSQL in one consistent snapshot: the catalog, playlists and folders, favorites and ratings, listening history, Rewind, Time Machine (memories, life chapters, eras, soundtracks, shares), Blends (without their jobs and taste profiles), [Sonara Insights](INSIGHTS.md) (dashboards, reports and their results, achievements, cards, measurements of the library and the server), accounts and preferences, collections, Quality, Watch, Migration, Flow workflows, storage and module configuration, lyrics, relationships and settings. Sonara keeps running while it's read. |
 | Configuration | Settings, profiles, storage rules and locations, module configurations, workflows, themes and Vault policies, as a file that can be read without the database. Credentials and secrets are left out. Always comes with the database. |
 | Secret key | The instance secret that decrypts stored credentials (storage access keys, webhooks, integrations, two-factor secrets). Off unless a policy includes it. |
 | Artwork | Original cover and artist images. Thumbnails are made again. |
@@ -70,8 +70,9 @@ A policy chooses what goes into its points:
 | Extensions | Installed module and theme files. |
 
 **Never backed up**, because Sonara makes them again: transcodes, thumbnails, the storage cache, staging folders,
-spectrograms, the video cache, generated variants, exports, migration temporary files, downloads in progress and
-Redis (presence, rate limits and the job queue). Sign-in sessions are left out of the database on purpose: after a
+spectrograms, the video cache, generated variants, exports (files made from Insights too), what modules last answered
+for Insights, migration temporary files, downloads in progress and Redis (presence, rate limits and the job queue). Plays
+waiting to be sent to ListenBrainz or Last.fm are left out too: they have been sent since, and would be sent twice. Sign-in sessions are left out of the database on purpose: after a
 restore everyone signs in again.
 
 **The secret key** is left out when:
@@ -83,6 +84,10 @@ restore everyone signs in again.
 
 A point's page says which categories it holds and why something is missing (for example "the secret key comes from
 the environment, so it isn't backed up").
+
+**Keep these yourself:** font files you put in `<data dir>/fonts` for [pictures and PDF
+files](CONFIGURATION.md#fonts-for-pictures-and-pdf-files) aren't in any category. Put them back by hand on a new server;
+without them, names in those scripts show as boxes in pictures and PDF files.
 
 **Kinds of recovery points:**
 
@@ -436,7 +441,8 @@ A schedule is one of:
 
 - **Manual**: only when someone runs it.
 - **Every … minutes** (15 minutes to 7 days), **hourly** (*Minute past the hour*), **daily** (*Time*), **weekly**
-  (days and time), **monthly** (*Day of the month* and time), or a **cron expression**.
+  (days and time), **monthly** (*Day of the month* and time), **every quarter** (the month of the quarter, the day and
+  the time), **every year** (the month, the day and the time), or a **cron expression**.
 
 Runs follow the policy's **time zone** (Vault's time zone unless you choose one), daylight saving time included.
 
@@ -693,6 +699,11 @@ the one they joined. **Undo** takes out the playlists that were added and puts t
 is shown only to whoever started it. After any restore, also of the whole server, no Blend guest comes back: their part
 ends the way it ends when they leave, and guest links and open Blend invitations end too.
 
+**Dashboards and reports** of [Sonara Insights](INSIGHTS.md) are listed for their owners, and can come back one by one or
+as a copy. Like a workflow, a report that ran by itself comes back turned off until its owner turns it on, and the people
+who got it don't come back with it. A dashboard or report that still exists can get its
+content back ("Use the backup's version"): who gets it, and whether it's your default dashboard, stay as they are now.
+
 Time Machine's [Historical library](TIME-MACHINE.md#historical-library) shows the same points to people with
 `vault.use`, limited to the tracks, albums, artists and their own playlists a point held. It opens a point only when
 asked (the same index job, with Vault's transfer budgets and windows), can make a new playlist from what the point
@@ -703,7 +714,8 @@ held, and restores nothing: restoring is done here.
 From the Explorer, select things and choose **Restore**. You can restore up to 500 items at once:
 
 - recordings (with their files and the artist and album rows they need), albums, playlists (optionally with their
-  missing recordings), playlist folders, collections, quality profiles, collection profiles, workflows;
+  missing recordings), playlist folders, collections, quality profiles, collection profiles, workflows, your
+  dashboards and reports of Insights;
 - audio files (their bytes), into their own library or another writable one;
 - settings groups, from the point's configuration.
 
@@ -729,7 +741,7 @@ Things to know:
 
 - **Undo.** Before anything is overwritten, Sonara keeps a safety snapshot. **Undo** on the restore puts back what it
   overwrote; what it added stays.
-- **Workflows come back turned off**, waiting for review.
+- **Workflows and scheduled reports come back turned off**, waiting for review.
 - **Deletions stay deleted.** What was permanently deleted after the point is deleted again after the restore.
 - **Files** are written under a temporary name, checked against their SHA-256 and moved into place without
   overwriting anything (a numbered name when the path is taken). Read-only and disabled libraries are never written.
@@ -764,6 +776,9 @@ Deleting is reversible until an entry expires or someone deletes it permanently.
 - **Blends** their owner (or an administrator) deletes, into the owner's bin. Their guests end first, the way they end
   when they leave. From the bin everything comes back except jobs, links and guests: a cover the Blend drew is drawn
   again, playlists people kept stay ordinary ones, and linked collections are shared with who is in the Blend now.
+- **Dashboards and reports** of Insights. The results of a report go when it's deleted, except the ones its owner kept:
+  those are its results again when it comes back. A report that ran by itself comes back turned off, with the people who
+  got it and still have an account. Shares of Insights, links, cards, saved filters and files don't go to the bin.
 
 Demo guests' and modules' deletes don't go to the bin.
 
@@ -771,7 +786,7 @@ Demo guests' and modules' deletes don't go to the bin.
 with `vault.manage`.
 
 **Restoring** brings an entry back with its old ids (recordings with their files; a file whose path was taken comes back
-under a numbered name), or, for playlists, folders, collections, profiles and workflows, **as a copy** named
+under a numbered name), or, for playlists, folders, collections, profiles, workflows, dashboards and reports, **as a copy** named
 "… (restored)". Workflows come back turned off.
 
 **Expiry.** Entries are kept for 30 days (the Vault setting `recycle_bin_days`). The owner (administrators for library
@@ -791,8 +806,9 @@ on.
 Some deletions must survive a restore. Sonara records them:
 
 - a deleted account (with that person's bin entries);
-- deleted listening history, Watch data and Time Machine data;
-- leaving or being removed from a [Blend](BLEND.md#leaving-removing-and-accounts), and sharing less with one.
+- deleted listening history (all of it, or the plays someone chose), Watch data and Time Machine data;
+- what Insights kept about someone, when they choose **Delete all my analytics**;
+- leaving or being removed from a [Blend](BLEND.md#leaving-removing-and-accounts), and sharing less with one;
 - permanent deletions from the recycle bin.
 
 Each record is added to `<config dir>/vault/deletions.jsonl` (`/data/config/vault/deletions.jsonl`) and copied to every
@@ -801,13 +817,18 @@ records are applied again**, so the account, the history and purged things stay 
 administrator).
 
 **Your data in backups** (on the recycle bin page, and in the dialogs for deleting your history, your account, Watch
-data or Time Machine data) shows which recovery points made before a deletion still hold the deleted data, and until
+data, Time Machine data or what Insights keeps) shows which recovery points made before a deletion still hold the deleted data, and until
 when: retention, pinned points and provider locks decide that, and nothing can shorten a provider lock. A restore
 never brings the deleted data back: the deletion is applied again.
 
 For [Time Machine data](TIME-MACHINE.md#deleting-time-machine-data), applying it again deletes the memories, life
 chapters, images, eras, soundtracks, shares, exclusions and the rest that the restored point brings back from before
 the deletion. Time Machine's counts of the restored listening history stay, since they match it.
+
+For plays someone chose and deleted, the record holds only ids, moments and checksums, never titles, so the same plays
+are found and deleted again. For **Delete all my analytics**, applying it again deletes the finished reports, shares,
+links, cards, achievements and the rest that the restored point brings back from before the deletion, and the dashboards
+and reports too when they were chosen.
 
 For Blends, applying the records again makes people who left or were removed former participants, without votes,
 exclusions and notes, and people who changed what they share since share nothing and are anonymous until they confirm
@@ -1000,8 +1021,12 @@ copied to a folder.
    - `--media all` also replaces files that differ from the backup (the old ones are kept as `.before-restore`);
      `--media none` restores the database only.
    - Then it applies the deletions made after the point again, signs everyone out and revokes unused invitations, and
-     revokes API keys, Subsonic app passwords and API keys, widget tokens, calendar feeds and Flow webhook tokens
-     unless you add `--keep-credentials`. Finally it registers the repository's points.
+     revokes API keys, Subsonic app passwords and API keys, widget tokens (cards on other websites too), calendar feeds
+     and Flow webhook tokens unless you add `--keep-credentials`. Finally it registers the repository's points.
+   - What people showed others of their statistics is closed, because they may have taken it back since: every link to
+     statistics, every share of Insights and every public page ends, also with `--keep-credentials`. Their owners can
+     share again. Reports that go to other people, and those whose owner may no longer make them, are turned off until
+     the owner turns them on.
    - **If it stops** (no free space, a lost connection, Ctrl-C): fix the cause and run the same command again. It
      continues from its checkpoint (in `<SONARA_BACKUP_DIR>/vault/work/cli-restore-<point>`, or `--work-dir`) and
      never restores the database twice.
@@ -1037,6 +1062,9 @@ looked at it:
   backup runs on a schedule;
 - Flow starts no runs, and downloads don't start;
 - Blends make no playlists (a restored Blend's playlist is out of date until then);
+- Insights counts nothing, and no report runs by itself;
+- no plays are sent to ListenBrainz or Last.fm. Afterwards each account's sign-in is checked first, and plays from
+  before the restore are never sent;
 - webhook and module deliveries wait, and notifications are kept but not sent outward;
 - retention removes nothing.
 
@@ -1078,8 +1106,9 @@ time as failed. Only when all of that worked does it swap the two in one short t
 anything fails, the current database is left as it was. Then it puts the secret key and artwork back when the file
 has them (the old key is kept as `secret.key.before-restore`) and migrates to the current version. It works with
 PostgreSQL's default settings: there's no need to raise `max_locks_per_transaction`. Sessions aren't
-restored: everyone signs in again. Unlike `sonara vault restore`, it doesn't apply deletion records again and doesn't
-start recovery mode.
+restored: everyone signs in again. Links to statistics, shares of Insights and public pages end here too. Unlike
+`sonara vault restore`, it doesn't apply deletion records again, leaves scheduled reports on and doesn't start recovery
+mode.
 
 The database user must own the database, which is the case with the provided Compose file. Library folders are
 restored as records only: mount your music at the same container paths as before, or move them with
@@ -1137,6 +1166,7 @@ The server settings for Vault are listed in [CONFIGURATION.md](CONFIGURATION.md#
 - Encrypting existing objects again after a key rotation.
 - Shares, offline media and module storage in the command-line recovery: copy such a repository to a folder first.
 - Managing Cloudflare R2 bucket locks (detected only; they aren't available through the S3 API).
+- Fonts in `<data dir>/fonts` and files you made from Insights.
 - restic and kopia repositories as destinations.
 - Recording which template a policy or workflow was made from.
 - Deleting a recovery point by hand (except earlier 1.11 backups).

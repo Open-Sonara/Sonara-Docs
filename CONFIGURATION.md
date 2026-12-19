@@ -25,7 +25,7 @@ Sonara has two kinds of configuration:
 
 ### Server (`SONARA_*`, read by api / worker / scheduler)
 
-**API keys for other services** (Last.fm, AcoustID, AudD, ACRCloud, Jamendo, TIDAL, SoundCloud, the MusicBrainz contact and the single sign-on client secret) are entered on the website: **Settings → Integrations → API keys** (administrators; also on the Recognition, Single sign-on and TIDAL settings). Secrets are stored encrypted with Sonara's secret key and never shown again. The variables for them, marked *website* below, still work and win over the page, which then shows the key as set by the server's environment. `docker-compose.yml` doesn't pass them to the containers, so with Compose, use the page.
+**API keys for other services** (Last.fm, with its shared secret for scrobbling, AcoustID, AudD, ACRCloud, Jamendo, TIDAL, SoundCloud, the MusicBrainz contact and the single sign-on client secret) are entered on the website: **Settings → Integrations → API keys** (administrators; also on the Recognition, Single sign-on and TIDAL settings). Secrets are stored encrypted with Sonara's secret key and never shown again. The variables for them, marked *website* below, still work and win over the page, which then shows the key as set by the server's environment. `docker-compose.yml` doesn't pass them to the containers, so with Compose, use the page.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
@@ -35,7 +35,7 @@ Sonara has two kinds of configuration:
 | `SONARA_REDIS_URL` | `redis://redis:6379/0` | Redis/Valkey URL. |
 | `SONARA_AUTO_MIGRATE` | `true` | The api applies migrations at startup. When `false`, run `sonara migrate` yourself. |
 | `SONARA_LIBRARY_BASES` | `/data/music` | Comma-separated container paths library roots may live under. The directory browser cannot leave them. |
-| `SONARA_DATA_DIR` | `/data` | Base for config, artwork, cache and backups. Time Machine's memory and chapter images are kept in `<SONARA_DATA_DIR>/timemachine/images` (backed up by Sonara Vault with the kept originals). |
+| `SONARA_DATA_DIR` | `/data` | Base for config, artwork, cache and backups. Time Machine's memory and chapter images are kept in `<SONARA_DATA_DIR>/timemachine/images` (backed up by Sonara Vault with the kept originals). Fonts for the pictures and PDF files Sonara draws go into `<SONARA_DATA_DIR>/fonts` (not backed up): see [Fonts for pictures and PDF files](#fonts-for-pictures-and-pdf-files). |
 | `SONARA_CONFIG_DIR` / `SONARA_ARTWORK_DIR` / `SONARA_CACHE_DIR` / `SONARA_BACKUP_DIR` | under `SONARA_DATA_DIR` | Override individual locations (e.g. cache on fast disk). The backup folder holds Sonara Vault's built-in destination (`<SONARA_BACKUP_DIR>/vault/repo`) and its work folder; the config folder holds the deletion records (`vault/deletions.jsonl`). See [BACKUPS.md](BACKUPS.md). |
 | `SONARA_VAULT_PREUPGRADE_BACKUP` | `on` | Before Sonara applies database migrations (an update), it writes a recovery point of the database and configuration to the backup folder, kept 30 days (`vault.operation_points_days`). If that backup fails, Sonara doesn't start and says why. `off` updates without it and logs a warning (not advised). See [BACKUPS.md](BACKUPS.md#the-pre-upgrade-backup). |
 | `SONARA_DOWNLOADS_DIR` / `SONARA_INBOX_DIR` / `SONARA_QUARANTINE_DIR` / `SONARA_VIDEOS_DIR` | under `SONARA_DATA_DIR` (`/data/downloads`, `/data/inbox`, `/data/quarantine`, `/data/videos`) | Acquisition staging, the main Sonara Inbox folder, files waiting for review, and music videos. A location outside `/data` must be mounted into the api, worker and scheduler containers too. Extra watched folders are added in Settings → Inbox and must be inside `SONARA_LIBRARY_BASES`, the data folder or the downloads folder. |
@@ -50,7 +50,8 @@ Sonara has two kinds of configuration:
 | `SONARA_TIDAL_CLIENT_ID` / `SONARA_TIDAL_CLIENT_SECRET` | — | *Website.* Your own TIDAL app ([developer.tidal.com](https://developer.tidal.com)). Enables the TIDAL integration: catalog search and importing tracks, albums, artists' top tracks and public playlists. Metadata only: TIDAL's audio is never streamed or downloaded. |
 | `SONARA_TIDAL_COUNTRY` | — (US) | *Website.* The TIDAL catalog's country (two letters). |
 | `SONARA_SOUNDCLOUD_CLIENT_ID` / `SONARA_SOUNDCLOUD_CLIENT_SECRET` | — | *Website.* Your own SoundCloud app ([developers.soundcloud.com](https://developers.soundcloud.com); SoundCloud issues apps to Artist Pro subscribers). Enables search, importing playlists and artists' tracks, and downloads of tracks their artists made downloadable. Without it, single track links are still described. |
-| `SONARA_LASTFM_API_KEY` | — | *Website.* Your own Last.fm API key ([create one](https://www.last.fm/api/account/create)). With `lastfm` in the library enrichment providers, Last.fm tags fill in genres and suggest moods. In Discover it also powers Similar to Your Favorite Songs, Rediscover Your Favorite Era, sections in the languages people choose, and mood signals. Kept out of the settings API on purpose. |
+| `SONARA_LASTFM_API_KEY` | — | *Website.* Your own Last.fm API key ([create one](https://www.last.fm/api/account/create)). With `lastfm` in the library enrichment providers, Last.fm tags fill in genres and suggest moods. In Discover it also powers Similar to Your Favorite Songs, Rediscover Your Favorite Era, sections in the languages people choose, and mood signals. With the shared secret below, people can also connect their Last.fm accounts for [scrobbling](#scrobbling-scrobbling). Since 1 December 2026 Last.fm makes new keys only for accounts with Last.fm Pro, and a key whose owner doesn't have it may still send plays (and connect accounts for that), but is refused the rest, tags and similar songs included. Kept out of the settings API on purpose. |
+| `SONARA_LASTFM_API_SECRET` | — | *Website.* The shared secret of the same Last.fm API account, shown beside its API key. Only scrobbling to Last.fm uses it; without it nobody can connect a Last.fm account. Since 1.15.0. |
 | `SONARA_STORAGE_LOCAL_BASES` | — | Extra container folders (comma-separated) where local storage locations may live, for mounted SMB/CIFS or NFS shares used for backups, archives and copies. Music libraries stay under `SONARA_LIBRARY_BASES`. See [STORAGE.md](STORAGE.md). |
 | `SONARA_STORAGE_SECRET_PATHS` | — | Extra folders (comma-separated) that storage credentials may be read from as secret files, besides `/run/secrets` and Sonara's config folder. |
 | `SONARA_STORAGE_ALLOW_LOOPBACK` | `false` | Development and tests only: lets storage providers use loopback addresses (`127.0.0.1`). Never set it on a real server. |
@@ -105,6 +106,8 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `vault` | Sonara Vault: the time zone of its schedules, Vault jobs at once, where protected operations keep their files and points and how long, the protection for risky operations, recycle bin and revision retention, and the default Vault notifications. Policies, destinations and keys aren't settings: they're in the Vault center. Editable with `vault.manage` (in Vault → Settings). See [below](#sonara-vault-vault). |
 | `timemachine` | Sonara Time Machine: on for everyone, one Time Machine job at a time, and sharing with people on this server allowed. Each person's own Time Machine settings aren't server settings: they're in Time Machine → Settings. Editable with `system.manage` (in Settings → Time Machine). See [below](#sonara-time-machine-timemachine). |
 | `blend` | Sonara Blend: on, invitation links allowed, guests off, music from outside the library and comparing how music sounds on; limits on people, tracks, Blends per person, refreshes, jobs, past playlists, invitations and guests; routine notifications at once. Each person's Blend preferences aren't server settings: they're in Blends → Settings. Editable with `system.manage` (in Settings → Blend). See [below](#sonara-blend-blend). |
+| `insights` | Sonara Insights: on; a play counts from 30 seconds or half the track and is complete from 90 %; limits for questions, dashboards, reports and files; links and public pages off; what is measured; and how long data is kept (listening for good). Each person's Insights preferences aren't server settings: they're on the same page, under **Your preferences**. Editable with `system.manage` (in Settings → Insights). See [below](#sonara-insights-insights). |
+| `scrobbling` | Sending people's plays to their own ListenBrainz and Last.fm accounts: allowed for both services and for people's own servers on the internet, not on private networks. Nothing is sent before someone connects an account. Editable with `system.manage` (in Settings → Integrations → Scrobbling). See [below](#scrobbling-scrobbling). |
 | `maintenance` | `maintenance_mode` with a `message` (only administrators can use Sonara meanwhile), and `check_for_updates` (daily GitHub release check, default off). |
 | `notifications` | `webhooks_enabled` (default on) lets users send their notifications to Discord or other services; `allow_private_networks` (default off) also allows `http://` and private-network addresses for services on your own network. Loopback and link-local addresses are always refused. |
 | `videos` | Music videos: `enabled`, `auto_match` (search YouTube for official videos of new tracks; default off), `allow_uploads`, `max_upload_mb`, `quota_gb` for local and uploaded videos, `transcode` (convert files browsers can't play, with FFmpeg), `hardware_acceleration` (`none`, `nvenc`, `qsv`, `vaapi` or `videotoolbox`; the GPU must be passed to the container, and a failing encoder falls back to software). Local videos live in `SONARA_VIDEOS_DIR` (default `/data/videos`). Editable with `library.manage`. |
@@ -358,6 +361,92 @@ its own list (`sonara worker --queues …` or Celery's `-Q`) must include `blend
 | `external_discovery` | on | **Music from outside the library**: Blends that ask for it may look for new music at this server's discovery providers, which get artist and genre names and nothing else. |
 | `advanced_analysis` | on | **Compare how music sounds**. Off: comparisons use genres and artists only, without loading the library's sound index (for small machines). |
 | `digest_frequency` | `off` | **Routine Blend notifications**: `off` (each at once), `daily` or `weekly` (one summary per Blend and period). People can choose otherwise for themselves; invitations, messages, endings, problems and ownership always come at once. |
+
+### Sonara Insights (`insights`)
+
+Edited in Settings → Insights, under **For administrators** (people with `system.manage`), or with
+`PUT /api/v1/settings/insights`. Unknown fields and values out of range are refused. They can be changed while Insights is
+off, too. Insights has no environment variables. Its jobs (reports, files, large questions, counts of the library) run on
+the worker's `insights` queue: a worker consumes every queue unless you limit it, so a worker started with its own list
+(`sonara worker --queues …` or Celery's `-Q`) must include `insights`, or these jobs wait. See [INSIGHTS.md](INSIGHTS.md).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `enabled` | on | **Insights is on**. Off: its pages are gone for everyone, the Statistics page is in their place, its routes answer 409 `insights_disabled`, shares, links, public pages and cards on websites open nothing, and reports, files and playlists that Insights keeps up to date wait. Plays are still recorded, and Statistics, Rewind, Time Machine, Blend and scrobbling go on. Nothing is deleted, but the limits below still apply. |
+| `play_min_seconds` | 30 | **Heard for at least** (1 to 600 seconds): from then on a play counts, everywhere in Sonara. |
+| `play_min_percent` | 50 | **Or at least this share of the track** (1 to 100 %), whichever comes first: for short tracks. |
+| `complete_percent` | 90 | **Completed from** (50 to 100 %): the share of a track after which it counts as heard to the end. |
+| `query_timeout_s` | 10 | **Longest wait for a number** (1 to 120 seconds). What takes longer can be counted in the background, for up to two minutes. |
+| `query_rate_per_minute` | 60 | **Questions a minute, per person** (5 to 600). Numbers counted a moment ago don't use any. |
+| `max_concurrent_jobs` | 1 | **Background jobs at once** (1 to 4), for the whole server. Others wait for a free slot. |
+| `aggregation_interval_min` | 60 | **Days and months are summed up every** (15 to 1,440 minutes). Numbers are right in between, too; they only take longer to count. |
+| `max_dashboards` | 12 | **Dashboards** one person may keep (1 to 100). |
+| `max_reports` | 50 | **Reports** one person may keep (1 to 500). |
+| `max_exports` | 3 | **Exports at once**: how many files one person may have in the making (1 to 20). |
+| `public_sharing` | off | **Links anyone can open**: people may show statistics they choose to anyone, with links, on a public page and as cards on other websites. Off: all of these stop working at once. Turned on again, the ones that haven't ended work again. |
+| `link_max_days` | 365 | **Links work for at most** (1 to 3,650 days). People who choose nothing get 30 days. |
+| `meter_local_streams` | on | **Count the data of every stream**, for the traffic pages. Off: a server without an enabled remote storage location records no traffic at all. With one, all streams are counted either way. |
+| `diagnostics` | on | **Let players report problems**: how long playing took to start, stalls and errors, added up per day without the person or the track. People can turn it off for themselves. |
+| `record_offers` | on | **Remember what was recommended**: which recommendations were offered, shown and chosen, for each person's own statistics. |
+| `completeness_drop_points` | 5 | **Tell when completeness drops by** (0 to 100 points; 0: never): when the library's completeness score is this much lower than on the last day it was counted, workflows, webhooks and modules get the event `insights.completeness_dropped`. |
+| `digest_frequency` | `off` | **Achievements**, for people who turned notifications about them on and chose nothing else: `off` (each at once), `daily` or `weekly` (one summary). |
+| `retention` | see below | How long data is kept. |
+
+A change of the three numbers that decide what counts as a play applies to new plays only. The page that explains how
+numbers are calculated keeps saying what they were before, and people can have their older plays judged again by the new
+ones (Insights → Settings → Data quality).
+
+`retention` has a limit in days for each kind of data. `null` keeps it for good. The limits are applied once a day, also
+while Insights is off; **Apply now** does it at once. The page says what a limit would take before you save it. What is
+gone stays gone when you raise the limit later.
+
+| Field | Default | What goes when it's older |
+|-------|---------|---------------------------|
+| `play_details` | `null` | **Details of plays** (30 to 36,500 days, or kept): pauses, jumps, the device and the clock correction. The kind of app stays. |
+| `raw_plays` | `null` | **Single plays** (400 to 36,500 days, or kept): whole months are summarized, after their sums were checked against the plays, and then the plays are deleted. Totals, rankings and first plays stay what they were. What ends for that time: the list of plays, which songs a session had, and questions such as "this song on my phone". It's for servers that shouldn't keep single plays, not for saving space. Only restoring a backup brings them back. |
+| `sessions` | `null` | **Listening sessions** of summarized months (90 to 36,500 days, or kept). Others are worked out from the plays. |
+| `transfers` | `null` | **Traffic per person** (30 to 36,500 days, or kept): whose traffic it was and on which device. The server's totals per day stay. |
+| `report_runs` | `null` | **Finished reports** (7 to 36,500 days, or kept). The report itself, its newest run and runs somebody marked to keep stay. |
+| `exports` | 7 | **Exported files** (1 to 90 days). They can be made again. |
+| `offers` | 180 | **Recommendations shown** (30 to 3,650 days). Sums per day stay. |
+| `metrics` | 730 | **Server measurements** (30 to 36,500 days): data sent, storage used, jobs. |
+| `acquisition` | 730 | **Steps of downloads** (30 to 36,500 days) of finished downloads and imports. |
+
+How many reports, files, playlists and cards a workflow may make from Insights a day is a setting of Sonara Flow:
+`flow.daily_insights`, see [FLOW.md](FLOW.md#limits-and-loop-protection).
+
+### Scrobbling (`scrobbling`)
+
+Edited in Settings → Integrations → Scrobbling, under **For the whole server** (people with `system.manage`), or with
+`PUT /api/v1/settings/scrobbling`. It doesn't depend on Insights being on. Nothing leaves the server until a person
+connects an account of their own; everybody sees only their own accounts. See [INSIGHTS.md](INSIGHTS.md).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `enabled` | on | **Allow scrobbling**. Off: nothing is sent for anyone. Accounts stay connected for when you turn it on again; plays that were waiting are dropped. |
+| `listenbrainz` | on | **ListenBrainz**. People connect with their own user token. The server needs no key. |
+| `lastfm` | on | **Last.fm**. Needs the API key and its shared secret (Settings → Integrations → API keys, or `SONARA_LASTFM_API_KEY` and `SONARA_LASTFM_API_SECRET`). |
+| `custom_servers` | on | **People's own servers**: people may enter the address of a server that takes plays like ListenBrainz does, such as Maloja, over https on the internet. |
+| `allow_private_networks` | off | **Own servers on private networks**: such an address may also be on your local network, and use plain http. Anyone who may connect an account could then make this server contact devices on that network. This machine itself is never contacted. |
+
+Turning off one service also drops the plays that were waiting for it and keeps its accounts.
+
+### Fonts for pictures and PDF files
+
+Sonara draws some pictures itself: statistics cards, charts as PNG, reports as PDF and the PNG of the Now Playing widget.
+It brings a font (Geist) with Latin and Cyrillic letters for them. For names in other scripts, such as Greek, Japanese,
+Chinese, Korean, Arabic or Hebrew, put a font that has them into the folder `fonts` in Sonara's data directory
+(`<SONARA_DATA_DIR>/fonts`, with Compose `./data/fonts`; create it if it isn't there).
+
+- TTF, OTF, TTC and OTC files, at most 64 of them, up to 80 MB each. Folders inside it, and links that lead out of it,
+  are ignored.
+- With a regular and a bold file, headings use the bold one.
+- New files are used within about ten seconds, without a restart.
+- Check the font's license. A font that forbids embedding is used for pictures, not for PDF files.
+- A name no font has letters for is drawn as `[…]`, and Sonara says so beside the picture or file. Scripts whose letters
+  change shape or place, such as Devanagari or Bengali, are always `[…]` in PDF files.
+- The website and SVG files aren't affected: they use the fonts of the device they're shown on.
+- Sonara Vault doesn't back this folder up. Keep your own copy of the files.
 
 ### The cloud gateway's settings
 

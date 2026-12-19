@@ -112,6 +112,10 @@ Endpoint `https://s3.<region>.backblazeb2.com` (the region is in the bucket's en
 
 Endpoint `https://s3.<region>.wasabisys.com`. Use a sub-user with a policy like the AWS one above. Wasabi charges every object for at least 90 days, even when it's deleted sooner: the flavor sets `minimum_storage_days` to 90 in the location's prices, and cost estimates count it. Don't use Wasabi for short-lived data such as a migration's temporary copies. No storage classes.
 
+### MEGA S4 (`mega`)
+
+Since Sonara 1.15.0. Enter the endpoint, such as `https://s3.eu-amsterdam.megas4.com`: your MEGA account shows it under Object storage (put `https://s3.` in front). S4 has one storage class and no versioning, so a deleted or replaced file is gone. It doesn't take S3's checksums; uploads are checked with MD5 instead. The flavor follows MEGA's published description of S4 and hasn't been tried against the service itself: run the connection test before you put anything there.
+
 ### MinIO (`minio`)
 
 Path addressing, region `us-east-1` unless you configured another. MinIO usually runs on your own network: allow private endpoints (below) and use `http://` only there. Checksums are supported, versioning when you turn it on for the bucket, and MinIO can send event notifications (see [Remote libraries](#remote-libraries)).
@@ -434,7 +438,7 @@ When [Sonara Quality](QUALITY.md) replaces a file with a better one, it first ke
 - **Protected copies.** A backup copy is protected until its retention ends (`retain_until`; none means indefinitely), when Quality's backup protection is on. Until then, deleting the copy from Storage is refused ("delete it from the Backup Manager"), and replication and migrations skip the file rather than replace or reuse the copy. Protection is enforced by Sonara, not by the provider: someone with access to the bucket can still delete the object, so turn on object versioning or object lock there for copies that must survive that. Deleting an unprotected backup copy from Storage means its backup can no longer restore.
 - **Replicas become backups.** When the backup location already holds a copy of the file (a replica), that copy becomes the backup once its checksum matches, instead of uploading again; it goes back to being a replica if the backup is deleted while the file is still in the library.
 - **Playback.** Backup copies, protected copies and replaced files never play and never make a track playable; only someone who manages Quality can play one on purpose (to compare versions).
-- **Optimization.** Quality's Storage optimization page estimates what obsolete or oversized streaming variants, duplicated encodings, redundant copies and files to archive cost, and removes variants after a preview (with `quality.manage` and `storage.manage`); see [QUALITY.md](QUALITY.md#storage-optimization). Original files are never deleted there.
+- **Optimization.** Quality's Storage optimization page estimates what obsolete or oversized streaming variants, duplicated encodings, redundant copies and files to archive cost, and removes variants after a preview (with `quality.manage` and `storage.manage`); see [QUALITY.md](QUALITY.md#storage-optimization). Since 1.15.0 it also finds songs played often that aren't on remote storage, remote copies of songs nobody plays, large music videos hardly anybody watches, storage with many requests and storage that is nearly full. **Insights → Storage** shows the same list. Original files are never deleted there.
 
 Quality's analysis, integrity checks and spectrograms of remote files count as *Audio analysis and waveforms* in [Background transfers](#background-transfers): they follow the location's analysis fetch setting, the daily fetch budget, transfer windows and cost restrictions. Copies to a backup location count as *Backups*: they take that kind's bandwidth limit and transfer window and wait (never fail) while backups are paused or wait for remote streams, or while a cloud location's budget, cost restriction or transfer allowance stops background work. Checking a backup again reads it back without waiting for those.
 
@@ -482,8 +486,11 @@ Every day Sonara checks a sample of stored files (`storage.integrity_daily_sampl
 
 **What Sonara counts.**
 - Per location and day: stored data, uploads, downloads, write, list and read requests, archive restores, requests made by background work, cache hits and misses, and replication and migration traffic.
-- On servers with a remote location, the bytes delivered to listeners: per user, device, provider and location, audio or video, purpose (playback, the next track preloaded, offline downloads, library sync, background work), delivery (this server's disks, the cache, through Sonara, direct links, the cloud gateway, converted copies) and whether the listener was local or remote. A server with only local storage records none of this.
+- The bytes delivered to listeners: per user, device, provider and location, audio or video, purpose (playback, the next track preloaded, offline downloads, library sync, background work), delivery (this server's disks, the cache, through Sonara, direct links, the cloud gateway, converted copies) and whether the listener was local or remote. Servers with only local storage record this too since 1.15.0, unless **Count the data of every stream** is off (in the server's part of Insights' settings, `insights.meter_local_streams`). As soon as a remote location is enabled, everything is recorded, whatever that setting says: costs and allowances need it.
 - Streams through Sonara count what reached the player. Direct links count the estimate made when they're signed. Traffic the cloud gateway reports counts once, in the totals and in the costs.
+- Days are UTC days. Deleting an account takes the person and the device out of its transfers; the sums stay.
+
+What Sonara can't count: what a content delivery network or a caching proxy answers from its own copies, and what other programs read from the same bucket. When a proxy in front of Sonara doesn't send the listener's address, transfers are recorded without saying whether they were local or remote (see [INSTALLATION.md](INSTALLATION.md#4-reverse-proxy)).
 
 **What the page shows**, for Today, 7 days, 30 days, the billing period or a custom range, and for every location or one:
 - totals, and transfer per day;
@@ -497,6 +504,13 @@ Every day Sonara checks a sample of stored files (`storage.integrity_daily_sampl
 
 Every figure has a badge: **Exact** (counted by Sonara), **Estimated** (direct links, costs), **Reported by gateway** or **Billed** (entered from a bill). **Export** downloads the chosen period as JSON, a usage CSV per location and day, and a transfers CSV grouped the way you choose (by day, provider, location, user, device, media, purpose, delivery or network). Reports never contain credentials.
 
+**Insights shows the same numbers over time.** Cloud Usage is where you set prices, budgets and allowances, and where a billing period is looked at closely. [Sonara Insights](INSIGHTS.md) has three pages for people with `storage.manage`, for any period and with a comparison:
+- **Insights → Storage**: what takes the space (by kind, location, provider and type of storage), how it grew, how much space is left on each disk and each location with a limit and when it will be full, files kept more than once, the size of the database, and **What could be saved**. Sizes are measured once a day, so the pages begin on the day the server was updated to 1.15.0. The day a place will be full is estimated from at least 14 and at most 90 days of growth, and isn't said when nothing grows or when it's more than five years away.
+- **Insights → Bandwidth**: what was sent and which way, where it came from, who received it (never what they played), the cache hit rate, requests, conversions, and how well playing worked as the players reported it.
+- **Insights → Costs**: the estimates over time, by kind, provider and location; each provider's billing period with what it cost so far (estimated), what it will probably cost (projected) and what the bill said (entered by you), always apart; the budgets and alerts set here; and what [modules](MODULES.md#sonara-insights-extensions) say a provider charged, which Sonara neither checks nor adds to anything. Amounts in different currencies are never added up.
+
+Insights has no prices, budgets or limits of its own. Workflows can use the numbers too: see [FLOW.md](FLOW.md#insights).
+
 ### Prices
 
 Sonara never assumes a provider's prices: without them there's no cost estimate. Set them once per provider, under **Providers → the provider → Prices**; a location's own prices (its *Prices and warnings*) override its provider's, price by price.
@@ -508,7 +522,16 @@ A provider's prices can hold:
 - a minimum storage duration: files Sonara deletes sooner are charged for the days left (Wasabi's 90 days, for example);
 - free allowances per billing period (storage, downloads, write and list requests, read requests, or downloads up to a multiple of what's stored), shared by all of the provider's locations;
 - download and storage price tiers;
+- what a gigabyte on the bill is: GiB (1,073,741,824 bytes, the default) or GB (1,000,000,000 bytes), for every price, allowance and tier;
+- a **fixed fee** per billing period, spread over its days, and a **minimum charge**: the least that is charged, however little is used;
+- **your own formula**, for prices the fields can't say;
 - the cloud gateway's charges per million requests.
+
+**A formula** (up to 500 characters) says what a billing period is charged, in place of the single prices. It can use numbers, `+ - * / ( )`, `min(…, …)`, `max(…, …)` and these names, all for the billing period so far: `stored_gb` (GB-months), `download_gb`, `upload_gb`, `write_requests`, `list_requests`, `read_requests`, `restore_requests`, `gateway_requests`, `days` (in the period) and `prices` (what the single prices come to). For example `max(6.99, prices) * 1.19`: at least 6.99, with 19 % tax. The fixed fee and the minimum charge come on top. Sonara says what is wrong with a formula, and at which character, before it's saved.
+
+**When prices change**, choose from which day the new ones apply (**When changed prices apply**: from today, from another day, or for all days, also past ones). Days before keep the prices they had, so their estimates stay as they were, and the earlier prices are listed. Days before the first prices, or with prices in another currency, have no estimate: they're missing from the sums, not counted as free.
+
+The gigabyte, the fees, the formula and the days belong to the provider's whole bill, so a location's own prices can't have them.
 
 **Start from a provider's published prices** fills the form from a dated copy of Cloudflare R2, Backblaze B2, Amazon S3 Standard (US East) or Wasabi list prices. They're labelled "check your provider's current prices": prices and free allowances change, and Sonara never applies a price list by itself.
 
@@ -629,9 +652,9 @@ When a provider can't be reached, Sonara keeps working:
 Sonara Flow can react to storage and act on it:
 - **Triggers:** quota exceeded, provider unavailable or recovered, cache threshold reached, replication and migration completed, integrity check failed; for bandwidth and costs, a transfer, request or estimated budget threshold reached, the cache hit rate below its floor, a new billing period, unusual usage detected, a transfer allowance used up, and a streaming variant made.
 - **Conditions:** exists on a location, free space over a threshold, not played within a period, cached locally, has a verified replica, has a cloud copy, has a current streaming variant, the bandwidth and budget left, remote streams now, whether the person has allowance left, and in runs started by playback whether the listener was local or remote and played their own cached copy. The check **Storage location enforces strictly** branches on whether a location's limits are strict or estimated.
-- **Actions:** move, copy or replicate media (the entire library, everything on a location, music videos, only lossless or only favorites), cache, pin, evict, verify, restore, pause acquisitions, storage report; generate a streaming variant, change someone's streaming quality, change a location's streaming mode, switch storage provider (stream a location's copies first), pause and resume background transfers, turn prefetching off, suspend and resume cloud playback, and apply a person's bandwidth allowance.
+- **Actions:** move, copy or replicate media (the entire library, everything on a location, music videos, only lossless or only favorites), cache, pin, evict, verify, restore, pause acquisitions, storage report, find what could save storage; generate a streaming variant, change someone's streaming quality, change a location's streaming mode, switch storage provider (stream a location's copies first), pause and resume background transfers, turn prefetching off, suspend and resume cloud playback, and apply a person's bandwidth allowance.
 
-Storage actions run in system workflows, need `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. Eleven official templates cover hybrid setups, from Hybrid Music Library to Monthly Cloud Budget Protection. See [FLOW.md](FLOW.md#storage-bandwidth-and-costs).
+Storage actions run in system workflows, need `storage.manage`, and test runs only simulate them. Location fields are left out of exported workflows. Eleven official templates cover hybrid setups, from Hybrid Music Library to Monthly Cloud Budget Protection. See [FLOW.md](FLOW.md#storage-bandwidth-and-costs). Since 1.15.0 a storage report also says what the billing period cost so far, what it will probably cost and whether that is over the allowance; the template Monthly Storage Report uses it (see [FLOW.md](FLOW.md#insights)).
 
 For collections, the Collections actions *Request collection replication*, *Prefer a storage location for a collection* and *Generate streaming variants for a collection*, the condition *Replication allowed now* (no budget allowance reached, no pause, inside the replication window), and the templates Hybrid Cloud Collection and Collection Budget Protection. See [FLOW.md](FLOW.md#collections).
 
