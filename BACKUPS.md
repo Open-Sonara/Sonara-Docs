@@ -87,7 +87,7 @@ the environment, so it isn't backed up").
 
 **Keep these yourself:** font files you put in `<data dir>/fonts` for [pictures and PDF
 files](CONFIGURATION.md#fonts-for-pictures-and-pdf-files) aren't in any category. Put them back by hand on a new server;
-without them, names in those scripts show as boxes in pictures and PDF files.
+without them, names in those scripts are drawn as `[…]` in pictures and PDF files.
 
 **Kinds of recovery points:**
 
