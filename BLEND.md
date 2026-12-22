@@ -30,6 +30,7 @@ history.
 - [Your copy and sharing](#your-copy-and-sharing)
 - [Past playlists and history](#past-playlists-and-history)
 - [Covers](#covers)
+- [The Visualizer](#the-visualizer)
 - [Musical compatibility](#musical-compatibility)
 - [My taste](#my-taste)
 - [Statistics and what you found through each other](#statistics-and-what-you-found-through-each-other)
@@ -645,6 +646,20 @@ the main genre).
 
 A Blend can also use a module's cover (see [Extensions from modules](#extensions-from-modules)); it's drawn again with
 each new playlist.
+
+## The Visualizer
+
+With [Sonara Visualizer](VISUALIZER.md) (Sonara 1.16.0 and later), **Visualizer for this Blend…** in the menu of the
+Blend's playlist chooses what the Visualizer shows while you play from the Blend, just for you. Who may change the
+Blend's settings can also **Share a look…** with everybody in it: a preset or a collection of presets shared with the
+server, or colors. How strong it is and the music video stay each person's own.
+
+- What you chose for the Blend yourself comes first, and so do your own rules that say otherwise.
+- **Show it to me** off: your own settings decide while you play from the Blend. Nobody else is told.
+- While the Blend is archived or has ended, its look isn't used; it comes back when the Blend is restored.
+- **Stop sharing** takes it away for everybody.
+
+See [A Blend's shared look](VISUALIZER.md#a-blends-shared-look).
 
 ## Musical compatibility
 

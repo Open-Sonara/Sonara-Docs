@@ -1,9 +1,10 @@
 # Listening
 
 How to choose the quality you stream at, what the player's quality label means, keep music on your device and what the
-player does when a stream is refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer, and watch a song's music video
-without stopping the music. Everything here happens in the web player (and in Sonara Desktop once it has synced the web
-player's files). The last section covers splitting a downloaded album or mix into its songs.
+player does when a stream is refused; then how to choose and fix a song's lyrics, shape the sound with the equalizer,
+watch a song's music video without stopping the music, and what the Visualizer hears of it. Everything here happens in
+the web player (and in Sonara Desktop once it has synced the web player's files). The last section covers splitting a
+downloaded album or mix into its songs.
 
 Listening history brought in from other services (Spotify, Apple Music, YouTube Music, Last.fm, ListenBrainz, Plex and
 others) is kept apart from your plays in Sonara: see [Imported listening history](MIGRATION.md#imported-listening-history)
@@ -25,6 +26,7 @@ numbers, is in [Insights](INSIGHTS.md); to look back at a time, see [Time Machin
 - [The equalizer](#the-equalizer)
 - [A song's own EQ](#a-songs-own-eq)
 - [Watching a song's video](#watching-a-songs-video)
+- [The Visualizer](#the-visualizer)
 - [Splitting a download into tracks](#splitting-a-download-into-tracks)
 - [Your listening in Insights](#your-listening-in-insights)
 - [Rewind and Time Machine](#rewind-and-time-machine)
@@ -300,6 +302,24 @@ too, so the level stays the same. Watching a video of the same recording counts 
   sound yet (you haven't clicked anything on the page), the video plays silently beside the song until you unmute it.
 - A video stored in a bucket that streams directly needs the bucket's CORS set (Settings → Storage → the location →
   Streaming → Bucket CORS); otherwise it plays through Sonara.
+
+## The Visualizer
+
+[Sonara Visualizer](VISUALIZER.md) (since 1.16.0) shows moving pictures that follow the music: press **Visualizer** in
+the player, or V. What it means for listening:
+
+- It never changes the sound. When a device can't keep up, the picture gets simpler and the music plays on.
+- It hears the music after normalization, the equalizer (a song's own EQ included) and fades, and before the volume.
+- On an iPhone or iPad it reacts live only with **Equalizer, crossfades and volume normalization** on (Settings →
+  Playback → **On this iPhone or iPad**), which stops the music when the browser leaves the screen. Otherwise it
+  follows the song's stored analysis, made by the server.
+- Lyrics can show over the picture, word by word where a song has word timings (Visualizer → Settings → **Lyrics
+  over the picture**; L switches them off for a picture).
+- The **Cinema** preset shows the song's video in the picture while it plays from a file. YouTube, Vimeo and Dailymotion
+  videos play in their own player beside the picture, whose sound can't be read: the picture follows the song's stored
+  analysis meanwhile, when there is one. A rule can show a song's video whenever it has one.
+- **Picture and sound** (Visualizer → Settings → This device) moves the picture to meet the sound from Bluetooth
+  speakers.
 
 ## Downloading a video into a playlist
 

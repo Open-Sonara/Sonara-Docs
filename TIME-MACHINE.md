@@ -535,6 +535,9 @@ and savable as a playlist), [nostalgia suggestions](#nostalgia-suggestions) and 
 everywhere in Time Machine. With **Do things on its own** on, eras are analyzed again after your history changes, if
 you analyzed them before.
 
+**Visualizer for this era…** in an era's menu chooses what [Sonara Visualizer](VISUALIZER.md#a-look-for-a-playlist-collection-blend-era-or-chapter)
+shows while you play from it (Sonara 1.16.0 and later), for you only.
+
 ## Taste evolution
 
 Compares two to four periods side by side (any period, or **Now**: the last 12 months) across thirteen dimensions:
@@ -579,6 +582,8 @@ infers them from your listening.
 - Its colour comes from your theme's chart colours and can't be chosen.
 - A chapter works as a period for statistics, soundtracks, Rewind and comparisons, and shows on the timeline.
 - Chapters aren't shared on their own; a shared memory or soundtrack can mention one (see [Sharing](#sharing)).
+- The **Visualizer** button on a chapter's page chooses what [Sonara Visualizer](VISUALIZER.md#a-look-for-a-playlist-collection-blend-era-or-chapter)
+  shows while you play from the chapter (Sonara 1.16.0 and later), for you only.
 
 At most 500 chapters. Deleting a chapter leaves memories that referred to it with "This life chapter was deleted".
 

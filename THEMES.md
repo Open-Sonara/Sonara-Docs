@@ -70,7 +70,7 @@ Every part is optional, and every field in it too; Sonara's own look is the defa
 |------|--------|
 | `seek_bar` | `style`: `plain` (default: a slim line), `thin`, `waveform`, `mirrored` (bars above and below a center line), `dots` or `module`; `bars` 40–160; `gap` 0–4 px; `rounded`; `component` (with `module`); `fallback`: the style used when a track has no waveform or the component isn't available |
 | `player_bar` | `layout`: `standard`, `centered`, `compact`, `floating`; `artwork`: `square`, `rounded`, `circle`, `hidden`; `background`: `solid`, `blur`, `transparent` |
-| `now_playing` | `artwork`: `square`, `rounded`, `circle`, `vinyl`; `chips` (format, quality and genre chips); `background`: `none`, `artwork_blur`, `glow`; `artwork_component`; `visualizer` |
+| `now_playing` | `artwork`: `square`, `rounded`, `circle`, `vinyl`; `chips` (format, quality and genre chips); `background`: `none`, `artwork_blur`, `glow`; `artwork_component`; `visualizer` (a module's component); for Sonara Visualizer `visualizer_preset`, `visualizer_palette` and `visualizer_transition` (see [Sonara Visualizer](#sonara-visualizer)) |
 | `sidebar` | `style`: `solid`, `transparent`, `glass`; `active` (the current page): `pill`, `bar`, `tint`; `icons` |
 | `cards` | `artwork_radius` 0–48 (default: the theme's radius); `artists`: `circle`, `rounded`, `square`; `shadow`: `none`, `soft`, `glow`; `hover`: `none`, `lift`, `glow`, `zoom`; `titles`: `below`, `overlay` |
 | `buttons` | `shape`: `pill`, `rounded`, `square`; `style`: `solid`, `soft`, `outline` |
@@ -94,6 +94,46 @@ Every part is optional, and every field in it too; Sonara's own look is the defa
 ```
 
 **Installing together:** when an administrator installs a theme from the registry, Sonara shows the modules it requires and can install them in the same step (`with_requirements`). Each module's permissions are still reviewed, and the module still has to be enabled. A theme installed by upload shows which of its modules are missing.
+
+### Sonara Visualizer
+
+Since 1.16.0 a theme can say how [Sonara Visualizer](VISUALIZER.md#themes) looks with it. These three fields of
+`now_playing` need `minimum_sonara_version` `1.16.0` or later; a theme with an older one is refused with
+"components.now_playing.visualizer_… need minimum_sonara_version 1.16.0 or later".
+
+| Field | What it says |
+|-------|--------------|
+| `visualizer_preset` | The preset the picture begins with: one that comes with Sonara (`builtin:aurora`), or the id of a `visualizer_preset` template the theme lists in `suggests` (up to 64 characters) |
+| `visualizer_palette` | Where the colors come from: `preset` (the preset's own), `artwork` (the cover) or `theme` (the theme's colors) |
+| `visualizer_transition` | How presets change: `cut`, `crossfade`, `black`, `color`, `blur`, `dissolve`, `luminance`, `circle`, `blinds`, `diagonal`, `artwork` or `particles` |
+
+```json
+"minimum_sonara_version": "1.16.0",
+"components": {
+  "now_playing": { "visualizer_preset": "builtin:aurora", "visualizer_palette": "theme", "visualizer_transition": "crossfade" }
+}
+```
+
+- What a person chooses in the Visualizer always comes first: their own preset, rules, collections and start preset.
+  The theme's preset comes after those, before the preset they used last.
+- A preset that isn't Sonara's must be a template in `suggests`; otherwise the theme is refused ("names a template that
+  isn't in suggests"). Installing a theme installs no template for anybody. The suggested preset counts once a person
+  has it or somebody here shares it; until then the theme's page offers it.
+- The theme's page says what it sets, for example "Visualizer: begins with Aurora, uses the theme's colors." and "What
+  you choose in the visualizer comes first."
+- `now_playing.visualizer` stays a module's component (see above); it isn't one of Sonara's presets.
+- Sonara checks only the form of `visualizer_preset` and `visualizer_transition`, and passes over a preset of its own
+  that it doesn't have. `python scripts/build_themes.py --check` in a copy of Sonara-Themes is stricter: one of the 28
+  presets that come with Sonara and don't flash (not Feedback or Tunnel), and one of the twelve transitions.
+- The official themes begin like this, with the theme's colors, from these versions on (older servers get the earlier
+  versions):
+
+  | Theme | Version | Preset | Transition |
+  |-------|---------|--------|------------|
+  | Midnight | 1.1.0 | Nebula | `crossfade` |
+  | Paper | 1.1.0 | Sakura | `dissolve` |
+  | Nocturne | 1.2.0 | Stardust | `blur` |
+  | Ultraviolet | 1.1.0 | Prism | `luminance` |
 
 ## Contrast
 

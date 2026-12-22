@@ -100,6 +100,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `migration_adapters` | Sources Sonara Migration can read through the module (see [Migration adapters](#migration-adapters)). |
 | `blend_extensions` | What the module adds to Sonara Blend (see [Sonara Blend extensions](#sonara-blend-extensions)). Needs `blend:extend`. |
 | `insights_extensions` | What the module adds to Sonara Insights (see [Sonara Insights extensions](#sonara-insights-extensions)). Needs `insights:extend`, and `minimum_sonara_version` `1.15.0` or later. |
+| `visualizer_extensions` | What the module adds to Sonara Visualizer: presets and readers of other preset files (see [Sonara Visualizer extensions](#sonara-visualizer-extensions)). Needs `visualizer:extend`, and `minimum_sonara_version` `1.16.0` or later. |
 
 ### Capabilities
 
@@ -146,6 +147,8 @@ Validation is strict: unknown keys are refused and every list is bounded.
 | `migration:adapter` | Act as a migration adapter (the manifest's `migration_adapters`): Sonara Migration sends a migration source's settings, credentials included, with each migration call and imports the records it returns, one way into Sonara, after a person approved a preview | none |
 | `watch:targets` | Add its own kinds of monitoring targets to Sonara Watch (the manifest's `watch_targets`): Sonara sends a target's settings, never who watches it, to the module's `watch_check` operation within Watch's request budget, and keeps what comes back as plain text | none |
 | `blend:extend` | Take part in Sonara Blend (the manifest's `blend_extensions`) where a Blend's owner or administrator chooses it: Sonara sends the musical taste, as proportions without names, titles or numbers of plays, of the participants who allow extensions. Taste profile extensions are asked only for people who turned the module on for themselves | none |
+| `visualizer:read` | Follow what the Visualizer hears and shows (levels, frequency bands, beats, colors, the preset), for lights, displays and other hardware: the `visualizer.*` events, the `visualizer` channel, `/ws/visualizer` as a reader, and reading presets, collections, palettes and stored analyses. Never the sound itself, and only for people who share their listening with modules | `library.stream`; `visualizer:read` |
+| `visualizer:extend` | Add to Sonara Visualizer (the manifest's `visualizer_extensions`): presets it brings along, and reading preset files of other programs. Presets are data: Sonara checks each one, and the module's own code never runs in the page. Static modules may ask for it | none |
 | `insights:extend` | Add to Sonara Insights (the manifest's `insights_extensions`): numbers, labels for recordings, widgets, reports, file formats and what a storage provider charged. Sonara asks from background jobs and keeps the answers. What is about a person is asked only after they turned that extension on, with the totals they chose, never single plays | none |
 
 **The service account:**
@@ -156,7 +159,7 @@ Validation is strict: unknown keys are refused and every list is bounded.
 
 **Personal activity:**
 - Events about one person's activity reach modules only for people who turned on **Share my activity with modules** (`PUT /api/v1/me/module-sharing`). It is off by default.
-- These events are: playback, playlists, Rewind, discovery, Time Machine, Blend, Insights and notifications (never account and security notifications, nor Time Machine, Blend or scrobbling notifications). The same goes for the playback and playlist channels of the event stream.
+- These events are: playback, playlists, Rewind, discovery, Time Machine, Blend, Insights, the Visualizer and notifications (never account and security notifications, nor Time Machine, Blend or scrobbling notifications). The same goes for the playback and playlist channels of the event stream.
 - While someone's listening history is off, modules get no playback events about them, unless that person turned on **Send plays to connected services while my history is off** (Settings → Integrations → Scrobbling, since 1.15.0). A private session hides plays from other people, not from modules the person shares their activity with.
 
 ## Requests from Sonara
@@ -248,7 +251,7 @@ The hook body:
 | `library.scan_requested` / `library.scan_completed` | library | `library:read` | `scan_id`, `root_id`/`kind`, or `added`/`missing` |
 | `download.requested` / `download.completed` | library | `downloads:read` | `job_id`, `provider`, `state`, `media`, `title`, `artist`, or `track_id` |
 | `playlist.created` / `playlist.updated` / `playlist.sync_completed` | person | `playlists:read` | `playlist_id` with `name`/`version`/`entry_count`, or `subscription_id` with counts |
-| `playback.started` / `playback.completed` | person | `playback:read` | `track_id`, `event_id`, `started_at`, `duration_ms`, `played_ms`, and for `completed` also `counted`, `completed`, `skipped`; and when known, `client` (`web`, `desktop`, `subsonic`: the kind of app), `source` (what started the track: a mix, a radio…), `continues` (the play this one goes on with), `network` (`local`, `remote`: where the listener was, from their address and the server's local networks) and `client_cached` (the player played its own cached copy) |
+| `playback.started` / `playback.completed` | person | `playback:read` | `track_id`, `event_id`, `started_at`, `duration_ms`, `played_ms`, and for `completed` also `counted`, `completed`, `skipped`; and when known, `client` (`web`, `desktop`, `subsonic`: the kind of app), `source` (what started the track: a mix, a radio…), `continues` (the play this one goes on with), `network` (`local`, `remote`: where the listener was, from their address and the server's local networks), `client_cached` (the player played its own cached copy), and since 1.16.0 `device_id` and `device_type` (`browser`, `desktop`, `mobile`, `tablet`, `tv`, `speaker`, `other`: the person's device, when the player says which one it is) |
 | `discovery.requested` | person | `library:read` | `mixes` |
 | `rewind.generated` | person | `statistics:read` | `period` |
 | `user.created` | system | `users:read` | `user_id`, `username` |
@@ -410,6 +413,11 @@ The hook body:
 | `insights.report_failed` | person | `statistics:read` | `run_id`, `report_id`, `scope`, `code` |
 | `insights.export_ready` | person | `statistics:read` | `export_id`, `kind`, `format` |
 | `insights.completeness_dropped` | system | `events:subscribe` | `check` (`completeness`), `before`, `after` (the library's completeness, in points of 100), `missing` (tracks that aren't complete) |
+| `visualizer.started` | person | `visualizer:read` | `device_id`, `device_type`, `preset_ref`, `mode` (`view`, `immersive`, `ambient`) |
+| `visualizer.stopped` | person | `visualizer:read` | `device_id`, `device_type`, `preset_ref`, `mode`, `seconds` |
+| `visualizer.preset.changed` | person | `visualizer:read` | `device_id`, `device_type`, `preset_ref`, `previous_preset_ref` (only when somebody chose it: a rule, a rotation or a workflow doesn't count) |
+| `visualizer.companion.connected` / `visualizer.companion.disconnected` | person | `visualizer:read` | `session_id`, `device_id` (the player it follows), `role` |
+| `visualizer.error` | person | `visualizer:read` | `device_id`, `device_type`, `preset_ref`, `code`, `backend` (a preset couldn't be drawn and a simpler picture took its place) |
 
 Person-scoped events carry `user_id`. The sixteen `vault.*` events came with [Sonara Vault](BACKUPS.md) (Sonara 1.12.0) and are workflow triggers too. They're about the server and carry no person: modules need `events:subscribe`, and event webhooks and personal or shared workflows receive them only for people with `system.manage` (system workflows always do). Payloads hold ids, names, kinds, states, counts and sizes, never paths, addresses, object names, credentials or keys; `vault.restore_completed` also announces the approval of a whole-server restore. Modules can't call Sonara Vault: `/api/v1/vault` answers 403 to every API key whatever its scopes, so a module follows backups only through these events. The sixteen `migration.*` events came with [Sonara Migration](MIGRATION.md) (Sonara 1.10.0) and are workflow triggers too. They're about the person who owns the migration job: they reach that person's webhooks and workflows (and system workflows), and modules only for people who share their activity with modules. One is sent per job step, never per record (`migration.records_imported` once per batch); every payload starts with `migration_job_id`, `migration_source_id`, `adapter` and `kind` (`import`, `sync`, `rollback`; `export_bundle` for an export's), and never holds credentials, addresses, paths, tokens or listening details. `migration.created` is sent for imports and syncs; exports send none of these events except `migration.paused` (an export waiting for other migrations, or paused by a person) and `migration.resumed`. Events a migration causes (a playlist created, a favorite added) carry `migration: { job_id, historical, bulk }` in `payload` and on the envelope, and reach modules and webhooks only when the person approving it allowed every automation (which needs `migration.manage`; never for imported listening history); events replayed to workflows after a follow-up review carry `migration: { job_id, replayed: true, workflow_ids }`. The fifteen `watch.*` events came with [Sonara Watch](WATCH.md) (Sonara 1.9.0) and
 are workflow triggers too. The nine system ones are about the shared catalog and are sent once however many people
@@ -433,6 +441,12 @@ Insights is off, for the server or for the person. Payloads hold ids, codes, cou
 numbers of a report. Plays that were imported or reported late send no achievement, streak or new genre. Insights
 notifications (category `insights`) do reach modules, when the person's quiet hours are over: their texts name no music
 and no numbers.
+
+The six `visualizer.*` events came with [Sonara Visualizer](VISUALIZER.md) (Sonara 1.16.0) and are workflow triggers
+too. They're about one person's devices: they reach that person's webhooks and workflows, and modules with
+`visualizer:read` only for people who share their activity with modules. Payloads hold ids, preset references
+(`builtin:<id>`, `preset:<uuid>`), codes and counts, never names, titles, shader code or addresses. Nothing is sent per
+beat: what moves with the music goes over `/ws/visualizer` (see [Real-time events](#real-time-events)).
 
 **A play is told once** (since 1.15.0). `playback.started` comes with the first report of a play and
 `playback.completed` with its last. Songs played offline send only `playback.completed`, when the player reports them. A
@@ -605,7 +619,7 @@ Frames are transparent, so a component draws over Sonara's own colors (use the t
 |----------|------------------|
 | `embed` | Wherever a sidebar page, card, right panel or slot names it (`"component": "<id>"`); `height` (40–1200) is its starting height |
 | `seek_bar` | Instead of the seek bar, when a theme or a person chooses it. It only draws: Sonara keeps an accessible slider on top and handles the mouse, touch and keyboard. |
-| `visualizer` | In Now Playing and the full-screen player |
+| `visualizer` | In Now Playing and the full-screen player; since 1.16.0 also as a module visualizer in Sonara Visualizer (see [Components for the Visualizer](#components-for-the-visualizer)) |
 | `artwork` | Instead of the artwork in Now Playing |
 | `background` | Behind the main content (it receives no clicks) |
 
@@ -616,12 +630,13 @@ Frames are transparent, so a component draws over Sonara's own colors (use the t
 | `playback.state` | Receive what is playing: track title, artists, album, duration, artwork (as an image file), position, playing or paused |
 | `track.waveform` | Receive the playing track's waveform bars |
 | `audio.spectrum` | Receive 64 frequency bands, up to 30 times a second while music plays |
+| `audio.analysis` | Receive what Sonara Visualizer's own analysis hears, up to 60 times a second (only for the target `visualizer`, since 1.16.0; see [Components for the Visualizer](#components-for-the-visualizer)) |
 | `playback.control` | Play, pause, skip and seek |
 | `navigate` | Open a page of Sonara (a path like `/albums/…`) |
 | `module.actions` | Run the module's page actions (needs `frontend.page_actions`) |
 | `storage` | Keep small values for the person in their browser (up to 4 KB each, 64 KB per component). They stay on that device: they don't follow the person to other devices or browsers |
 
-A component that receives what someone listens to (`playback.state`, `track.waveform`, `audio.spectrum`) only gets `module.actions` when the module has `playback:read` and the person shares their listening with modules; otherwise it could pass the music on to its module. People can switch custom components off in their appearance settings.
+A component that receives what someone listens to (`playback.state`, `track.waveform`, `audio.spectrum`, `audio.analysis`) only gets `module.actions` when the module has `playback:read` and the person shares their listening with modules; otherwise it could pass the music on to its module. People can switch custom components off in their appearance settings.
 
 ### The bridge
 
@@ -655,13 +670,49 @@ From Sonara:
 | `playback` | `{ track: { id, title, artists, album, duration_ms, artwork } \| null, position_ms, playing }` on every change and every second while playing (`playback.state`). `artists` is a list of names and `album` a name or null; `artwork` is an image `Blob` with the first message for a track (null without artwork) and left out after that |
 | `waveform` | `{ track_id, bars }` (`track.waveform`; `bars` is null when the track isn't analyzed) |
 | `spectrum` | `{ bins }`: 64 values 0–255 (`audio.spectrum`) |
+| `analysis` | What the Visualizer hears (`audio.analysis`, up to 60 a second; see [Components for the Visualizer](#components-for-the-visualizer)) |
 | `pointer` | Seek bars: `{ position_ms }` while the pointer is over the bar, `{ position_ms: null }` when it leaves |
 
 The TypeScript SDK has a small helper for this bridge (`sonara-sdk/component`).
 
+### Components for the Visualizer
+
+Since 1.16.0 a component with the target `visualizer` is also a **module visualizer** in
+[Sonara Visualizer](VISUALIZER.md#module-visualizers): its gallery lists it under **Module visualizers** while the
+person has custom components on, and once started it fills the picture's place in the full-screen player, immersive
+and ambient, held like a preset the person chose. It isn't a preset: it has no layers or palette, Sonara's limits on
+flashing and motion and its brightness and intensity don't reach into the frame, and nothing of it can be saved as a
+picture or clip. The page names the module and what the component hears. Sonara can't hold a module's frame back, so
+respect `reduced_motion` from `init` and from the `theme` messages that follow (it can change while the frame is open),
+and keep large flashes under three a second.
+
+With the capability `audio.analysis` (only for this target; servers before 1.16.0 refuse it, so
+`minimum_sonara_version` must be `1.16.0`), the component gets `analysis` messages from the page's own analysis, up to
+60 a second, while something plays and the frame can be seen, and for 0.6 seconds after a pause while the values fall
+to zero. While another device plays, they come from the song's stored analysis when there is one. The arrays are
+transferred, so each message's are the component's own.
+
+| Field | What it holds |
+|-------|---------------|
+| `seq`, `track_id`, `position_ms`, `playing` | Which frame, of which song, where in it, and whether it plays |
+| `basis`, `beat_basis` | Where the numbers and the beats come from: `measured`, `estimated`, `stored` or `none` |
+| `reason` | With `basis: "none"`: why there is nothing, as a sentence for people. It's sent once, and again when it changes; every other field is then null |
+| `bands` | `Float32Array` of 32 values 0–1, log-spaced from 30 Hz to 16 kHz |
+| `waveform`, `left`, `right` | `Float32Array`s of 512 values −1…1, only when the person lets apps have the waveform (Visualizer → Settings → Privacy, `privacy.waveform_to_apps`), otherwise null. A stored analysis has none |
+| `levels` | `bass`, `mid`, `treble`, `energy`, `rms`, `peak`, `flux`, `centroid`, `loudness`, `balance`, `width` |
+| `beat` | `count` and `onsets` (they go up by one each time, so compare them and no beat is lost), `bpm`, `confidence`, `phase` |
+
+`levels.loudness`, `levels.balance`, `levels.width` and `beat.bpm` are null when they aren't known. A component never
+gets made-up numbers: while the editor's sample signal plays, `basis` is `none`.
+
+A component may ask for `audio.spectrum` beside `audio.analysis`: it then gets both, the `spectrum` messages only while
+this page plays. The official [Spectrum](https://github.com/Open-Sonara/Sonara-Modules/tree/main/spectrum) module
+(1.1.0) draws the analysis and falls back to the spectrum when no analysis arrives; Spectrum 1.0.0 stays in the registry
+for servers before 1.16.0.
+
 ### Static modules
 
-A module that only changes the interface doesn't need a service. With `"runtime": "static"` there is no `entrypoint`, and the module can't have `events`, a `provider`, `config_schema`, actions, import providers, settings panels, markers or `source` items. It may ask only for `ui:custom_code`, and its files come from `assets.base_url`. Its health is always "healthy" unless its files couldn't be downloaded.
+A module that only changes the interface doesn't need a service. With `"runtime": "static"` there is no `entrypoint`, and the module can't have `events`, a `provider`, `config_schema`, actions, import providers, settings panels, markers or `source` items. It may ask only for `ui:custom_code` and `visualizer:extend` (for [presets](#sonara-visualizer-extensions)), and its files come from `assets.base_url`. Its health is always "healthy" unless its files couldn't be downloaded.
 
 ## Providers
 
@@ -815,7 +866,7 @@ Besides hooks, a module can listen live: its service key opens `GET /api/v1/ws` 
 | `playback` | `playback:read` | Playback events of people who share their activity with modules, each a copy with the person's `user_id` in `payload` |
 | `playlist` | `playlists:read` | Playlist events of people who share their activity with modules, with `user_id` |
 
-The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks. The `migration` channel opens only for signed-in sessions, never for API keys, so modules follow Sonara Migration through the `migration.*` hooks. The `vault` channel (Sonara Vault's job, point, alert, restore and recycle bin hints) is the same: signed-in sessions with `vault.use` only, so modules follow Sonara Vault through the `vault.*` hooks. The `timemachine` channel (Sonara Time Machine's job, coverage, soundtrack, era and memory hints) opens only for the signed-in person it's about, never for API keys, so modules follow Time Machine through the `timemachine.*` hooks. The `blend` channel (Sonara Blend's playlist, vote, job and membership hints) opens only for signed-in people in that Blend, never for API keys, so modules follow Sonara Blend through the `blend.*` hooks. The `insights` channel (newer numbers, finished reports and files, Insights' jobs) opens only for the signed-in person it's about, never for API keys, so modules follow Insights through the `insights.*` hooks.
+The `collection` channel (Sonara Collections' progress, changes, review and monitoring updates) and the `quality` channel (Sonara Quality's job progress, status, candidate, review and backup updates) need the `collections.use` and `quality.use` permissions, which no module grant gives, so a module follows them through the `collection.*` and `quality.*` hooks above. The `watch` channel carries hints to people about their own Watch data only, so a module's account never receives anything on it; follow Watch through the `watch.*` hooks. The `migration` channel opens only for signed-in sessions, never for API keys, so modules follow Sonara Migration through the `migration.*` hooks. The `vault` channel (Sonara Vault's job, point, alert, restore and recycle bin hints) is the same: signed-in sessions with `vault.use` only, so modules follow Sonara Vault through the `vault.*` hooks. The `timemachine` channel (Sonara Time Machine's job, coverage, soundtrack, era and memory hints) opens only for the signed-in person it's about, never for API keys, so modules follow Time Machine through the `timemachine.*` hooks. The `blend` channel (Sonara Blend's playlist, vote, job and membership hints) opens only for signed-in people in that Blend, never for API keys, so modules follow Sonara Blend through the `blend.*` hooks. The `insights` channel (newer numbers, finished reports and files, Insights' jobs) opens only for the signed-in person it's about, never for API keys, so modules follow Insights through the `insights.*` hooks. The `visualizer` channel (hints that a person's settings, presets or pictures changed) opens for the person's signed-in pages and for keys with `visualizer:read`, never with copies for modules, so a module follows the Visualizer through the `visualizer.*` hooks. What moves with the music comes over `/ws/visualizer`: a module's key with `visualizer:read` opens it as a `reader` and names the person with `user_id`, only somebody who shares their listening with modules (see [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md)).
 
 Hooks stay the reliable way to receive events (they are stored and retried); the event stream keeps the last 200 events per account for a day, for resuming with `since`. The SDKs have clients for both (`socket_events()` and `events()` in Python, `socketEvents()` from `sonara-sdk/socket` and `events()` in TypeScript).
 
@@ -1380,6 +1431,64 @@ The official ones are maintained in [Sonara-Templates](https://github.com/Open-S
 Listening habits and Devices and data, the reports My month in music and New and not yet heard, and the card designs
 Postcard, Neon night and Liner notes.
 
+## Sonara Visualizer extensions
+
+A module with the permission `visualizer:extend` and a `visualizer_extensions` list in its manifest adds to [Sonara
+Visualizer](VISUALIZER.md): presets it brings along (`presets`) and readers of other programs' preset files
+(`importer`). Neither runs code in the page or in the server. Servers before 1.16.0 refuse the manifest key, so
+`minimum_sonara_version` must be `1.16.0` or later. A manifest has at most 8 extensions.
+
+```json
+"minimum_sonara_version": "1.16.0",
+"permissions": ["visualizer:extend"],
+"assets": { "base_url": "https://…/assets/", "files": [{ "path": "presets/ember.json", "sha256": "…" }] },
+"visualizer_extensions": [
+  { "key": "ember", "kind": "presets", "label": "Ember", "files": ["presets/ember.json"] },
+  { "key": "avs", "kind": "importer", "label": "Winamp AVS", "suffixes": [".avs"], "timeout_ms": 10000 }
+]
+```
+
+| Field | For | Rules |
+|-------|-----|-------|
+| `key` | all | `^[a-z][a-z0-9_]{1,31}$`, once per manifest |
+| `kind` | all | `presets` or `importer` |
+| `label`, `description` | all | Up to 60 and 300 characters |
+| `files` | `presets` (needed) | `.json` files of the module's `assets`, one preset each, at most 30 |
+| `suffixes` | `importer` (needed) | The file endings it reads, like `.avs` (`^\.[a-z0-9]{1,12}$`), at most 8 |
+| `timeout_ms` | `importer` | 500 to 30,000 (10,000 unless it says otherwise) |
+
+**Presets.** Each file is a preset document (`format: "sonara.visualizer.preset"`, version 1), with its pictures inside.
+The JSON Schema is `docs/visualizer-preset-schema-v1.json` in the Sonara repository, and
+[web/docs/VISUALIZER.md](https://github.com/Open-Sonara/Sonara/blob/main/web/docs/VISUALIZER.md) describes what it can
+hold. Sonara checks each one when the module is turned on, updated or reloaded, or gets the permission; one that doesn't
+fit is left out, and the module's page says why. The presets belong to the module's service account and everybody on
+the server can use them, marked with the module's name. A new version of the module replaces them in place, so
+collections, rules and favorites that name one keep working. Nobody sees them while the module is off, and removing the
+module removes them. Static modules can bring presets.
+
+The SDKs check preset files offline the way Sonara does (`visualizer.preset_file_problems` in Python,
+`presetFileProblems` in TypeScript; see [SDK.md](SDK.md#sonara-visualizer-extensions)).
+
+**Importers.** **Import presets** offers the module's suffixes. For each file somebody chooses, Sonara calls
+`POST /sonara/v1/visualizer/<key>/import`, signed like every [request from Sonara](#requests-from-sonara), with
+`{ "version": 1, "name": "<file name>", "text": "<the file's text>" }` (at most 512 KB of text). It names nobody: the
+module gets the file, not who asks. The module answers within `timeout_ms`, with at most 3 MB of JSON:
+
+- `{ "document": { … }, "notes": ["…"] }`: the preset it made, with up to 30 notes of up to 300 characters each
+  about what the file has that a preset can't have; or
+- `{ "error": "…" }`: why it can't read this file, a sentence for the person.
+
+Sonara checks the document like any import and shows it with the notes. Nothing is kept until the person saves it. An
+answer that isn't a preset is refused with the module's name. Static modules can't have importers: they have no service
+to ask.
+
+**Module visualizers** are custom components with the target `visualizer`, not extensions: see [Components for the
+Visualizer](#components-for-the-visualizer). Templates of the kinds `visualizer_preset`, `visualizer_collection`,
+`visualizer_timeline` and `visualizer_overlay` come from the [Sonara registry](#the-sonara-registry).
+
+`GET /api/v1/visualizer/modules` lists the importers (with `healthy`) and module visualizers (with `hears`: `analysis`,
+`spectrum` or null) a person may use.
+
 ## Version types
 
 A module can add its own kinds of versions and suggest version types for tracks (Sonara 1.5.0 and later).
@@ -1448,7 +1557,7 @@ SONARA_REGISTRY_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 SONARA_OFFICIAL_PUBLIC_KEY=On9oem6eztY1RJrXERwLe7Vvu5dPBvmMs+63A0OsP9g=
 ```
 
-**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules`, `workflow`, `collection`, `collection_profile`, `quality_profile`, `migration_plan`, `backup_policy`, `blend_artwork`, `insights_dashboard`, `insights_report` or `insights_card`; `collection` and `collection_profile` carry a collection or profile file, see [DEVELOPERS.md](DEVELOPERS.md#collection-files), and `quality_profile` a quality profile file, see [DEVELOPERS.md](DEVELOPERS.md#quality-profile-files); `blend_artwork` a Blend cover design, see [Sonara Blend extensions](#sonara-blend-extensions); the three `insights_…` kinds, see [Dashboards, reports and card designs](#dashboards-reports-and-card-designs)), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
+**Format** (`registry_version: 2`): `{ "registry_version": 2, "name": "…", "entries": [Entry] }`. An entry has `type` (`module`, `theme` or `template`; templates also `kind`: `layout`, `smart_playlist`, `widget`, `organization`, `inbox_rules`, `workflow`, `collection`, `collection_profile`, `quality_profile`, `migration_plan`, `backup_policy`, `blend_artwork`, `insights_dashboard`, `insights_report`, `insights_card`, `visualizer_preset`, `visualizer_collection`, `visualizer_timeline` or `visualizer_overlay`; `collection` and `collection_profile` carry a collection or profile file, see [DEVELOPERS.md](DEVELOPERS.md#collection-files), and `quality_profile` a quality profile file, see [DEVELOPERS.md](DEVELOPERS.md#quality-profile-files); `blend_artwork` a Blend cover design, see [Sonara Blend extensions](#sonara-blend-extensions); the three `insights_…` kinds, see [Dashboards, reports and card designs](#dashboards-reports-and-card-designs); the four `visualizer_…` kinds carry the file of a Visualizer preset, collection, timeline or overlay as Sonara exports it and should say `minimum_sonara_version` `1.16.0`, since older servers don't know them, see [VISUALIZER.md](VISUALIZER.md#sharing-presets)), then the same fields as a module directory entry below (`id`, `name`, `description`, `author`, `license`, `repository`, `documentation`, `homepage`, `security_review`, `releases`). A release's manifest is the module manifest, the theme (see [THEMES.md](THEMES.md)) or the template.
 
 **Official or community:**
 - An entry is official only when it carries an `official_signature`: Ed25519 with the official key over the entry's canonical JSON — the entry without `official` and `official_signature`, keys sorted, no spaces between items, UTF-8. Official modules, themes and templates come from Sonara-Modules, Sonara-Themes and Sonara-Registry's own `templates/` (official workflow templates are maintained in [Sonara-Templates](https://github.com/Open-Sonara/Sonara-Templates) and copied in), signed by the maintainers.

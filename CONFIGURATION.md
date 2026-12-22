@@ -107,6 +107,7 @@ Edited in *Settings → Server* or via `PUT /api/v1/settings/{group}`. See [API.
 | `timemachine` | Sonara Time Machine: on for everyone, one Time Machine job at a time, and sharing with people on this server allowed. Each person's own Time Machine settings aren't server settings: they're in Time Machine → Settings. Editable with `system.manage` (in Settings → Time Machine). See [below](#sonara-time-machine-timemachine). |
 | `blend` | Sonara Blend: on, invitation links allowed, guests off, music from outside the library and comparing how music sounds on; limits on people, tracks, Blends per person, refreshes, jobs, past playlists, invitations and guests; routine notifications at once. Each person's Blend preferences aren't server settings: they're in Blends → Settings. Editable with `system.manage` (in Settings → Blend). See [below](#sonara-blend-blend). |
 | `insights` | Sonara Insights: on; a play counts from 30 seconds or half the track and is complete from 90 %; limits for questions, dashboards, reports and files; links and public pages off; what is measured; and how long data is kept (listening for good). Each person's Insights preferences aren't server settings: they're on the same page, under **Your preferences**. Editable with `system.manage` (in Settings → Insights). See [below](#sonara-insights-insights). |
+| `visualizer` | Sonara Visualizer: on; songs prepared for it when asked, in 256 MB of space; displays, overlays and programs with an API key on, at most 30 updates a second; lights off; people may count which presets they use; 500 presets and 200 pictures per person. Editable with `system.manage`; see [below](#sonara-visualizer-visualizer). |
 | `scrobbling` | Sending people's plays to their own ListenBrainz and Last.fm accounts: allowed for both services and for people's own servers on the internet, not on private networks. Nothing is sent before someone connects an account. Editable with `system.manage` (in Settings → Integrations → Scrobbling). See [below](#scrobbling-scrobbling). |
 | `maintenance` | `maintenance_mode` with a `message` (only administrators can use Sonara meanwhile), and `check_for_updates` (daily GitHub release check, default off). |
 | `notifications` | `webhooks_enabled` (default on) lets users send their notifications to Discord or other services; `allow_private_networks` (default off) also allows `http://` and private-network addresses for services on your own network. Loopback and link-local addresses are always refused. |
@@ -414,6 +415,45 @@ gone stays gone when you raise the limit later.
 
 How many reports, files, playlists and cards a workflow may make from Insights a day is a setting of Sonara Flow:
 `flow.daily_insights`, see [FLOW.md](FLOW.md#limits-and-loop-protection).
+
+### Sonara Visualizer (`visualizer`)
+
+Edited in Settings → Server → **Visualizer** (people with `system.manage`), or with
+`PUT /api/v1/settings/visualizer`. Unknown fields and values out of range are refused. The Visualizer has no
+environment variables. It draws in each person's browser; the server keeps the presets, prepares songs for it and
+runs the lights. See [VISUALIZER.md](VISUALIZER.md#for-administrators).
+
+| Setting | Default | What it does |
+|---------|---------|--------------|
+| `enabled` | on | **Visualizer**. Off: its pages are gone for everyone, its routes answer 409 `visualizer_disabled` (all but the settings and the lights), and nothing can be started. Music, module visualizers and the search for music videos of the kind "visualizer" go on. Nothing is deleted. |
+| `max_presets` | 500 | **Presets** one person may keep (1 to 10,000): their own, not the ones that come with Sonara. |
+| `max_images` | 200 | **Pictures** one person may upload for presets (0 to 5,000; 0: nobody can add any). |
+| `stored_analysis` | on | **Prepare songs when asked**: "The server reads a song once when somebody needs it. It uses the processor for a few seconds a song." It's for where a browser can't listen to the music itself: an iPhone or iPad, another device, a display. |
+| `stored_analysis_cache_mb` | 256 | **Space for it** (16 to 10,240 MB). The songs used longest ago go first. They can be made again. |
+| `displays` | on | **Displays**: people can open the Visualizer on another screen, following what plays on one of their devices. |
+| `overlays` | on | **Overlays**: people can make a page for OBS and other streaming software. Off: those that exist show nothing. |
+| `external_streams` | on | **Programs with an API key**: programs and modules with the scope `visualizer:read` ("Read the visualizer") can follow the levels and beats of the person they belong to, never the music itself. |
+| `max_hz` | 30 | **Updates a second** for each display, overlay and program, at most (1 to 30). |
+| `lights_enabled` | off | **Use lights**. Off: the lights you added stay in the list, and nothing is sent to them. |
+| `usage_statistics` | on | **People may count which presets they use**. Everyone switches it on for themselves; it's off until they do. |
+
+Lowering a limit keeps what is there. Each person's own Visualizer settings aren't server settings: they're in
+Visualizer → Settings.
+
+- **The work behind it.** Songs are prepared in the Celery task `visualizer.envelopes`, on the worker's `analysis`
+  queue, with FFmpeg at low priority; the hourly `visualizer.tick` runs there too. A worker consumes every queue unless
+  you limit it, so a worker started with its own list must include `analysis`, or songs wait to be prepared and the
+  picture moves on its own meanwhile.
+- **The prepared songs** are kept in `<SONARA_CACHE_DIR>/visualizer/envelopes`, within **Space for it**, and never
+  backed up. A file on a remote storage location is read for it like for any audio analysis (*Audio analysis and
+  waveforms* in [STORAGE.md](STORAGE.md)).
+- **Redis** tells the API processes who plays and who follows, so a display connected to one process can follow a
+  player on another.
+- **Lights** are reached from the server, never searched for: an administrator enters each address (Visualizer →
+  Lights). Only addresses in private networks may use plain http, and the server itself is never an address. In
+  Docker's bridge network a light is reached at its address in your network; for a light on the same machine as
+  Sonara, use the machine's address in your network, not `localhost`. WLED's live mode sends UDP to the light's UDP
+  port (21324 unless WLED says otherwise; 4048 as well for more than 489 LEDs).
 
 ### Scrobbling (`scrobbling`)
 

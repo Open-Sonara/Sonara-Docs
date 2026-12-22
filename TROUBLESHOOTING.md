@@ -162,6 +162,26 @@ See [INSIGHTS.md](INSIGHTS.md). **How this is calculated** on every page explain
 | A server page shows numbers from some time ago | That part couldn't be counted just now, so its last numbers are shown with their time. Storage and library numbers are measured once a day. |
 | Costs don't match the bill | They're estimates from what Sonara saw and the prices in Cloud usage. Enter the provider's current prices, and the bill's amount once it's there. See [STORAGE.md](STORAGE.md#cloud-usage). |
 
+## Visualizer
+
+See [VISUALIZER.md](VISUALIZER.md#troubleshooting). **About this picture** in the picture says what it follows and
+how the device draws it.
+
+| Symptom | Cause / fix |
+|---------|-------------|
+| There is no Visualizer button | You (Visualizer → Settings → **Show the visualizer**) or the server (Settings → Server → **Visualizer**) turned it off, or your account can't play music. See [Turning it off](VISUALIZER.md#turning-it-off). |
+| The picture doesn't react on an iPhone or iPad | There Sonara plays without Web Audio, to keep music going in the background. Switch on **Equalizer, crossfades and volume normalization** (Settings → Playback → **On this iPhone or iPad**), or let the picture follow the [stored analysis](VISUALIZER.md#stored-analysis). |
+| The picture doesn't follow the stored analysis | It has to be on for the server (**Prepare songs when asked**). The server reads a song first; if that never ends, check that the worker runs (Settings → System status) and that a worker with its own queue list includes `analysis` ([CONFIGURATION.md](CONFIGURATION.md#sonara-visualizer-visualizer)). A song on a storage location that can't be reached waits for it. |
+| "Only silence comes from it" with music from a bucket | The browser may read the sound only with the bucket's CORS: Settings → Storage → the location → Streaming → **Bucket CORS** ([STORAGE.md](STORAGE.md#streaming-modes)). |
+| The picture is black, or a lighter picture runs instead | The preset was too much for the device. Choose a lower **Quality**, **Test this device**, or set **Drawing** to **Canvas** ([When a device can't keep up](VISUALIZER.md#when-a-device-cant-keep-up)). |
+| A preset doesn't start by itself any more | It stopped three times on that device. Visualizer → Settings → This device → **Stopped too often here** → **Let it start again**. |
+| A preset asks before it starts, or a workflow fails with `visualizer_strong` | It flashes strongly. **Allow and show it** on that device, or choose another ([Flashing and motion](VISUALIZER.md#flashing-and-motion)). |
+| An imported preset looks different | Not every part of a MilkDrop, Shadertoy or ISF file can be drawn here. The import says what was left out ([Importing presets](VISUALIZER.md#importing-presets)). |
+| OBS shows nothing | Check the whole address (the part after `#` is needed, and a new address stops the old one), that **Overlays** are on for the server and for you, and that nothing private plays ([Adding it to OBS](VISUALIZER.md#adding-it-to-obs)). After a restore of the whole server, make a **New address**. |
+| A display says "Displays are switched off" | **Other screens may follow my player** (Visualizer → Settings → **Privacy**) or the server's **Displays** is off. |
+| Lights don't react | **Use lights** has to be on for the server, the light **Switched on** and open to you. **Check** it, and look at "Last switched off". After a restore lights are off until an administrator switches them on ([Lights](VISUALIZER.md#lights)). |
+| A workflow's Visualizer step fails with `visualizer_no_answer` or `visualizer_not_open` | The device didn't answer (Sonara may be asleep there, or an older version), or the Visualizer isn't open there. Let the step **Go on with the workflow** ([FLOW.md](FLOW.md#visualizer)). |
+
 ## Resetting
 
 - Reset a password: `docker compose exec api sonara reset-password <username>`.

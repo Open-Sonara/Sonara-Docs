@@ -34,7 +34,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 | Trigger | Starts the workflow |
 |---------|---------------------|
-| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). **Blends:** Blend created, someone joined a Blend, someone left a Blend, Blend refreshed, Blend refresh failed, track suggested in a Blend, track approved in a Blend, shared favorite found, musical compatibility reached, Blend discovery liked, Blend track unavailable, Blend track available, Blend milestone reached, Blend Rewind ready (see [Blend](#blend)). **Insights:** achievement reached, listening streak, favorite artist changed, new genre discovered, report ready, report failed, export ready, library completeness dropped (see [Insights](#insights)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
+| **Events** | When something happens in Sonara. **Library:** track discovered by a scan, imported, removed, identification requested, identified or not identified, metadata updated, genre assigned, duplicate detected, analysis completed, missing file detected, original recording missing, alternative recording discovered, new album, new artist, library scan started or completed. **Acquisition:** download requested, started, completed or failed, approval requested, playlist synchronization completed, new external playlist entry, new authorized source for a wishlist entry. **Playback:** track started, completed, skipped or paused, queue finished, playback moved to another device, listening milestones (a track's 10th, 25th … 1000th play; 1, 10 … 10,000 hours of listening). **You:** track liked, track disliked ("Don't recommend"), album liked, artist liked (added to your favorites), playlist created or changed, track added to a playlist, artist followed, preferences changed (which ones, never their values), discovery mixes made, Rewind made, notification received, new account registered. **System:** Sonara started, scheduled maintenance completed, storage running low, backup completed, an integration unavailable, a module installed or updated, a background job failed. **Storage:** storage location full, storage provider unavailable or recovered, storage cache almost full, replication or migration finished, integrity check failed, bandwidth threshold reached, storage request threshold reached, estimated budget threshold reached, cache hit rate below threshold, billing period reset, abnormal usage detected, user quota exhausted, streaming variant made (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)). **Collections:** collection created, changed, completed, became incomplete, archived, threshold reached, limit reached, requirements discovered, requirement satisfied, requirement unavailable, needs review; artist monitoring started or stopped, artist discography updated, new release discovered, new edition discovered, album completed, album became incomplete (see [Collections](#collections)). **Quality:** audio analysis completed or failed, audio integrity check failed, suspected transcode found, recording below its quality profile, quality target reached, quality fallback accepted or available, quality upgrade available, needs approval, started, completed or failed, preferred asset changed, audio backup created or failed, audio backups expiring or expired, audio backup quota reached, previous asset restored (see [Quality](#quality)). **Watch:** release date changed, release delayed, release cancelled or withdrawn, release out, catalog changed, collaboration discovered, music video discovered, monitoring check failed, monitoring budget reached; your monitoring paused or resumed, release coming up, release day, discovery search match, external playlist changed (see [Watch](#watch)). **Migration:** migration created, preview ready, approved, started, stage finished, records imported, needs review, paused, resumed, quota reached, completed, partly completed, failed, rollback started, rolled back, sync completed (see [Migration](#migration)). **Vault:** backup started, completed, failed or overdue, backup verified or verification failed, restore test passed or failed, recovery point created or expiring, retention threshold reached, backup limit reached, recovery objective missed, restore completed or failed, operation blocked by protection (see [Vault](#vault)). **Time Machine:** memories available today, musical anniversary, forgotten favorite found, listening eras detected, life chapter created, listening milestone reached, historical soundtrack generated, historical recordings missing, listening history imported, forgotten favorite played again (see [Time Machine](#time-machine)). **Blends:** Blend created, someone joined a Blend, someone left a Blend, Blend refreshed, Blend refresh failed, track suggested in a Blend, track approved in a Blend, shared favorite found, musical compatibility reached, Blend discovery liked, Blend track unavailable, Blend track available, Blend milestone reached, Blend Rewind ready (see [Blend](#blend)). **Insights:** achievement reached, listening streak, favorite artist changed, new genre discovered, report ready, report failed, export ready, library completeness dropped (see [Insights](#insights)). **Visualizer:** Visualizer started, Visualizer stopped, preset changed, display connected, display disconnected, preset failed (see [Visualizer](#visualizer)). Modules and event webhooks can receive the same events ([MODULES.md](MODULES.md#hooks)). |
 | **On a schedule** | Every few minutes, hourly, daily, weekly, monthly, quarterly (in the first, second or third month of each quarter), yearly (on a day you choose; 29 February runs on the 28th in other years), once at a date and time, or on a cron schedule, in a time zone you choose. Quarterly and yearly schedules are there since Sonara 1.15.0. If the server was down when a run was due, it runs once when it's back, not once for every missed time. |
 | **Run manually** | When someone starts it: from the editor, or from the menu of a track, album, artist or playlist (the workflow then runs on that item). |
 | **Webhook received** | When something posts JSON (up to 64 KB) to the workflow's secret address. The address is shown once, after publishing; you can generate a new one. With a signing secret, requests must be signed (HMAC-SHA256 over the timestamp and the body, like Sonara's own webhooks). |
@@ -43,7 +43,7 @@ A workflow is a graph: **nodes** (the steps) joined by **connections**. Every wo
 
 **Whose events.** Personal and shared workflows only receive events about their owner (your playback, your likes, your playlists) and library or system events their owner may see. Quality's events also need `quality.use`, and Watch's catalog events `collections.use`; Watch's personal events (your monitoring, reminders, discovery matches and external playlists) reach only the person they're about, and so do Migration's events (the person who owns the migration) and Time Machine's (the person whose history it is). Blend's events reach each participant's workflows; a system workflow gets one copy per participant (see [Blend](#blend)). Insights' events reach only the person they're about, apart from **Library completeness dropped**, which is about the server. System workflows receive everything else, with the person it's about, so give `flow.manage` only to people who may know what others play. Two things they never receive (since Sonara 1.15.0): what somebody plays in a private session, and Insights' events about listening (an achievement, a streak, a new favorite artist or genre). A shared workflow doesn't get them either, nor a personal one whose published version somebody else made.
 
-**What the playback triggers say.** Track started, completed and skipped carry `track_id`, `event_id`, `started_at`, `duration_ms` and `played_ms`; Track completed also says whether the play `counted`, was `completed` (heard to the end) or `skipped`. Since Sonara 1.15.0 they also have, when it's known, `client` (`web`, `desktop` or `subsonic`), `source` (what started the track: a mix, the radio, autoplay, a search…) and `continues` (the play this one goes on with). Songs played offline don't fire Track started when they're reported later, only Track completed. A song that goes on on another device, or after the page is reloaded, ends once, as a whole. When a play counts is a setting of Insights ([CONFIGURATION.md](CONFIGURATION.md#sonara-insights-insights)).
+**What the playback triggers say.** Track started, completed and skipped carry `track_id`, `event_id`, `started_at`, `duration_ms` and `played_ms`; Track completed also says whether the play `counted`, was `completed` (heard to the end) or `skipped`. Since Sonara 1.15.0 they also have, when it's known, `client` (`web`, `desktop` or `subsonic`), `source` (what started the track: a mix, the radio, autoplay, a search…) and `continues` (the play this one goes on with). Since Sonara 1.16.0 they also say which device plays, when the player says so: `device_id` and `device_type` (`browser`, `desktop`, `mobile`, `tablet`, `tv`, `speaker` or `other`). Songs played offline don't fire Track started when they're reported later, only Track completed. A song that goes on on another device, or after the page is reloaded, ends once, as a whole. When a play counts is a setting of Insights ([CONFIGURATION.md](CONFIGURATION.md#sonara-insights-insights)).
 
 **Filters.** Event triggers have an optional "Only when" condition, checked before anything is recorded. Events that don't match never start a run and leave no trace, which keeps the history clean (for example, "Track imported, only when the genre contains Rock").
 
@@ -54,7 +54,7 @@ Conditions decide whether a workflow continues, and which branch it takes. They'
 A condition compares a **field** with a value, and conditions can be combined with **all of** (and), **any of** (or) and **not**, nested up to 10 levels. Fields come in groups:
 
 - **Music metadata:** title, artist, album, genre, genre or parent genre, subgenre, mood, activity, language, release year, explicit content, custom tags, recording version (cover, remix, nightcore…), record label (the album's).
-- **Audio:** BPM, musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy; once Sonara Quality has measured a file, its measured bit depth decides, so a 24-bit file padded from 16 bits counts as CD-quality lossless).
+- **Audio:** BPM, energy and danceability (0 to 1), loudness (LUFS; these three since Sonara 1.16.0), musical key, duration, codec, bitrate, sample rate, bit depth, file size, fingerprint and metadata confidence, audio quality (from hi-res lossless to low-quality lossy; once Sonara Quality has measured a file, its measured bit depth decides, so a 24-bit file padded from 16 bits counts as CD-quality lossless).
 - **Library:** the recording exists locally, it's an alternative version, its original exists, a music video exists, a duplicate exists, the album is complete (see [Collections](#collections) for how that's counted), the track is in a playlist, the track is in a library folder, the track has missing metadata (which details).
 - **Listening** (yours; server totals in system workflows): play count, skip count, last played, favorite, rating, listening time, frequently played artist; skip rate, completion rate (in %) and first played, counted as in Insights and empty in system workflows and where nothing is known.
 - **Storage:** the storage locations holding the recording, cached locally, has a verified replica, has a copy on cloud storage, has a streaming-optimized variant, the least free space among storage locations, the remaining bandwidth this month, the remaining estimated budget, active remote streams, the person is within their transfer allowance, and in runs started by playback the connection (local or remote) and whether the player used its own cached copy (see [Storage, bandwidth and costs](#storage-bandwidth-and-costs)).
@@ -67,6 +67,7 @@ A condition compares a **field** with a value, and conditions can be combined wi
 - **Time Machine:** has listening history for a period, a recording or an artist played more than a number of times, a recording not played in a number of days, a historical recording is available or has a verified equivalent, a listening era or life chapter matches a date, a period is older than a number of years, coverage meets a threshold, and whether the person allows Time Machine notifications (see [Time Machine](#time-machine)).
 - **Blend:** the trigger's Blend (its type, status and mode, your role in it, its participants, the tracks in its playlist, whether the playlist is out of date, its musical compatibility, the days until it ends) and its track (whether every participant likes it, how many like or don't like it, how many may vote, its voting result, whether it can be played and is in the playlist, a discovery's status, the track and its quality profile compliance) (see [Blend](#blend)).
 - **Insights:** a number of a report that was made, as a condition step of its own, **A number of a report** (see [Insights](#insights)).
+- **Visualizer:** the kind of device (the one the trigger is about, else the one that plays now), your theme, light or dark, the preset shown, how the Visualizer is shown and how the device draws (see [Visualizer](#visualizer)).
 
 Fields whose values name something (a playlist, a library folder, a recording version) offer a picker for the value. Expressions reach the same values: `{{trigger.track.bpm}}`, `{{system.free_bytes}}`.
 
@@ -94,6 +95,7 @@ Actions use Sonara's own features, with their usual rules: metadata locks are re
 - **Time Machine** (personal workflows): historical soundtracks, On This Day collections, random historical mixes, saving a soundtrack as a playlist, finding forgotten favorites, a retrospective Rewind, a historical comparison, a memory reminder, adding a historical recording to the wishlist, looking for a missing recording, and a Time Machine notification (see [Time Machine](#time-machine)).
 - **Blend** (personal workflows): generate or refresh a Blend's playlist, add or remove a track, keep a copy of the playlist, add a Blend track to a collection, request a discovery that isn't in the library, notify the participants, make a Blend Rewind, change how the playlist is made, and archive a Blend (see [Blend](#blend)).
 - **Insights:** make a report, keep a dashboard as it is now, make a file, make a playlist from a report, and make a statistics card (see [Insights](#insights)).
+- **Visualizer** (on your own devices): open and close the Visualizer, choose a preset, a collection of presets or the next preset, set its colors, intensity and brightness, and its quality, change the displays that are connected, and switch lights on and off (see [Visualizer](#visualizer)).
 
 Modules can add their own actions (see [Module nodes](#module-nodes)).
 
@@ -755,6 +757,88 @@ a message, a variable, a playlist's name. What the steps give holds ids, codes, 
 
 The official Insights templates are listed under [Templates](#templates).
 
+## Visualizer
+
+These steps work with [Sonara Visualizer](VISUALIZER.md) (Sonara 1.16.0 and later). They open, change and close the
+Visualizer on your own devices, change the displays that follow them and switch lights.
+
+**Who may use them.** The steps act for the workflow's owner, or in system workflows for the person named in **For
+whom**, on that person's devices. That person needs `library.stream`, and `visualizer.use` for displays and lights.
+While the Visualizer is off, for the server or for them, a step fails with `visualizer_disabled`. Steps whose part of
+the Visualizer isn't there (lights the server turned off, for example) say so in the editor.
+
+**Triggers** (group Visualizer). Each is about one of your devices and reaches your workflows.
+
+| Trigger | When | Data |
+|---------|------|------|
+| Visualizer started | The Visualizer was opened on one of your devices | `device_id`, `device_type`, `preset_ref`, `mode` (`view`: in the full-screen player, `immersive`, `ambient`) |
+| Visualizer stopped | It was closed | The same, and `seconds` |
+| Preset changed | Somebody at one of your devices chose another preset. Changes made by a rule, a rotation or a workflow don't count, so a workflow can't start itself | `device_id`, `device_type`, `preset_ref`, `previous_preset_ref` |
+| Display connected | A display or an overlay began to show what one of your devices plays | `session_id`, `device_id`, `role` |
+| Display disconnected | A display or an overlay stopped showing it | `session_id`, `device_id`, `role` |
+| Preset failed | A preset couldn't be drawn on one of your devices, and a simpler picture took its place | `device_id`, `device_type`, `preset_ref`, `code`, `backend` |
+
+The data holds ids, preset references and codes, never a name. "The Visualizer went full screen" is **Visualizer
+started**, only when **How the Visualizer is shown** is **Immersive**. The playback triggers say which device plays, so
+"music started on the television" is **Track started**, only when **Kind of device** is **Television**.
+
+**Conditions** (group Visualizer). They look at the device the trigger is about, else at the one that plays now, and at
+the person's settings.
+
+| Condition | Values |
+|-----------|--------|
+| Kind of device | Browser, Computer, Phone, Tablet, Television, Speaker, Something else |
+| Theme | The name of the theme the person chose ("Sonara" is the one everybody starts with) |
+| Light or dark | Dark, Light, As the device |
+| Preset | The preset shown, from the trigger or from the player that is open now |
+| How the Visualizer is shown | In the full-screen player, Immersive, Ambient |
+| How the device draws | With the graphics card (WebGL 2), Simpler (Canvas), Lightweight, without a canvas |
+
+When nothing is shown, or it can't be said, Preset and the two after it are empty. A song's **Energy**,
+**Danceability** and **Loudness (LUFS)** are with the audio conditions.
+
+**Actions** (group Visualizer). Test runs simulate them.
+
+| Action | Fields | What it does |
+|--------|--------|--------------|
+| Open the Visualizer | Show it (in the full-screen player; immersive, over the whole window; ambient, a calm display); Preset (empty: what your settings and rules choose); Device | Opens the Visualizer on one of your devices, or changes how it is open there. Browsers go full screen only after a click: until then it fills the window and shows "Tap for full screen" |
+| Close the Visualizer | Device | Closes it there. The music goes on |
+| Choose a preset | Preset; Device | Shows a preset in the Visualizer that is open on one of your devices |
+| Choose a collection of presets | Collection; Device | The collection's presets take turns there |
+| Next preset | Change to (the next or the previous preset); Device | Changes to the next or the previous one |
+| Set the Visualizer's colors | Colors (the preset's own, from the cover, from the theme, by genre, by time of day, made for each song, colors you choose); Chosen colors (one to six, like `#ff8800`); Over time (they stay, take turns, change with the beat); Device | Where the colors come from |
+| Set intensity and brightness | Intensity (0 to 100 %), Brightness (10 to 100 %), Speed (10 to 200 %), at least one; Device | How strong, bright and fast the picture is. Your limits for flashing and motion still hold |
+| Set the Visualizer's quality | Quality (Battery saver, Minimal, Low, Balanced, High, Ultra); Device | How much work the picture may be. The device's own setting stays as it is |
+| Change displays | What (show a preset, show what the player shows again, set the brightness, disconnect them); Preset; Brightness; Displays that follow (empty: all your connected displays) | Changes the displays that are connected right now. Presets with strong flashing never start on displays by themselves |
+| Lights on | Lights (empty: all lights you may use); With the music on (empty: the device that plays) | Lets the lights move with the music, in the colors of the picture |
+| Lights off | The same | Ends the lights and puts them back as they were, where the light can do that |
+
+Colors, intensity and quality hold while the Visualizer stays open on that device; none of your settings change.
+**Device** is empty by default: the device that plays now. Displays and lights are ended or changed only for the
+person the step acts for.
+
+- **The device answers.** A step goes to the device over Sonara Connect, and only the tab that plays follows it. The
+  step waits three seconds for the answer and succeeds when the device says that it does it. A browser that shows "Tap
+  for full screen" counts as done (`result` is `needs_click`).
+- **If the device can't do it**: **This step fails** (the default) or **Go on with the workflow**. Going on, the step
+  gives `done: false` and the reason. The steps give `done`, `result` (`done`, `needs_click`, `off`, `not_open`,
+  `unavailable`, `not_found`, `failed`), `device_id` and `device`; Change displays gives `done` and `displays` (how
+  many were told), and the lights give `lights`, `light_ids` and `code` (`on`, `off` or `nothing_on`).
+- **Presets with strong flashing** only start on devices where you allowed them, and never one of a kind you switched
+  off in your Visualizer settings.
+- **No circles.** What a workflow's step causes on the device (Visualizer started, stopped, preset changed, and for 30
+  seconds also preset failed) counts as that workflow's doing: workflows don't start from it unless they allow events
+  caused by workflows, and a workflow never starts itself.
+- **Errors.** `device_offline` (the device isn't connected), `visualizer_no_answer` (it didn't answer: Sonara may be
+  asleep there, or an older version), `visualizer_off` (switched off on that device), `visualizer_not_open`,
+  `visualizer_unavailable` (what is open there has no Visualizer), `visualizer_not_found` (it couldn't load what it
+  should show), `visualizer_failed`, `visualizer_disabled`, `visualizer_strong` (strong flashing isn't allowed on that
+  device), `visualizer_kind_off` (a kind of preset the person switched off), `visualizer_no_display` (no display is
+  connected), `lights_disabled` (lights are turned off on the server) and `not_available` (the server has no such
+  part).
+
+The official Visualizer templates are listed under [Templates](#templates).
+
 ## Logic
 
 | Node | What it does | Outputs |
@@ -860,7 +944,7 @@ Sharing a workflow turns it into a shared one. System workflows aren't shared: e
 
 **Export** saves a workflow as a file (`<name>.sonara-flow.json`) you can keep, share or import on another server. The file never contains:
 - secrets;
-- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people (including whom a system workflow's step acts for), library folders, subscriptions, Insights reports and dashboards, other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
+- things that only exist on your server, picked by id: webhooks, devices, playlists, playlist folders, people (including whom a system workflow's step acts for), library folders, subscriptions, Insights reports and dashboards, the Visualizer's collections and lights and presets of this server (those that come with Sonara stay in the file), other workflows (an expression that finds them, like `{{trigger.playlist.id}}`, is kept);
 - anything about you: owner, shares, run history.
 
 It lists what was removed (so whoever imports it is asked to choose again), the permissions its steps need and the modules it uses.
@@ -1022,8 +1106,21 @@ of them downloads, deletes or shares anything. Schedules are in UTC; "last month
 | A Playlist for Every New Genre | personal | The first time you play a genre, makes a playlist with that track and up to 20 similar ones from the library. Needs `playlists.create`. |
 | A Playlist from Every Report | personal | When the report you name in the workflow's variables is ready and lists at least ten tracks, fills a playlist of yours with them; its old tracks are replaced. Needs `insights.use` and `playlists.create`. |
 
-The registry also has templates for dashboards, reports and card designs, which aren't workflows (see
-[MODULES.md](MODULES.md#the-sonara-registry)).
+**Official templates for the Visualizer.** Six personal workflows for [Sonara Visualizer](VISUALIZER.md), for Sonara
+1.16.0 and later. They change only what the Visualizer shows on your own devices, and your lights; none changes a
+setting. Those that change an open Visualizer do nothing when it isn't open.
+
+| Template | What it does |
+|----------|--------------|
+| Evening on the TV | When you start music on a television between 22:00 and midnight (your time zone), opens the Visualizer there as an ambient display with Aurora, at 30 % brightness, in the colors of the cover. At most once in six hours. |
+| Metal Is Intense | When a metal song starts while the Visualizer is open, changes to Pulse at full intensity. |
+| Particles for Nightcore | When a nightcore version starts while the Visualizer is open, changes to Stardust. |
+| A Collection for a Playlist | When a song of the playlist you choose starts while the Visualizer is open, lets the presets of the collection you choose take turns. |
+| Lights with the Music | When a song starts, the lights you may use move with the music on the device that plays; when your queue ends, they go back to how they were. Needs `visualizer.use` and lights an administrator added. |
+| Tell Me About Failed Presets | A notification when a preset can't be drawn on one of your devices and a simpler picture took its place, also when a workflow chose it. At most once an hour. |
+
+The registry also has templates for dashboards, reports and card designs, and for the Visualizer's presets,
+collections, timelines and overlays, which aren't workflows (see [MODULES.md](MODULES.md#the-sonara-registry)).
 
 ## Module nodes
 

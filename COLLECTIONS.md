@@ -511,6 +511,11 @@ recordings go first in every automatic run. Administrators can change the weight
 Only recordings you own that can play now are queued; the page says how many were left out and why. Streaming quality,
 routing and allowances are the same as anywhere else in the player.
 
+The **Visualizer** button on a collection's page chooses what [Sonara Visualizer](VISUALIZER.md#a-look-for-a-playlist-collection-blend-era-or-chapter)
+shows while you play from the collection (Sonara 1.16.0 and later): a preset or a collection of presets, colors,
+strength and the music video. Only you see it. The Visualizer's collections of presets are a different thing from these
+collections, and so are music videos of the kind "visualizer" (see [Missing videos](#missing-videos)).
+
 ## The matrix
 
 A collection's **Recordings** tab shows it as a matrix: releases as rows (in release order), their recordings as cells.

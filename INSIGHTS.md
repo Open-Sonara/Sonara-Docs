@@ -561,6 +561,12 @@ last file holds the widgets without any number, and nothing only your server kno
 storage locations are left out of its filters. **Import** adds such a file. Where it names music the library doesn't
 have, that part of the filter matches nothing until you choose something.
 
+**The Visualizer's numbers.** With **Count which presets I use** switched on in the
+[Visualizer's settings](VISUALIZER.md#counting-which-presets-you-use) (and allowed by the server), widgets can count from
+the dataset **Visualizer**: **Time watched**, **Times shown** and **Different presets**, by day, week, month and preset.
+The ready-made **Pictures you watched** and **Time with the Visualizer** use it. It holds no song, no device and no time
+of day, and nothing from a private session. Without counting it isn't offered.
+
 You can have 12 dashboards (an administrator can change that) with up to 40 widgets each.
 
 ## Reports
@@ -800,6 +806,7 @@ What is recorded is up to you:
   alone.
 - Insights → Settings: the device's name, playback problems, what was recommended to you.
 - Settings → Privacy → **Share my activity with modules**: off by default.
+- Visualizer → Settings → Privacy → **Count which presets I use**: off by default. Off deletes the numbers.
 
 ### Deleting plays
 
@@ -919,6 +926,10 @@ motion. How much time that saved isn't shown, because nobody measured it.
 
 Whether the parts of the server are up, how many streams there are at once, conversions, background work by queue and
 task, and caches. A part that can't be counted just now shows its last numbers with their time.
+
+**Visualizer** counts the pictures of [Sonara Visualizer](VISUALIZER.md) as people's devices reported them: **Opened**,
+**Couldn't be drawn**, **Too slow**, **Graphics lost** and **Drawn a simpler way**, with **Problems per 100**, and
+**Where pictures fail**, by app and by the way they were drawn (**Drawn with**). It names nobody and no preset.
 
 ### How long data is kept
 

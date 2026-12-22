@@ -33,12 +33,14 @@ privacy, scrobbling or server settings.
 | `library:scan` | Starting library scans and reading their progress |
 | `inbox:write` | Handing audio files to the Sonara Inbox (`POST /inbox/uploads`) |
 | `flow:run` | Running a Sonara Flow workflow you can run (`POST /flow/workflows/{id}/run`; see [FLOW.md](FLOW.md)) |
+| `visualizer:read` | Reading [Sonara Visualizer](VISUALIZER.md)'s presets, collections, palettes and stored analyses (`GET` only), the `visualizer` channel, and following what you play on `/ws/visualizer` (see [Sonara Visualizer](#sonara-visualizer)) |
 
 Two scopes exist only on modules' service keys: `analysis:write` (storing analysis results) and `automation:events`
 (firing the module's workflow triggers); see [MODULES.md](MODULES.md).
 
 The event stream (`/api/v1/ws`, `/api/v1/events`) opens with any read scope and delivers only the channels
-that scope covers (playback with `playback:read`, library with `library:read`, and so on).
+that scope covers (playback with `playback:read`, library with `library:read`, visualizer with `visualizer:read`, and
+so on).
 
 A request outside the key's scopes gets `403` with `error.details.missing_scope`. Your account's own
 permissions still apply.
@@ -105,6 +107,7 @@ Connect to `wss://<your server>/api/v1/ws` with a session cookie (same origin), 
 | `quality` | `quality.progress` (a quality job moving along, at most one every 2 seconds per job), `.job_updated` (`job_id`, `kind`, `state`, `step`, `waiting_for`, `progress`, `track_id`, `candidate_id`; for jobs you started, or every job with `quality.manage`), `.status_changed` and `.candidates_changed` (`track_ids`, `count`), `.review_changed` (`count`), `.backup_updated` (`backup_id`, `state`, `track_id`): fetch again for the details | `quality.use` (keys: `library:read`) |
 | `watch` | `watch.progress` (`job_id`, `kind`, `state`, `progress`; a Watch job moving along, throttled), `.release_changed` (`release_group_ids`, `count`, `change`; batched per pass), `.discoveries_changed` (`count`, `kinds`), `.reminder_due`, `.monitoring_changed`, `.radar_updated`: hints to fetch again, sent only to the people concerned. After a reconnect, fetch the state again | `library.stream` (keys: `library:read`) |
 | `migration` | `migration.progress` (a migration job moving along, at most one every 2 seconds per job), `.job_updated`, `.stage_updated`, `.review_changed`, `.upload_ready`, `.source_updated`: hints to fetch again, for the job's owner and the people with `migration.manage`. After a reconnect, fetch the state again | `migration.use`, signed-in sessions only (never API keys) |
+| `visualizer` | `visualizer.settings.updated` (`{ what }`: your settings, a device's, presets, favorites, collections, rules or timelines changed), `.started`, `.stopped`, `.preset.changed`, `.palette.changed`, `.session.updated`, `.companion.connected`, `.companion.disconnected`, `.error`, `.analysis.ready`: ids, references, codes and counts only, for your own pages. Nothing is sent per beat: that is `/ws/visualizer` | `library.stream` (keys: `visualizer:read`) |
 | `insights` | `insights.updated` (`data_version`, `again_in_s`; there are newer numbers, at most every five minutes), `.aggregation_completed`, `.milestone_reached`, `.dashboard_updated`, `.report_started`, `.report_completed`, `.report_failed`, `.export_completed`, `.job_updated` (at most one every 2 seconds per job), and for people with `storage.manage` `.threshold_reached` (a limit of a disk, the cache, bandwidth, requests or a budget): hints to fetch again, with ids, counts and codes only. After a reconnect, fetch the state again | `library.stream`, signed-in sessions only (never API keys) |
 
 Limits: 10 connections per user per server process; more than 60 messages in 10 seconds closes the socket
@@ -169,7 +172,8 @@ answer only their origins. Images (SVG, PNG) can't be limited by domain. Revokin
 embed that uses it.
 
 Cards with listening statistics are embedded in a similar way, with addresses of their own: see [Cards on other
-websites](#cards-on-other-websites).
+websites](#cards-on-other-websites). For a stream with moving pictures, a [Visualizer overlay](VISUALIZER.md#overlays-for-streaming-software)
+is a see-through page with the picture, made in Visualizer → Displays and overlays.
 
 ## Deprecations
 
@@ -486,8 +490,86 @@ which an API key can't read.
 All of it is optional. Servers before 1.15.0 refuse a report with these fields. The fields and the rules are in
 API.md, "Reporting plays".
 
+## Sonara Visualizer
+
+Every [Sonara Visualizer](VISUALIZER.md) route is listed in API.md, "Visualizer", under `/api/v1/visualizer`. While
+the Visualizer is turned off, by the administrator or by you, they answer `409 visualizer_disabled` with
+`details.reason` `server` or `person`; `features.visualizer` in `GET /auth/me` says so too.
+
+**What an API key may read.** With `visualizer:read`, `GET` of presets, collections, palettes and the stored analysis
+of a song (`GET /visualizer/analysis?track_id=`: 20 frames a second of levels and bands, which are measured, and
+beats, tempo and sections, which are estimated; `202` while it's being made). Everything else under `/visualizer`
+answers `403` to a key: making and changing things, displays, overlays and lights need a signed-in person.
+
+### Following the music live
+
+A program with a key that has `visualizer:read` (a lamp, an LED strip, a desk display) follows what you play on
+`wss://<your server>/ws/visualizer` as a `reader`. It gets the player's state, preset and colors, and the levels,
+frequency bands and beats as they are heard: never the sound itself. It needs the server's **Programs with an API key**
+(`external_streams`), and it's off in recovery mode.
+
+1. Send a `hello` within 5 seconds: `role: "reader"`, the key as `Authorization: Bearer snr_…` (or `key` in the
+   hello), `session` (a device of yours, or null for whatever plays), the `streams` you want (`state`, `preset`,
+   `palette`, `performance`, `levels`, `bands`, `beats`, and `waveform` only when you allowed programs the waveform)
+   and `hz` (1 to the server's **Updates a second**, 30 at most).
+2. The answer `hello` says what was granted (`denied` lists the rest), then `sessions`, `session`, `state`, `preset`
+   and `palette` follow.
+3. `frame` messages carry `lv` (12 bytes, base64: bass, mid, treble, energy, rms, peak, flux, centroid and width
+   0–255; balance and lift around 128; loudness as `(LUFS + 70) / 70 × 255`, 0 when unknown), `bd` (32 bands, 30 Hz
+   to 16 kHz) and `bt` (beats so far, onsets so far, tempo × 10 with 0 when unknown, confidence and phase 0–255). Beats
+   and tempo are estimates. The newest wins: a slow program gets the newest frame, never a queue.
+4. While you play in a private session, `state` is null and nothing else comes; the connection stays open.
+
+At most 5 programs follow one person at a time (close 4429, try again after 30 seconds). Close 4423 means it's
+switched off now; try again every 60 seconds. The program is listed under Visualizer → Displays and overlays →
+**Connected now**, where you can end it. It gets titles only when the key also has `playback:read`.
+
+```python
+import asyncio, base64, json, websockets  # pip install websockets
+
+async def main() -> None:
+    headers = {"Authorization": "Bearer snr_yourApiKey"}  # a key with visualizer:read
+    async with websockets.connect("wss://music.example.com/ws/visualizer", additional_headers=headers) as ws:
+        await ws.send(json.dumps({"type": "hello", "version": 1, "role": "reader", "name": "Desk lamp",
+                                  "session": None, "streams": ["state", "levels", "beats"], "hz": 10}))
+        async for raw in ws:
+            message = json.loads(raw)
+            if message["type"] == "frame" and "lv" in message:
+                energy = base64.b64decode(message["lv"])[3] / 255
+                beats, _onsets, tempo, _confidence, _phase = message.get("bt", [0, 0, 0, 0, 0])
+                print(f"energy {energy:.2f}, beat {beats}, {tempo / 10:.0f} BPM" if tempo else f"energy {energy:.2f}")
+            elif message["type"] == "state" and message.get("state") is None:
+                print("Nothing may be shown now.")
+
+asyncio.run(main())
+```
+
+The whole protocol, the other roles (players, displays, overlays) and every close code are in API.md,
+"`/ws/visualizer`".
+
+### Overlays
+
+An overlay is a page at `https://<your server>/overlay#viz_…` that anyone with the address can open, made in
+Visualizer → Displays and overlays. The secret is after the `#`, so it never stands in a server's log: the page
+sends it in the header `X-Visualizer-Overlay`, which the gateway leaves out of its log. "New address"
+(`POST /visualizer/overlays/{id}/rotate`) stops the old one at once. See
+[Overlays for streaming software](VISUALIZER.md#overlays-for-streaming-software).
+
+### Preset files
+
+A preset is data: a JSON document with `format: "sonara.visualizer.preset"` and `version: 1`, its pictures inside. Its
+only code is shader text for the browser's graphics driver, which waits for "Run" when it comes from somebody else.
+The JSON Schema is
+[docs/visualizer-preset-schema-v1.json](https://github.com/Open-Sonara/Sonara/blob/main/docs/visualizer-preset-schema-v1.json),
+and [web/docs/VISUALIZER.md](https://github.com/Open-Sonara/Sonara/blob/main/web/docs/VISUALIZER.md) describes the
+layers, connections, nodes and shader dialects. `GET /visualizer/presets/{ref}/export` gives the file of a preset,
+`POST /visualizer/presets/import` takes one. A MilkDrop, Butterchurn, Shadertoy or ISF file is turned into a document
+by the page, which sends the original text along (`source_format`, `source_text`). Collections and timelines have the
+same. Modules can bring presets and read other formats: see
+[MODULES.md](MODULES.md#sonara-visualizer-extensions).
+
 ## Modules and event webhooks
 
 - **Modules.** To extend Sonara with your own service (hooks, interface extensions, music services, recognition), write a module. See [MODULES.md](MODULES.md).
-- **Event webhooks.** To receive Sonara events on your own server without writing a module, create an event webhook in Settings. See API.md, "Event webhooks". The `insights.*` events (an achievement, a listening streak, a new favorite artist, a genre that's new to you, a report or file that's ready) are among them: see [MODULES.md](MODULES.md#hooks).
+- **Event webhooks.** To receive Sonara events on your own server without writing a module, create an event webhook in Settings. See API.md, "Event webhooks". The `insights.*` events (an achievement, a listening streak, a new favorite artist, a genre that's new to you, a report or file that's ready) and the `visualizer.*` events (the Visualizer opened or closed, a preset chosen or failed, a display connected) are among them: see [MODULES.md](MODULES.md#hooks).
 - **API key scope `imports:write`.** It allows starting imports and subscriptions, and resolving or importing links.
