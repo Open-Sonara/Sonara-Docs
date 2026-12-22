@@ -37,7 +37,7 @@ Guides for [Sonara](https://github.com/Open-Sonara/Sonara), the self-hosted musi
 | [DEVELOPERS.md](DEVELOPERS.md) | API keys and scopes, real-time events, Now Playing widgets, collection and collection profile files, quality profile files, quality history exports and stream information, Sonara Watch's routes, calendar feeds (ICS) and data export, Sonara Migration's routes, export files, bundles and migration plan files, Sonara Visualizer's routes, live socket, overlays and preset files |
 | [MODULES.md](MODULES.md) | Writing modules: the protocol, manifests, hooks, interface blocks, slots, custom components, providers (catalogs for collections and Sonara Watch's monitoring targets included), workflow triggers and actions, storage adapters, migration adapters, Sonara Blend, Insights and Visualizer extensions, the registry |
 | [THEMES.md](THEMES.md) | Themes: colors, images and every part's look; the contrast rules; the Visualizer's preset, colors and transition; themes that need modules; publishing a community theme |
-| [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, Sonara Blend extensions, and the versioning and deprecation policy |
+| [SDK.md](SDK.md) | The Python and TypeScript SDKs, the protocol contract, Sonara Blend, Insights and Visualizer extensions, and the versioning and deprecation policy |
 
 ## References that live with the code
 

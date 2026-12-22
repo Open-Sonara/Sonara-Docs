@@ -38,6 +38,8 @@ cd server && uv run python -m sonara.services.modules.protocol > ../docs/module-
 
 The SDK repository keeps a copy (`scripts/sync_protocol.py` there fetches it), and both SDKs test their constants against it. A protocol change in Sonara therefore shows up as a failing SDK test until the SDKs catch up.
 
+`scripts/sync_protocol.py` also copies Sonara Visualizer's catalog (`catalog.json`) into both SDKs, which check preset documents against it, and their tests run the shared vectors in `testdata/visualizer-presets.json`, recorded from Sonara's own check.
+
 ## Authentication
 
 - **Scripts and services** use an API key (Settings → API keys). A key reaches only what its scopes allow, and never the administration endpoints. See [DEVELOPERS.md](DEVELOPERS.md).
@@ -57,12 +59,14 @@ Both clients:
 
 The WebSocket clients (`socket_events()` and `SonaraSocket` in Python; `socketEvents()` and `SonaraSocket` from `sonara-sdk/socket` in TypeScript) speak the `/api/v1/ws` protocol: they subscribe to the channels you ask for, skip `hello`, `snapshot`, `ping`, `pong` and `subscribed`, pass `resync` on (refetch the state when you get it), and reconnect with `since`. They need no extra packages; the TypeScript one runs in Node (browsers use their own `WebSocket` with the session cookie). A module's service key gets the channels its grants cover (see [MODULES.md](MODULES.md#real-time-events)).
 
+What moves with the music in Sonara Visualizer isn't an event: a key with `visualizer:read` reads it from the WebSocket `/ws/visualizer` (at the server's address, not under `/api/v1`) as a `reader`; a module's key names the person with `user_id` (see [MODULES.md](MODULES.md#real-time-events) and [API.md](https://github.com/Open-Sonara/Sonara/blob/main/docs/API.md)). The SDKs have no client for it yet; their READMEs show the hello and the frames.
+
 ## Writing a module
 
 A module is a web service that answers Sonara's signed requests (see [MODULES.md](MODULES.md)). With an SDK you register handlers, and the SDK does the rest:
 - it checks every signature in constant time and refuses requests older than five minutes;
 - it handles `activate`, `configure`, `deactivate`, `uninstall` and `health`;
-- it dispatches hooks, UI pages, actions, provider operations, recognition, workflow actions, storage calls, and the questions of Sonara Blend and Sonara Insights;
+- it dispatches hooks, UI pages, actions, provider operations, recognition, workflow actions, storage calls, the questions of Sonara Blend and Sonara Insights, and Sonara Visualizer importers;
 - it answers `500` with the error when a handler fails, so Sonara logs it and retries hooks. Raising or throwing `NotFound` answers `404`, which providers use to mean "not found" rather than "unavailable".
 
 With a manifest passed to `Module`, `GET /manifest.json` serves it, so administrators can register the module by its address (`http://my-module:8080/manifest.json`).
@@ -125,6 +129,25 @@ def mood(request):
 - The modules' servers read up to 20 MB of a request for these calls, because a table to write as a file can be long (2 MB for others).
 - `Manifest.check()` and `checkManifest()` check the section offline, like the server.
 
+### Sonara Visualizer extensions
+
+A module granted `visualizer:extend` can add to [Sonara Visualizer](VISUALIZER.md) (Sonara 1.16.0 and later): preset documents among its own files, and importers that turn other programs' preset files into preset documents. [MODULES.md](MODULES.md#sonara-visualizer-extensions) has the rules and what Sonara sends. `@module.visualizer_importer("key", label=…, suffixes=[…], timeout_ms=…)` in Python and `module.visualizerImporter(key, spec, handler)` in TypeScript declare an importer and answer its calls; `module.visualizer_presets(key, label=…, files=[…])` and `module.visualizerPresets(key, spec)` declare presets; `module.visualizer_manifest()` and `module.visualizerManifest()` build the manifest's `visualizer_extensions`. Set `minimum_sonara_version` to `1.16.0`: older servers refuse the section.
+
+```python
+@module.visualizer_importer("milkdrop", label="MilkDrop presets", suffixes=[".milk"])
+def milkdrop(request):
+    if "[preset" not in request.text:
+        raise visualizer.ImportRefused("This isn't a MilkDrop preset.")
+    return visualizer.import_answer(convert(request.name, request.text), notes=["Per-pixel equations aren't taken over."])
+```
+
+- Handlers get a `VisualizerRequest` (`name` and `text` of the file, never who chose it). Raising `ImportRefused` (`visualizer.ImportRefused` in Python) answers `{ error }` with its sentence.
+- Before an answer goes out, the SDK checks it the way Sonara reads it (`visualizer.answer_problems` and `visualizerAnswerProblems`), document included, and logs what Sonara would refuse.
+- `visualizer.check_preset(document)` and `checkPreset(document)` check a preset document as Sonara does, against a copy of the Visualizer's catalog that the SDK carries: what Sonara refuses (paths and sentences, like its 422 answer), the keys it leaves out, and the flashing and motion it raises to what the layers do. They also refuse a picture whose bytes aren't a JPEG, PNG, GIF or WebP, which Sonara would fail to store.
+- `visualizer.preset_file_problems(manifest, folder)` and `presetFileProblems(manifest, folder)` check the preset files a module ships, offline.
+- The modules' servers read up to 4 MB of a request for these calls (2 MB for others).
+- `Manifest.check()` and `checkManifest()` check the section offline, like the server, as well as the `audio.analysis` capability (only for the target `visualizer`, and only with `minimum_sonara_version` 1.16.0). The TypeScript SDK's `sonara-sdk/component` has the `analysis` message's types (`AnalysisMessage`).
+
 ## Testing
 
 - **`SonaraHarness`** activates a module with a random secret and a fake key, then calls it the way Sonara does: signed hooks, UI pages, actions, provider operations, workflow actions, storage calls (`harness.storage(key)`) and health. No network is involved. `MemoryStorage` is an in-memory storage adapter to test against.
@@ -132,6 +155,7 @@ def mood(request):
 - The harness shares a secret with the module and signs the activation, as an administrator would.
 - **Blend extensions:** `harness.blend(key)` calls an extension as Sonara does and checks its answer. `blend.sample_request(kind)` and `sampleBlendRequest(kind)` build a request with made-up references, and `solid_png()` and `solidPng()` make a picture to answer a cover with.
 - **Insights extensions:** `harness.insights(key)` calls an extension as Sonara does and checks its answer. Call it once more with `withheld=[…]` (`{ withheld: […] }` in TypeScript) to see what people get who keep an input. `insights.sample_request(kind)` and `sampleInsightsRequest(kind)` build a made-up request.
+- **Visualizer importers:** `harness.visualizer(key)` calls an importer as Sonara does, with a made-up file (`visualizer.sample_request()` and `sampleVisualizerRequest()`) or your own `name` and `text`, and checks its answer like Sonara.
 
 The signature algorithm is tested against the same vector, from the protocol file, in the server and both SDKs, so all three always agree.
 
