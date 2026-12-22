@@ -386,7 +386,9 @@ Nothing is kept until you save. The original file stays with the preset (**Expor
   Modules → Directory). Without one the row says "No community directory here". **Install**, **Update** and
   **Uninstall** (to the recycle bin). An installed preset stays connected to its package: an update keeps the changes
   you made and says what no longer fits. Installing a template from the registry is described in
-  [MODULES.md](MODULES.md#the-sonara-registry).
+  [MODULES.md](MODULES.md#the-sonara-registry). The official ones are the presets **Night clock**, **Paper garden**
+  and **Rain on the window**, the collection **Calm evening** (six calm built-in presets) and the overlay layout
+  **Lower third**. There is no official timeline: a timeline fits one recording.
 
 ## Collections
 
@@ -711,7 +713,8 @@ See [BLEND.md](BLEND.md).
 A theme can say which preset Now Playing begins with, suggest a preset it offers, choose colors (the preset's own, the
 cover's or the theme's) and a transition. The theme's page says so, for example "Visualizer: begins with Aurora.", and
 "What you choose in the visualizer comes first." Installing a theme installs no preset for anybody. How a theme says
-it is in [THEMES.md](THEMES.md).
+it is in [THEMES.md](THEMES.md#sonara-visualizer). The official themes Midnight, Paper, Nocturne and Ultraviolet begin
+with Nebula, Sakura, Stardust and Prism in the theme's colors, in their versions for Sonara 1.16.0.
 
 ## Rewind as visuals
 
@@ -761,7 +764,8 @@ When the module goes away or custom components are switched off, Sonara's choice
 A module visualizer's frame gets what the Visualizer hears in your browser. It can pass that on to its module only
 when the module may read playback and you share your listening with modules. A module's server follows the
 Visualizer only with the permission `visualizer:read`, and only for people who share their listening with modules.
-How to write one is in [MODULES.md](MODULES.md#sonara-visualizer-extensions).
+How to write one is in [MODULES.md](MODULES.md#components-for-the-visualizer); presets and importers are in
+[Sonara Visualizer extensions](MODULES.md#sonara-visualizer-extensions).
 
 ## Backups and the recycle bin
 
@@ -771,10 +775,12 @@ How to write one is in [MODULES.md](MODULES.md#sonara-visualizer-extensions).
   the database, and the pictures in presets with the kept originals. The stored analysis isn't backed up: it's made
   again.
 - Presets and collections have a revision history and can be restored one by one, also as a copy.
-- After a restore, overlay addresses are taken back ("it came back with a restored backup: make a new address") and
-  lights are switched off and wait to be checked and switched on again.
-- **Download my data** (Settings → Privacy) includes your presets, favorites, collections, rules, timelines, pictures
-  and device settings. Usage numbers aren't included.
+- After a restore of the whole server (`sonara vault restore`, unless `--keep-credentials`), overlay addresses are
+  taken back ("it came back with a restored backup: make a new address"). After any restore, lights are switched off
+  and wait to be checked and switched on again.
+- **Download my data** (Settings → Privacy) includes your presets, favorites, collections, rules, timelines, which
+  pictures you uploaded (by id, not the files), the settings per device, the Blends whose shared look you turned off,
+  and the usage numbers if you count them.
 
 ## For administrators
 
