@@ -78,7 +78,7 @@ Every part is optional, and every field in it too; Sonara's own look is the defa
 | `headers` | `style`: `plain`, `gradient`, `artwork_blur`, `glow` |
 | `background` | `style`: `solid`, `gradient` (background to the `glow` token), `glow`, `image` (needs `images.background`); `gradient_angle` 0–360; `component` |
 | `typography` | `heading_font` (one of the fonts; default: the theme's font); `scale` 0.85–1.25; `heading_weight` 400, 500, 600, 700 or 800; `letter_spacing`: `tight`, `normal`, `wide`; `uppercase_labels` |
-| `effects` | `glow`: `none`, `soft`, `strong`; `blur` (frosted panels and menus); `motion`: `full`, `reduced`, `none` (a person's reduced-motion setting always wins); `borders`: `none`, `subtle`, `strong`; `scrollbars`: `thin`, `default` |
+| `effects` | `glow`: `none`, `soft`, `strong`; `blur` (frosted panels and menus); `motion`: `full`, `reduced`, `none` (a person's reduced-motion setting always wins); `borders`: `none`, `subtle`, `strong`; `scrollbars`: `thin`, `default`, `hidden` (no scrollbars; everything still scrolls; from Sonara 1.16.1, so a theme that uses it needs `sonara` `>=1.16.1`) |
 | `icons` | `stroke`: `thin`, `regular`, `bold` |
 
 ### Using a module's component
